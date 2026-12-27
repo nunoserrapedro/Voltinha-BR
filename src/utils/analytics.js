@@ -55,7 +55,10 @@ export function initGA4(measurementId) {
   if (typeof window === 'undefined' || isTelemetryIgnoredLocally()) return;
   const cleanId = String(measurementId || '').trim().toUpperCase();
   if (!cleanId || !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(cleanId)) return;
-  if (ga4LoadedId === cleanId) return;
+  if (ga4LoadedId === cleanId || window.__VOLTINHA_GA4_ID === cleanId) {
+    ga4LoadedId = cleanId;
+    return;
+  }
   ga4LoadedId = cleanId;
 
   window.dataLayer = window.dataLayer || [];

@@ -10,6 +10,19 @@
     />
     <meta name="theme-color" content="#FFFBF4" />
     <meta name="google-adsense-account" content="ca-pub-6640802829199496" />
+    <!-- Google tag (gtag.js) — Voltinha Brasil GA4 -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-1KX7QKGDQK"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        dataLayer.push(arguments);
+      }
+      if (!localStorage || localStorage.getItem('voltinha_ignore_telemetry') !== '1') {
+        window.__VOLTINHA_GA4_ID = 'G-1KX7QKGDQK';
+        gtag('js', new Date());
+        gtag('config', 'G-1KX7QKGDQK', { anonymize_ip: true });
+      }
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Voltinha Brasil" />
