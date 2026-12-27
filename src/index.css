@@ -10471,6 +10471,197 @@ button:focus:not(:focus-visible) {
   }
 }
 
+/* Streamlined 4-layer Ranking redesign (Voltinha BR Light + Noite no Rio Dark) */
+.ranking-top-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ranking-main-title {
+  font-size: 1.48rem;
+  line-height: 1.15;
+  margin: 0;
+  color: var(--ink);
+}
+
+.ranking-div-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+}
+
+.ranking-div-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.34rem 0.7rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.ranking-div-btn.active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(22, 22, 29, 0.1);
+}
+
+[data-theme='dark'] .ranking-div-btn.active {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.ranking-period-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.ranking-period-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.ranking-period-btn {
+  position: relative;
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 0.45rem 0.68rem;
+  white-space: nowrap;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -3px;
+  transition: color 0.14s ease, border-color 0.14s ease;
+}
+
+.ranking-period-btn.active {
+  color: var(--br-primary);
+  font-weight: 800;
+  border-bottom-color: var(--br-primary);
+}
+
+[data-theme='dark'] .ranking-period-btn.active {
+  color: #2dd4bf;
+  border-bottom-color: #2dd4bf;
+}
+
+.ranking-status-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.78rem;
+  border-radius: 12px;
+  background: rgba(245, 183, 0, 0.16);
+  border: 1px solid rgba(184, 130, 27, 0.24);
+}
+
+[data-theme='dark'] .ranking-status-strip {
+  background: rgba(248, 197, 46, 0.12);
+  border-color: rgba(248, 197, 46, 0.26);
+}
+
+.ranking-status-text {
+  font-size: 0.86rem;
+  color: var(--ink);
+  min-width: 0;
+}
+
+.ranking-share-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.36rem 0.72rem;
+  border-radius: 999px;
+  background: #1ea952;
+  color: #ffffff !important;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: filter 0.14s ease;
+}
+
+.ranking-share-pill:hover {
+  filter: brightness(1.06);
+}
+
+.ranking-table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  padding-top: 0.45rem;
+  font-size: 0.78rem;
+}
+
+/* Compact Archive list typography & clear Jogar / Concluída indicators (Voltinha BR) */
+.archive-flat-row {
+  padding: 0.62rem 0 !important;
+  gap: 0.22rem !important;
+}
+
+.archive-compact-title {
+  font-size: 0.9rem !important;
+  line-height: 1.28 !important;
+}
+
+.archive-meta-line {
+  font-size: 0.77rem;
+  color: var(--ink-muted);
+}
+
+.archive-answers-link {
+  font-size: 0.78rem !important;
+}
+
+.archive-play-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  background: rgba(18, 103, 126, 0.11);
+  color: var(--br-primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+[data-theme='dark'] .archive-play-pill {
+  background: rgba(45, 212, 191, 0.16);
+  color: #2dd4bf;
+}
+
+.archive-done-tag {
+  color: var(--br-accent);
+  font-weight: 700;
+}
+
+[data-theme='dark'] .archive-done-tag {
+  color: #4ade80;
+}
+
 
 
 

@@ -276,7 +276,7 @@ export default function LeaguesView({
                     setActiveNudgeKey(null);
                   }}
                 >
-                  {av.emoji} Abrir a minha Garagem
+                  {av.emoji} Abrir minha Garagem
                 </button>
               </div>
             ) : (
@@ -514,26 +514,36 @@ export default function LeaguesView({
   const myGlobalEntry = myGlobalIndex >= 0 ? sortedGlobal[myGlobalIndex] : null;
 
   return (
-    <div className="stack-lg">
-      <DouroRankingScene subtitle="Ranking Diário & Semanal · Vale do Douro" />
-      <div className="row-between">
-        <div>
-          <h1 style={{ fontSize: '1.85rem' }}>Ranking Geral & Ligas</h1>
-          <p style={{ color: 'var(--ink-muted)', fontSize: '0.92rem' }}>
-            Classificação geral de todos os jogadores no Brasil, ou crie ligas privadas com família e amigos.
-          </p>
-        </div>
-        {subtab !== 'mine' && (
-          <button
-            type="button"
-            className="btn btn-terracotta btn-sm"
-            onClick={() => selectSubtab('mine')}
-          >
-            <Plus size={16} />
-            Criar / Ver Ligas Privadas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
-          </button>
+    <div className="stack-md">
+      <div className="ranking-top-header" style={{ paddingTop: '0.2rem' }}>
+        <h1 className="ranking-main-title">Ranking</h1>
+        {subtab === 'players' && (
+          <div className="ranking-div-toggle" role="tablist" aria-label="Divisão do Ranking">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rankingDivision === 'classic'}
+              className={`ranking-div-btn ${rankingDivision === 'classic' ? 'active' : ''}`}
+              onClick={() => setRankingDivision('classic')}
+            >
+              <SheepClassicIcon size={16} />
+              <span>Clássico</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rankingDivision === 'sub15'}
+              className={`ranking-div-btn sub15 ${rankingDivision === 'sub15' ? 'active' : ''}`}
+              onClick={() => setRankingDivision('sub15')}
+            >
+              <SheepJovemIcon size={16} />
+              <span>Júnior</span>
+            </button>
+          </div>
         )}
       </div>
+
+      <DouroRankingScene subtitle="Ranking Diário & Semanal · Brasil" />
 
       <div className="subtabs">
         <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
@@ -542,7 +552,7 @@ export default function LeaguesView({
         </button>
         <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
           <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Ligas Privadas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
+          Ligas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
         </button>
         <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => selectSubtab('league_of_leagues')}>
           <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
@@ -680,13 +690,13 @@ export default function LeaguesView({
 
                   {period === 'today' && !lg.finishedToday && lg.focusType !== 'special' && (
                     <div className="banner banner-blue" style={{ fontSize: '0.88rem' }}>
-                      Os km de hoje ficam ocultos até terminares a Voltinha de hoje — sem spoilers!
+                      Os km de hoje ficam ocultos até você terminar a Voltinha de hoje — sem spoilers!
                     </div>
                   )}
 
                   {lg.members.length > 1 && (
                     <p className="nudge-hint">
-                      Toca num jogador para ver troféus e mandar uma reação 👏🔥👑🐢🤡
+                      Toque em um jogador para ver troféus e mandar uma reação 👏🔥👑🐢🤡
                     </p>
                   )}
 
@@ -725,7 +735,7 @@ export default function LeaguesView({
                               <tr
                                 className={`ranking-row-clickable${isMe ? ' ranking-row-me' : ''}${isExpanded ? ' active' : ''}`}
                                 onClick={() => toggleNudgeRow(rowKey)}
-                                title={`Toca para ver troféus de ${m.nickname}`}
+                                title={`Toque para ver troféus de ${m.nickname}`}
                               >
                                 <td style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{idx + 1}</td>
                                 <td style={{ fontWeight: isMe ? 700 : 500 }}>
@@ -734,7 +744,7 @@ export default function LeaguesView({
                                   </span>
                                   {m.hasCrown && <Crown size={14} color="var(--ochre)" style={{ marginRight: '0.28rem', verticalAlign: '-2px' }} />}
                                   {m.nickname}
-                                  {isMe ? ' (tu)' : ''}
+                                  {isMe ? ' (você)' : ''}
                                 </td>
                                 <td style={{ fontWeight: 700, color: 'var(--azulejo)' }}>{val}</td>
                                 <td style={{ color: 'var(--ink-muted)' }}>{m.daysPlayed}</td>
@@ -770,11 +780,11 @@ export default function LeaguesView({
             <form className="card stack-sm" onSubmit={handleCreateLeague}>
               <h2 style={{ fontSize: '1.18rem' }}>Criar nova liga privada</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Escolhe o nome, o tema (Voltinha diária, pack especial como Vinhos/Castas, ou categorias) e gera logo o link!
+                Escolha o nome, o tema (Voltinha diária, pack especial como Sabores & Mesa BR, ou categorias) e gere o link na hora!
               </p>
               <input
                 className="input"
-                placeholder="Nome da liga (ex: Confraria do Vinho)"
+                placeholder="Nome da liga (ex: Galera do Churrasco)"
                 value={leagueName}
                 onChange={(e) => setLeagueName(e.target.value)}
                 maxLength={60}
@@ -858,13 +868,13 @@ export default function LeaguesView({
             </form>
 
             <form className="card stack-sm" onSubmit={handleJoinLeague}>
-              <h2 style={{ fontSize: '1.18rem' }}>Entrar numa liga com código</h2>
+              <h2 style={{ fontSize: '1.18rem' }}>Entrar em uma liga com código</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Recebeste um código de convite de 6 letras? Cola-o aqui!
+                Recebeu um código de convite de 6 letras? Cole aqui!
               </p>
               <input
                 className="input"
-                placeholder="Código de convite (ex: TEJO42)"
+                placeholder="Código de convite (ex: BRAS42)"
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                 maxLength={10}
@@ -888,175 +898,8 @@ export default function LeaguesView({
       )}
 
       {subtab === 'players' && (
-        <section className="ranking-flat-section stack-md">
-          <div className="row-between" style={{ alignItems: 'center', gap: '0.5rem' }}>
-            <h2 style={{ fontSize: '1.2rem', margin: 0 }}>Ranking Geral</h2>
-            <div className="row" style={{ gap: '0.5rem' }}>
-              {user && profile?.leaderboardOptIn === false ? (
-                <>
-                  <input
-                    className="input"
-                    style={{ width: '130px', padding: '0.4rem 0.65rem' }}
-                    placeholder="Apelido público"
-                    value={optInNick}
-                    onChange={(e) => setOptInNick(e.target.value)}
-                  />
-                  <button
-                    className="btn btn-primary btn-sm"
-                    onClick={() => handleToggleGlobalOptIn(true)}
-                    disabled={optBusy}
-                  >
-                    Voltar
-                  </button>
-                </>
-              ) : user ? (
-                <button
-                  type="button"
-                  className="bomb-rules-link"
-                  onClick={() => handleToggleGlobalOptIn(false)}
-                  disabled={optBusy}
-                >
-                  Ocultar-me
-                </button>
-              ) : null}
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setShowGarage((v) => !v)}
-              >
-                <GarageVehicleSvg id={garage.avatarId} width={32} height={32} />
-                <span>{showGarage ? 'Fechar Garagem' : 'Garagem'}</span>
-              </button>
-            </div>
-          </div>
-
-          {myGlobalEntry && (
-            <div className="ranking-pinned-bar">
-              <span>
-                Estás em <strong>#{myGlobalIndex + 1}</strong> de {sortedGlobal.length} ·{' '}
-                <strong>
-                  {period === 'streak'
-                    ? `${myGlobalEntry.streak} dias seguidos`
-                    : period === 'today'
-                      ? `${myGlobalEntry.todayKm} km hoje`
-                      : period === 'week'
-                        ? `${myGlobalEntry.weekKm} km esta semana`
-                        : period === 'month'
-                          ? `${myGlobalEntry.monthKm} km este mês`
-                          : `${myGlobalEntry.allTimeKm} km totais`}
-                </strong>
-              </span>
-            </div>
-          )}
-
-
-
-          {showGarage && (
-            <div className="garage-panel stack-sm">
-              <button
-                type="button"
-                className="garage-close-btn"
-                onClick={() => setShowGarage(false)}
-                aria-label="Fechar Garagem"
-              >
-                <X size={16} />
-              </button>
-              <div className="garage-panel-head">
-                <strong style={{ fontSize: '1.02rem' }}>A Tua Garagem & Troféus</strong>
-                <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.16rem 0 0' }}>
-                  Escolha seu veículo na estrada e no ranking. Chegue ao Top 5 ou #1 para desbloquear modelos raros!
-                </p>
-              </div>
-
-              {garageNotice && (
-                <div className="nudge-feedback ok" style={{ fontSize: '0.82rem' }}>
-                  {garageNotice}
-                </div>
-              )}
-
-              <div className="garage-grid">
-                {GARAGE_AVATARS.map((av) => {
-                  const unlocked = (garage.unlockedAvatars || ['classic']).includes(av.id);
-                  const equipped = (garage.avatarId || 'classic') === av.id;
-                  return (
-                    <button
-                      key={av.id}
-                      type="button"
-                      className={`garage-item ${equipped ? 'equipped' : ''} ${unlocked ? 'unlocked' : 'locked'}`}
-                      disabled={!unlocked || equippingAvatar === av.id}
-                      onClick={() => unlocked && handleEquipAvatar(av.id)}
-                      title={av.unlockHint}
-                    >
-                      <span className="garage-item-emoji">
-                        <GarageVehicleSvg id={av.id} width={64} height={64} />
-                      </span>
-                      <span className="garage-item-name">{av.name}</span>
-                      <span className="garage-item-meta">
-                        {equipped ? (
-                          '✓ Equipado'
-                        ) : unlocked ? (
-                          av.rarity
-                        ) : (
-                          <>
-                            <PixelLockIcon size={11} />
-                            <span>{av.unlockHint}</span>
-                          </>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="garage-trophies-section">
-                <span className="nudge-bar-label">Seus troféus colecionáveis:</span>
-                <div className="mini-profile-trophies">
-                  {TROPHY_BADGES.map((b) => {
-                    const count = garage.trophies?.[b.id] || 0;
-                    return (
-                      <span
-                        key={b.id}
-                        className={`trophy-chip ${count > 0 ? 'earned' : 'locked'}`}
-                        title={b.desc}
-                      >
-                        <span className="trophy-chip-icon">
-                          <TrophyBadgeIcon id={b.id} size={32} />
-                        </span>
-                        <span className="trophy-chip-text">
-                          <span className="trophy-chip-label">{b.label}</span>
-                          {b.criterion && <span className="trophy-chip-criterion">{b.criterion}</span>}
-                        </span>
-                        {count > 1 && <span className="trophy-chip-count">×{count}</span>}
-                      </span>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="mode-toggle-bar" role="tablist" aria-label="Divisão do Ranking">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rankingDivision === 'classic'}
-              className={`mode-toggle-btn ${rankingDivision === 'classic' ? 'active' : ''}`}
-              onClick={() => setRankingDivision('classic')}
-            >
-              <SheepClassicIcon size={20} /> Ranking Clássico
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={rankingDivision === 'sub15'}
-              className={`mode-toggle-btn sub15 ${rankingDivision === 'sub15' ? 'active' : ''}`}
-              onClick={() => setRankingDivision('sub15')}
-            >
-              <SheepJovemIcon size={20} /> Ranking Júnior
-            </button>
-          </div>
-
-          <div className="subtabs">
+        <section className="ranking-flat-section stack-sm">
+          <div className="ranking-period-bar" role="tablist" aria-label="Período do Ranking">
             {[
               ['today', 'Hoje'],
               ['week', 'Semana'],
@@ -1066,7 +909,10 @@ export default function LeaguesView({
             ].map(([key, label]) => (
               <button
                 key={key}
-                className={`subtab ${period === key ? 'active' : ''}`}
+                type="button"
+                role="tab"
+                aria-selected={period === key}
+                className={`ranking-period-btn ${period === key ? 'active' : ''}`}
                 onClick={() => setPeriod(key)}
               >
                 {label}
@@ -1113,7 +959,7 @@ export default function LeaguesView({
                   .join('\n');
                 const myLine =
                   myGlobalEntry && myGlobalIndex >= 5
-                    ? `\n📍 A minha posição: #${myGlobalIndex + 1} (${
+                    ? `\n📍 Minha posição: #${myGlobalIndex + 1} (${
                         period === 'streak'
                           ? `${myGlobalEntry.streak} dias`
                           : `${
@@ -1129,15 +975,33 @@ export default function LeaguesView({
                     : '';
                 const rankShareText = `${divPrefix} ${pTitle} · Voltinha Brasil\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}/?src=wa`;
                 return (
-                  <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <p className="nudge-hint" style={{ margin: 0 }}>
-                      Toca num jogador para ver troféus e enviar reações.
-                    </p>
+                  <div className="ranking-status-strip">
+                    <span className="ranking-status-text">
+                      {myGlobalEntry ? (
+                        <>
+                          <strong>#{myGlobalIndex + 1}</strong> de {sortedGlobal.length} ·{' '}
+                          <strong>
+                            {period === 'streak'
+                              ? `${myGlobalEntry.streak} dias`
+                              : period === 'today'
+                                ? `${myGlobalEntry.todayKm} km hoje`
+                                : period === 'week'
+                                  ? `${myGlobalEntry.weekKm} km semana`
+                                  : period === 'month'
+                                    ? `${myGlobalEntry.monthKm} km mês`
+                                    : `${myGlobalEntry.allTimeKm} km`}
+                          </strong>
+                        </>
+                      ) : (
+                        <span>{sortedGlobal.length} jogadores no pódio</span>
+                      )}
+                    </span>
                     <a
-                      className="btn btn-whatsapp btn-sm"
+                      className="ranking-share-pill"
                       href={getWhatsAppHref(rankShareText)}
                       target="_blank"
                       rel="noopener noreferrer"
+                      aria-label={`Compartilhar Ranking ${pTitle} no WhatsApp`}
                       onClick={() =>
                         trackEvent('whatsapp_share', {
                           mode: rankingDivision === 'sub15' ? 'sub15' : 'leagues',
@@ -1145,10 +1009,10 @@ export default function LeaguesView({
                         })
                       }
                     >
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
                         <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.13c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.14.11-1.84-.11-.42-.14-.97-.32-1.67-.62-2.94-1.27-4.86-4.24-5.01-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.37.78-.37h.56c.18 0 .42-.07.66.5.24.59.83 2.04.9 2.19.08.15.13.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.08.13.08.73-.17 1.41z" />
                       </svg>
-                      Compartilhar Ranking {pTitle}
+                      <span>Compartilhar</span>
                     </a>
                   </div>
                 );
@@ -1175,7 +1039,7 @@ export default function LeaguesView({
                           <tr
                             className={`ranking-row-clickable${isMe ? ' ranking-row-me' : ''}${isExpanded ? ' active' : ''}`}
                             onClick={() => toggleNudgeRow(rowKey)}
-                            title={`Toca para ver troféus de ${p.nickname}`}
+                            title={`Toque para ver troféus de ${p.nickname}`}
                           >
                             <td className="ranking-rank-cell">
                               {idx < 3 ? <PixelMedalIcon rank={idx + 1} /> : <span>{idx + 1}</span>}
@@ -1186,7 +1050,7 @@ export default function LeaguesView({
                                   <GarageVehicleSvg id={pAv.id} width={32} height={32} />
                                 </span>
                                 <span className="ranking-player-name">
-                                  {p.nickname}{isMe ? ' (tu)' : ''}
+                                  {p.nickname}{isMe ? ' (você)' : ''}
                                 </span>
                                 {p.isGuest && (
                                   <span className="ranking-guest-tag">Convidado</span>
@@ -1214,6 +1078,122 @@ export default function LeaguesView({
                   </tbody>
                 </table>
               </div>
+              <div className="ranking-table-footer">
+                <span className="nudge-hint" style={{ margin: 0 }}>
+                  Toque em um jogador para ver troféus e enviar reações.
+                </span>
+                {user && profile?.leaderboardOptIn === false ? (
+                  <div className="row" style={{ gap: '0.4rem' }}>
+                    <input
+                      className="input"
+                      style={{ width: '130px', padding: '0.35rem 0.6rem', fontSize: '0.82rem' }}
+                      placeholder="Apelido público"
+                      value={optInNick}
+                      onChange={(e) => setOptInNick(e.target.value)}
+                    />
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={() => handleToggleGlobalOptIn(true)}
+                      disabled={optBusy}
+                    >
+                      Voltar
+                    </button>
+                  </div>
+                ) : user ? (
+                  <button
+                    type="button"
+                    className="bomb-rules-link"
+                    onClick={() => handleToggleGlobalOptIn(false)}
+                    disabled={optBusy}
+                  >
+                    Ocultar-me
+                  </button>
+                ) : null}
+              </div>
+
+              {showGarage && (
+                <div className="garage-panel stack-sm">
+                  <button
+                    type="button"
+                    className="garage-close-btn"
+                    onClick={() => setShowGarage(false)}
+                    aria-label="Fechar Garagem"
+                  >
+                    <X size={16} />
+                  </button>
+                  <div className="garage-panel-head">
+                    <strong style={{ fontSize: '1.02rem' }}>Sua Garagem & Troféus</strong>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.16rem 0 0' }}>
+                      Escolha seu veículo na estrada e no ranking. Chegue ao Top 5 ou #1 para desbloquear modelos raros!
+                    </p>
+                  </div>
+
+                  {garageNotice && (
+                    <div className="nudge-feedback ok" style={{ fontSize: '0.82rem' }}>
+                      {garageNotice}
+                    </div>
+                  )}
+
+                  <div className="garage-grid">
+                    {GARAGE_AVATARS.map((av) => {
+                      const unlocked = (garage.unlockedAvatars || ['classic']).includes(av.id);
+                      const equipped = (garage.avatarId || 'classic') === av.id;
+                      return (
+                        <button
+                          key={av.id}
+                          type="button"
+                          className={`garage-item ${equipped ? 'equipped' : ''} ${unlocked ? 'unlocked' : 'locked'}`}
+                          disabled={!unlocked || equippingAvatar === av.id}
+                          onClick={() => unlocked && handleEquipAvatar(av.id)}
+                          title={av.unlockHint}
+                        >
+                          <span className="garage-item-emoji">
+                            <GarageVehicleSvg id={av.id} width={64} height={64} />
+                          </span>
+                          <span className="garage-item-name">{av.name}</span>
+                          <span className="garage-item-meta">
+                            {equipped ? (
+                              '✓ Equipado'
+                            ) : unlocked ? (
+                              av.rarity
+                            ) : (
+                              <>
+                                <PixelLockIcon size={11} />
+                                <span>{av.unlockHint}</span>
+                              </>
+                            )}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="garage-trophies-section">
+                    <span className="nudge-bar-label">Seus troféus colecionáveis:</span>
+                    <div className="mini-profile-trophies">
+                      {TROPHY_BADGES.map((b) => {
+                        const count = garage.trophies?.[b.id] || 0;
+                        return (
+                          <span
+                            key={b.id}
+                            className={`trophy-chip ${count > 0 ? 'earned' : 'locked'}`}
+                            title={b.desc}
+                          >
+                            <span className="trophy-chip-icon">
+                              <TrophyBadgeIcon id={b.id} size={32} />
+                            </span>
+                            <span className="trophy-chip-text">
+                              <span className="trophy-chip-label">{b.label}</span>
+                              {b.criterion && <span className="trophy-chip-criterion">{b.criterion}</span>}
+                            </span>
+                            {count > 1 && <span className="trophy-chip-count">×{count}</span>}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </section>
@@ -1228,7 +1208,7 @@ export default function LeaguesView({
             </p>
           </div>
           {globalData.leagueOfLeagues.length === 0 ? (
-            <p style={{ color: 'var(--ink-muted)' }}>Ainda não existem ligas registadas — cria a primeira!</p>
+            <p style={{ color: 'var(--ink-muted)' }}>Ainda não existem ligas registradas — crie a primeira!</p>
           ) : (
             <div className="table-wrap">
               <table>
