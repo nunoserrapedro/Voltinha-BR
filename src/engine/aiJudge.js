@@ -266,3 +266,116 @@ export async function judgeBombAnswerFast({
   }
 }
 
+const dailyAiCache = new Map();
+
+/**
+ * Live AI Judge fallback for the Daily Game (POST /api/journeys/:id/check).
+ * Runs automatically on local `no_match` (~450-800ms, 3.8s hard timeout, cached in memory)
+ * so genuinely valid rare Portuguese answers (or minor preposition/spelling variants)
+ * are accepted immediately without forcing a manual appeal under a 30s clock.
+ */
+export async function judgeDailyAnswerLive({
+  prompt,
+  ruleNote = '',
+  category = '',
+  existingSample = [],
+  submittedText,
+  isSub15 = false,
+}) {
+  const cleanText = String(submittedText || '').trim();
+  if (cleanText.length < 2 || cleanText.length > 56) {
+    return { evaluated: false, valid: false };
+  }
+
+  const cacheKey = `${isSub15 ? 'sub15' : 'classic'}::${String(prompt || '').toLowerCase().trim()}::${cleanText.toLowerCase()}`;
+  if (dailyAiCache.has(cacheKey)) {
+    return dailyAiCache.get(cacheKey);
+  }
+
+  let token = '';
+  try {
+    token = await getVertexAccessToken();
+  } catch {
+    return { evaluated: false, valid: false };
+  }
+  if (!token) return { evaluated: false, valid: false };
+
+  const endpoint = getVertexEndpoint();
+
+  const systemPrompt = [
+    'És o Juiz Oficial em tempo real do jogo diário português Voltinha (cultura geral e Portugal, estilo Pointless).',
+    'Decide com RIGOR FACTUAL se a resposta do jogador é 100% válida para a pergunta e regra indicadas.',
+    'REGRAS:',
+    '1. Aprova (valid: true) se for factualmente correta e cumprir a pergunta E a regra, mesmo sendo rara/obscura (ex: fármaco da Bial "Zebinix", cientista "Abade Correia da Serra", clube histórico "Hóquei Clube de Sintra", gíria portuguesa "Rasco").',
+    '2. Aceita pequenos deslizes de preposição, acento ou ortografia (ex: "Póvoa do Lanhoso" -> canonicalName "Póvoa de Lanhoso").',
+    '3. Rejeita (valid: false) respostas vagas/genéricas demais, categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
+    '4. Devolve canonicalName bem escrito em Português Europeu (pt-PT) e km de raridade: 55 (conhecida), 75 (rara) ou 100 (muito rara / Lince).',
+    '5. Responde APENAS JSON válido: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string}.',
+  ].join('\n');
+
+  const userPrompt = [
+    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Clássico (Portugal)'}`,
+    `Categoria: ${category}`,
+    `Pergunta: ${prompt}`,
+    ruleNote ? `Regra: ${ruleNote}` : '',
+    existingSample.length > 0 ? `Exemplos já aceites: ${existingSample.slice(0, 10).join(', ')}` : '',
+    `Resposta do jogador: "${cleanText}"`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 3800);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.05,
+          maxOutputTokens: 150,
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn(`[aiJudge/daily] Vertex HTTP ${res.status}: ${errTxt.slice(0, 140)}`);
+      return { evaluated: false, valid: false };
+    }
+
+    const data = await res.json();
+    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawJson);
+    const result = {
+      evaluated: true,
+      valid: Boolean(parsed?.valid),
+      canonicalName: String(parsed?.canonicalName || cleanText).trim().slice(0, 64) || cleanText,
+      km: [55, 75, 100].includes(Number(parsed?.km)) ? Number(parsed.km) : 75,
+      reason: String(parsed?.reason || '').trim().slice(0, 140),
+    };
+
+    if (dailyAiCache.size > 1500) {
+      const firstKey = dailyAiCache.keys().next().value;
+      if (firstKey) dailyAiCache.delete(firstKey);
+    }
+    dailyAiCache.set(cacheKey, result);
+    return result;
+  } catch (err) {
+    console.warn('[aiJudge/daily] error:', err?.message || err);
+    return { evaluated: false, valid: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+

@@ -16,7 +16,7 @@ import { DISTRICT_BY_ID, MACRO_REGIONS, isValidDistrictId } from './src/data/dis
 import { GARAGE_AVATAR_MAP, computeUnlockedAvatars } from './src/data/garage.js';
 import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
-import { judgeAnswerWithAI, judgeBombAnswerFast } from './src/engine/aiJudge.js';
+import { judgeAnswerWithAI, judgeBombAnswerFast, judgeDailyAnswerLive } from './src/engine/aiJudge.js';
 import { generatePixelCartoonAvatar } from './src/engine/aiAvatar.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
@@ -832,10 +832,148 @@ app.post('/api/journeys/:id/check', async (req, res) => {
     }
 
     if (result.status === 'no_match') {
-      // Track invalid tries for "O que Portugal disse" & auto-learn consensus answers (>= 5 tries)
       const normInvalid = answer.trim().slice(0, 60);
+      const key = normalizePt(normInvalid);
+      const isLiveAiCandidate =
+        key &&
+        key.length >= 2 &&
+        key.length <= 52 &&
+        !/^\d+$/.test(key) &&
+        !/(.)\1{3,}/.test(key);
+
+      // 1. Live AI Judge fallback (~450-800ms, cached) so valid rare answers or minor preposition/spelling variants count immediately
+      if (isLiveAiCandidate) {
+        const aiRes = await judgeDailyAnswerLive({
+          prompt: question.prompt,
+          ruleNote: question.ruleNote || '',
+          category: question.category || '',
+          existingSample: (question.answers || []).slice(0, 10).map((a) => a.name),
+          submittedText: normInvalid,
+          isSub15: Boolean(journey.isSub15),
+        });
+
+        if (aiRes?.evaluated && aiRes?.valid && aiRes.canonicalName) {
+          const canonical = aiRes.canonicalName;
+          const existingMatch = matchAnswer(question, canonical, {
+            relaxedSpelling: Boolean(journey.isSub15),
+          });
+
+          let finalName = canonical;
+          let baseKm = aiRes.km || 75;
+
+          if (existingMatch.status === 'matched' && existingMatch.answer) {
+            // Canonical answer already exists (e.g. "Póvoa do Lanhoso" -> "Póvoa de Lanhoso"):
+            // reuse existing answer & quietly learn the player's spelling as an alias.
+            finalName = existingMatch.answer.name;
+            baseKm = existingMatch.answer.km || baseKm;
+            const normCanon = normalizePt(finalName);
+            if (key !== normCanon) {
+              const updatedQuestions = (journey.questions || []).map((qItem, idx) => {
+                if (idx !== qIdx) return qItem;
+                const updatedAns = (qItem.answers || []).map((a) => {
+                  if (a.name !== finalName) return a;
+                  const existingAliases = Array.isArray(a.aliases) ? a.aliases : [];
+                  if (existingAliases.some((al) => normalizePt(al) === key)) return a;
+                  return { ...a, aliases: [...existingAliases, normInvalid] };
+                });
+                return { ...qItem, answers: updatedAns };
+              });
+              ref.update({ questions: updatedQuestions }).catch(() => {});
+            }
+          } else {
+            // Brand-new valid rare answer: persist to this journey + propagate asynchronously
+            const aliases = key !== normalizePt(canonical) ? [normInvalid] : [];
+            const newAnswer = {
+              name: canonical,
+              ...(aliases.length > 0 ? { aliases } : {}),
+              km: baseKm,
+              addedViaAIJudge: true,
+              approvedAt: new Date().toISOString(),
+            };
+            const updatedQuestions = (journey.questions || []).map((qItem, idx) =>
+              idx === qIdx
+                ? { ...qItem, answers: [...(qItem.answers || []), newAnswer] }
+                : qItem
+            );
+            await ref.update({ questions: updatedQuestions }).catch(() => {});
+
+            const targetTopic = question.topicTag ? String(question.topicTag).trim() : '';
+            const targetPrompt = normalizePt(question.prompt || '');
+            if (targetTopic || targetPrompt) {
+              db.collection('journeys')
+                .get()
+                .then(async (allSnap) => {
+                  const batch = db.batch();
+                  let count = 0;
+                  for (const docSnap of allSnap.docs) {
+                    if (docSnap.id === String(req.params.id)) continue;
+                    const other = docSnap.data();
+                    const oqs = Array.isArray(other.questions) ? [...other.questions] : [];
+                    let changed = false;
+                    for (let i = 0; i < oqs.length; i++) {
+                      const oq = oqs[i];
+                      if (
+                        (targetTopic && oq?.topicTag === targetTopic) ||
+                        (targetPrompt && normalizePt(oq?.prompt || '') === targetPrompt)
+                      ) {
+                        if (matchAnswer(oq, canonical, { relaxedSpelling: Boolean(other.isSub15) }).status !== 'matched') {
+                          oqs[i] = { ...oq, answers: [...(oq.answers || []), newAnswer] };
+                          changed = true;
+                          count++;
+                        }
+                      }
+                    }
+                    if (changed) batch.update(docSnap.ref, { questions: oqs });
+                  }
+                  if (count > 0) await batch.commit();
+                })
+                .catch(() => {});
+            }
+
+            db.collection('radarLearningLog')
+              .add({
+                journeyId: String(req.params.id),
+                qIdx,
+                topicTag: question.topicTag || null,
+                prompt: question.prompt || '',
+                text: canonical,
+                submittedText: normInvalid,
+                action: 'ai_live_approved',
+                km: baseKm,
+                reason: aiRes.reason || '',
+                createdAt: new Date().toISOString(),
+              })
+              .catch(() => {});
+          }
+
+          const counts = journey.answerCounts?.[String(qIdx)] || {};
+          const otherCount = counts[finalName] || 0;
+          const dyn = computeDynamicKm(baseKm, otherCount, counts);
+          const animal = getAnimalForKm(dyn.km);
+          const totalPlayers = journey.totalPlayers || 0;
+          const percent =
+            totalPlayers >= PERCENT_THRESHOLD
+              ? Number((((otherCount + 1) / (totalPlayers + 1)) * 100).toFixed(1))
+              : null;
+
+          return res.json({
+            status: 'matched',
+            canonicalName: finalName,
+            km: dyn.km,
+            kmSeal: signKmSeal(req.params.id, qIdx, finalName, dyn.km),
+            isDynamicKm: dyn.isDynamic,
+            aiApproved: true,
+            animal,
+            otherCount,
+            totalPlayers,
+            percent,
+            percentThreshold: PERCENT_THRESHOLD,
+          });
+        }
+      }
+
+      // 2. Track invalid tries for "O que Portugal disse" & auto-learn consensus answers (>= 5 tries)
       if (normInvalid.length >= 2) {
-        const key = normalizePt(normInvalid);
         if (key) {
           const invalidCounts = journey.invalidCounts || {};
           const qInvalids = { ...(invalidCounts[String(qIdx)] || {}) };

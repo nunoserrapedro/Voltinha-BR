@@ -232,14 +232,14 @@ export default function PlayView({
   }, [journey?.id, phase, answers, existingRun]);
 
   useEffect(() => {
-    if (phase !== 'playing' || !timerEnabled || tabHidden) return;
+    if (phase !== 'playing' || !timerEnabled || tabHidden || submitting) return;
     if (timeLeft <= 0) {
       handleTimeout();
       return;
     }
     const id = setTimeout(() => setTimeLeft((t) => Math.max(0, Number((t - 0.25).toFixed(2)))), 250);
     return () => clearTimeout(id);
-  }, [phase, timerEnabled, timeLeft, tabHidden]);
+  }, [phase, timerEnabled, timeLeft, tabHidden, submitting]);
 
   useEffect(() => {
     const active = phase === 'playing' || phase === 'reveal_q';
