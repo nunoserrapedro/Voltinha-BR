@@ -18,13 +18,13 @@ messaging.onBackgroundMessage((payload) => {
   const title = payload?.notification?.title || '🧭 Voltinha · Nova jornada disponível!';
   const body =
     payload?.notification?.body ||
-    '7 perguntas sobre Portugal, 25 segundos cada. Mantém a tua série viva hoje!';
+    '7 perguntas sobre Portugal, 30 segundos cada. Mantém a tua série viva hoje!';
   const targetUrl = payload?.data?.url || 'https://voltinha.pt/';
 
   self.registration.showNotification(title, {
     body,
-    icon: '/favicon.svg',
-    badge: '/favicon.svg',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
     data: { url: targetUrl },
   });
 });

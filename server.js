@@ -4669,6 +4669,197 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
   }
 });
 
+// Automated Cloud Scheduler FCM Push endpoint:
+// - type=morning (09:00 Europe/Lisbon): daily new route announcement to subscribers who haven't played yet
+// - type=streak_rescue (21:00 Europe/Lisbon): personalized streak-rescue nudge (or evening reminder) before midnight
+app.post('/api/cron/reminders', async (req, res) => {
+  try {
+    const expectedSecret = String(process.env.CRON_SECRET || '').trim();
+    const providedSecret = String(req.headers['x-voltinha-cron-secret'] || '').trim();
+    if (
+      !expectedSecret ||
+      !providedSecret ||
+      expectedSecret.length !== providedSecret.length ||
+      !crypto.timingSafeEqual(Buffer.from(expectedSecret), Buffer.from(providedSecret))
+    ) {
+      return res.status(403).json({ error: 'Unauthorized cron caller.' });
+    }
+
+    const type = req.query.type === 'streak_rescue' || req.body?.type === 'streak_rescue'
+      ? 'streak_rescue'
+      : 'morning';
+
+    const { todayLisbonStr, todayJourney } = await getLisbonPartition();
+    if (!todayJourney?.id) {
+      return res.json({ ok: true, type, sent: 0, reason: 'No active journey today' });
+    }
+
+    const numStr = String(todayJourney.number || 1).padStart(3, '0');
+    const route = todayJourney.route || getRouteById(todayJourney.routeId);
+    const routeName = route?.name || todayJourney.theme || 'Nova estrada por Portugal';
+    const landmarks = Array.isArray(route?.landmarks) ? route.landmarks : [];
+    const routeSpan =
+      landmarks.length >= 2
+        ? `${landmarks[0].name} → ${landmarks[landmarks.length - 1].name}`
+        : '';
+
+    const subSnap = await db.collection('pushSubscribers').where('active', '==', true).get();
+    if (subSnap.empty) {
+      return res.json({ ok: true, type, date: todayLisbonStr, sent: 0, totalActive: 0 });
+    }
+
+    // Find all signed-in players who already finished today's journey
+    const playedUids = new Set();
+    const runsSnap = await db
+      .collection('journeyRuns')
+      .where('journeyId', '==', todayJourney.id)
+      .get();
+    for (const d of runsSnap.docs) {
+      const uid = d.data()?.ownerId;
+      if (uid) playedUids.add(uid);
+    }
+
+    // For streak_rescue, load user streaks for unplayed signed-in subscribers
+    const userStreakMap = new Map();
+    if (type === 'streak_rescue') {
+      const ownerIds = Array.from(
+        new Set(
+          subSnap.docs
+            .map((d) => d.data()?.ownerId)
+            .filter((uid) => uid && !playedUids.has(uid))
+        )
+      );
+      await Promise.all(
+        ownerIds.map(async (uid) => {
+          try {
+            const uSnap = await db.collection('users').doc(uid).get();
+            if (uSnap.exists) {
+              userStreakMap.set(uid, Number(uSnap.data()?.streak || 0));
+            }
+          } catch {}
+        })
+      );
+    }
+
+    const sentDateField = type === 'morning' ? 'lastMorningDate' : 'lastRescueDate';
+    const messages = [];
+    const targetDocIds = [];
+    let skippedAlreadyPlayed = 0;
+    let skippedAlreadySent = 0;
+
+    for (const docSnap of subSnap.docs) {
+      const sub = docSnap.data();
+      if (!sub?.token) continue;
+      if (sub.ownerId && playedUids.has(sub.ownerId)) {
+        skippedAlreadyPlayed += 1;
+        continue;
+      }
+      if (sub[sentDateField] === todayLisbonStr) {
+        skippedAlreadySent += 1;
+        continue;
+      }
+
+      let title = '';
+      let body = '';
+      if (type === 'morning') {
+        title = `🧭 Voltinha #${numStr} — Nova estrada aberta!`;
+        body = routeSpan
+          ? `${routeName} (${routeSpan}). 7 perguntas sobre Portugal em 3 minutos!`
+          : `${todayJourney.theme || routeName} — 7 perguntas sobre Portugal em 3 minutos!`;
+      } else {
+        const streak = sub.ownerId ? userStreakMap.get(sub.ownerId) || 0 : 0;
+        if (streak >= 2) {
+          title = `⚡ Não percas a tua série de ${streak} dias!`;
+          body = `Faltam 3 horas para a meia-noite — joga a Voltinha #${numStr} (${routeName}) antes de fechar!`;
+        } else {
+          title = `🌙 Ainda vais a tempo da Voltinha #${numStr}!`;
+          body = `${todayJourney.theme || routeName} — 7 perguntas rápidas antes da meia-noite.`;
+        }
+      }
+
+      messages.push({
+        token: sub.token,
+        notification: { title, body },
+        data: { url: 'https://voltinha.pt/', type, date: todayLisbonStr },
+        webpush: {
+          notification: {
+            icon: 'https://voltinha.pt/icon-192.png',
+            badge: 'https://voltinha.pt/icon-192.png',
+          },
+          fcmOptions: { link: 'https://voltinha.pt/' },
+        },
+      });
+      targetDocIds.push(docSnap.id);
+    }
+
+    let sent = 0;
+    let failed = 0;
+    const sentDocIds = [];
+    const staleIds = [];
+
+    if (messages.length > 0) {
+      const messaging = getAdminMessaging();
+      for (let i = 0; i < messages.length; i += 500) {
+        const batchMsgs = messages.slice(i, i + 500);
+        const batchIds = targetDocIds.slice(i, i + 500);
+        const response = await messaging.sendEach(batchMsgs);
+        sent += response.successCount;
+        failed += response.failureCount;
+        response.responses.forEach((r, idx) => {
+          if (r.success) {
+            sentDocIds.push(batchIds[idx]);
+          } else if (
+            ['messaging/registration-token-not-registered', 'messaging/invalid-registration-token'].includes(
+              r.error?.code
+            )
+          ) {
+            staleIds.push(batchIds[idx]);
+          }
+        });
+      }
+    }
+
+    // Mark delivered subscribers for today (idempotency) and deactivate expired tokens
+    const nowIso = new Date().toISOString();
+    await Promise.all([
+      ...sentDocIds.map((id) =>
+        db
+          .collection('pushSubscribers')
+          .doc(id)
+          .set({ [sentDateField]: todayLisbonStr, lastSentAt: nowIso }, { merge: true })
+          .catch(() => {})
+      ),
+      ...staleIds.map((id) =>
+        db
+          .collection('pushSubscribers')
+          .doc(id)
+          .set({ active: false, deactivatedAt: nowIso }, { merge: true })
+          .catch(() => {})
+      ),
+    ]);
+
+    const summary = {
+      ok: true,
+      type,
+      date: todayLisbonStr,
+      journeyId: todayJourney.id,
+      sent,
+      failed,
+      staleCleaned: staleIds.length,
+      skippedAlreadyPlayed,
+      skippedAlreadySent,
+      totalActive: subSnap.size,
+      ranAt: nowIso,
+    };
+
+    db.collection('cronLogs').add(summary).catch(() => {});
+    return res.json(summary);
+  } catch (err) {
+    console.error('POST /api/cron/reminders error:', err);
+    return res.status(500).json({ error: err.message || 'Cron reminder error' });
+  }
+});
+
 // Lightweight anonymous presence & game-event telemetry (no PII / no cookies / no raw IP stored)
 const ALLOWED_TELEMETRY_EVENTS = new Set([
   'journey_started',

@@ -102,7 +102,7 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
     // Still show a friendly confirmation notification locally and inform admin to paste VAPID key if needed
     registration.showNotification('🧭 Voltinha · Notificações permitidas!', {
       body: 'Assim que o canal push estiver ligado na Curadoria, vais receber o lembrete diário.',
-      icon: '/favicon.svg',
+      icon: '/icon-192.png',
     });
     throw new Error(
       'Permissão concedida! Nota para admin: cola a Web Push VAPID key do Firebase em Mais → Curadoria → Lembretes para ativar o envio automático.'
