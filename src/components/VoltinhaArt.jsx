@@ -171,16 +171,16 @@ export function PixelLockIcon({ size = 12, className = '' }) {
  * Backwards-compatible: accepts either emoji ('🐓','🥧',...) or slug ('galo','nata',...).
  */
 const BOMB_AVATAR_SPRITES = {
-  classic: '/images/sprites/veh_classic.png?v=3',
-  tram28: '/images/sprites/veh_tram28.png?v=3',
-  vespa: '/images/sprites/veh_famel.png?v=3',
-  '2cv': '/images/sprites/veh_2cv.png?v=1',
-  casal_boss: '/images/sprites/veh_casal_boss.png?v=1',
-  cestos: '/images/sprites/veh_cestos.png?v=3',
-  umm: '/images/sprites/veh_umm.png?v=3',
-  f1: '/images/sprites/veh_fafe.png?v=3',
-  caravela: '/images/sprites/veh_caravela.png?v=3',
-  rocket: '/images/sprites/veh_santacruz.png?v=3',
+  classic: '/images/sprites/veh_classic.png?v=4',
+  tram28: '/images/sprites/veh_tram28.png?v=4',
+  vespa: '/images/sprites/veh_famel.png?v=4',
+  '2cv': '/images/sprites/veh_2cv.png?v=4',
+  casal_boss: '/images/sprites/veh_casal_boss.png?v=4',
+  cestos: '/images/sprites/veh_cestos.png?v=4',
+  umm: '/images/sprites/veh_umm.png?v=4',
+  f1: '/images/sprites/veh_fafe.png?v=4',
+  caravela: '/images/sprites/veh_caravela.png?v=4',
+  rocket: '/images/sprites/veh_santacruz.png?v=4',
   // Backwards compatibility for previously created rooms
   '🐓': '/images/sprites/av_galo.png?v=2',
   galo: '/images/sprites/av_galo.png?v=2',
@@ -241,14 +241,14 @@ export function PastelDeNataLifeIcon({ alive = true, size = 32, className = '' }
  * 5. UNIFIED PIXEL BOMB & STREAK ICONS + OFFICIAL WHATSAPP MARK
  */
 export function MinimalistBombIcon({ size = 32, className = '' }) {
-  const snapped = size >= 56 ? 64 : 32;
   return (
     <img
-      src="/images/sprites/ico_bomb.png?v=2"
+      src="/images/sprites/ico_bomb.png?v=3"
       alt=""
-      width={snapped}
-      height={snapped}
-      className={`pt-pixel-sprite ${className}`.trim()}
+      width={size}
+      height={size}
+      className={className}
+      style={{ width: size, height: size, objectFit: 'contain', imageRendering: 'auto' }}
       aria-hidden="true"
     />
   );

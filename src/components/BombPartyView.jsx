@@ -656,7 +656,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             <input
               id="bomb-nick-input"
               className="input"
-              placeholder="Alcunha (máx. 10 letras)"
+              placeholder="Apelido (máx. 10 letras)"
               value={nickname}
               onChange={(e) => {
                 nicknameTouchedRef.current = true;

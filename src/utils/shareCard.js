@@ -420,26 +420,26 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.fillStyle = '#FFFBF4';
   ctx.fillRect(0, 0, PNG_W, PNG_H);
 
-  // 2. Classic 1960s Azulejo + Golden Yellow + Terracotta geometric corner frame
+  // 2. Classic 1960s Brazilian Tropical Teal + Ipê Gold + Mata Emerald geometric corner frame
   const b1 = 26;
   const b2 = 42;
-  ctx.strokeStyle = '#1B5EB0';
+  ctx.strokeStyle = '#0B7A72';
   ctx.lineWidth = 5;
   ctx.strokeRect(b1, b1, PNG_W - b1 * 2, PNG_H - b1 * 2);
 
-  ctx.strokeStyle = '#FFC22E';
+  ctx.strokeStyle = '#F5B700';
   ctx.lineWidth = 4;
   ctx.strokeRect(b2, b2, PNG_W - b2 * 2, PNG_H - b2 * 2);
 
-  // Terracotta geometric corner tiles
+  // Mata Emerald geometric corner tiles
   const sq = 26;
-  ctx.fillStyle = '#E8502B';
+  ctx.fillStyle = '#0E7C4B';
   ctx.fillRect(b1 - 2, b1 - 2, sq, sq);
   ctx.fillRect(PNG_W - b1 - sq + 2, b1 - 2, sq, sq);
   ctx.fillRect(b1 - 2, PNG_H - b1 - sq + 2, sq, sq);
   ctx.fillRect(PNG_W - b1 - sq + 2, PNG_H - b1 - sq + 2, sq, sq);
 
-  // 3. Scenic vintage foreground Famel + rider + winding coastal road backdrop
+  // 3. Scenic vintage Rio-Santos coastal road backdrop
   const artX = 60;
   const artY = 128;
   const artW = PNG_W - 120;
@@ -457,7 +457,7 @@ function drawVintage60sFrame(ctx, state, t) {
     ctx.fillRect(artX, artY, artW, artH);
   }
 
-  // 4. 5 numbered map pins along the left-side winding road (completely clear of foreground Famel + rider)
+  // 4. 5 numbered map pins along the left-side winding road
   const pinCoords = [
     [0.24, 0.30],
     [0.34, 0.36],
@@ -472,7 +472,7 @@ function drawVintage60sFrame(ctx, state, t) {
     const stopKm = stops[idx]?.km ?? idx * 175;
     const reached = totalKm >= stopKm;
 
-    ctx.fillStyle = reached ? '#E8502B' : '#1B5EB0';
+    ctx.fillStyle = reached ? '#0E7C4B' : '#0B7A72';
     ctx.strokeStyle = '#FFFBF4';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -513,7 +513,7 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.restore(); // end scenic clip
 
   // Subtle frame around scenic window
-  ctx.strokeStyle = '#1B5EB0';
+  ctx.strokeStyle = '#0B7A72';
   ctx.lineWidth = 3;
   drawRoundedRect(ctx, artX, artY, artW, artH, 16);
   ctx.stroke();
@@ -524,7 +524,7 @@ function drawVintage60sFrame(ctx, state, t) {
   const ribH = 74;
   const ribX = (PNG_W - ribW) / 2;
 
-  ctx.fillStyle = '#E8502B';
+  ctx.fillStyle = '#0E7C4B';
   ctx.strokeStyle = '#16161D';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -547,7 +547,7 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#1B5EB0';
+  ctx.fillStyle = '#0B7A72';
   drawRoundedRect(ctx, ribX, ribY, ribW, ribH, 12);
   ctx.fill();
   ctx.strokeStyle = '#16161D';
@@ -563,7 +563,7 @@ function drawVintage60sFrame(ctx, state, t) {
   // Small golden seal medallion hanging just below the ribbon
   const sealX = PNG_W / 2;
   const sealY = ribY + ribH + 34;
-  ctx.fillStyle = '#FFC22E';
+  ctx.fillStyle = '#F5B700';
   ctx.strokeStyle = '#16161D';
   ctx.lineWidth = 3.5;
   ctx.beginPath();
@@ -584,12 +584,12 @@ function drawVintage60sFrame(ctx, state, t) {
     ctx.fillText(`#${numStr}`, sealX, sealY + 1);
   }
 
-  // 6. Bottom Vintage Typography Block: Bold Terracotta KM + 7 Fauna Row + Tagline + VOLTINHA.PT
+  // 6. Bottom Vintage Typography Block: Bold Tropical Teal KM + 7 Fauna Row
   const botY = artY + artH + 22;
 
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#E8502B';
+  ctx.fillStyle = '#0B7A72';
   ctx.font = '900 72px system-ui, -apple-system, sans-serif';
   ctx.fillText(`${totalKm} KM`, artX + 6, botY + 58);
 
@@ -948,11 +948,11 @@ export async function generateLynxCard({
   canvas.height = PNG_H;
   const ctx = canvas.getContext('2d');
 
-  // 1. Azulejo Blue outer collector card frame
-  ctx.fillStyle = '#1B5EB0';
+  // 1. Deep Mata Atlântica Emerald outer collector card frame
+  ctx.fillStyle = '#0B5E42';
   ctx.fillRect(0, 0, PNG_W, PNG_H);
 
-  // Subtle pixel dot pattern on outer blue margin
+  // Subtle pixel dot pattern on outer emerald margin
   ctx.fillStyle = 'rgba(255, 251, 244, 0.08)';
   for (let y = 16; y < PNG_H; y += 32) {
     for (let x = 16; x < PNG_W; x += 32) {
@@ -960,7 +960,7 @@ export async function generateLynxCard({
     }
   }
 
-  // 2. Chunky Gold + Dark Ink pixel border around inner art & strip
+  // 2. Chunky Ipê Gold + Dark Ink pixel border around inner art & strip
   const m = 42;
   const frameX = m;
   const frameY = m;
@@ -969,7 +969,7 @@ export async function generateLynxCard({
 
   ctx.fillStyle = '#16161D';
   ctx.fillRect(frameX - 6, frameY - 6, frameW + 12, frameH + 12);
-  ctx.fillStyle = '#FFC22E';
+  ctx.fillStyle = '#F5B700';
   ctx.fillRect(frameX, frameY, frameW, frameH);
   ctx.fillStyle = '#16161D';
   ctx.fillRect(frameX + 12, frameY + 12, frameW - 24, frameH - 24);
@@ -979,7 +979,7 @@ export async function generateLynxCard({
   const innerW = frameW - 36;
   const artH = 980;
 
-  // 3. Full-bleed 16-bit Iberian Lynx sierra scene
+  // 3. Full-bleed 16-bit Onça-pintada Brazilian sierra scene
   ctx.save();
   ctx.beginPath();
   ctx.rect(innerX, innerY, innerW, artH);
@@ -999,7 +999,7 @@ export async function generateLynxCard({
   const bannerY = frameY + 28;
   ctx.fillStyle = '#16161D';
   ctx.fillRect(bannerX - 6, bannerY - 6, bannerW + 12, bannerH + 12);
-  ctx.fillStyle = '#FFC22E';
+  ctx.fillStyle = '#F5B700';
   ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
   ctx.fillStyle = '#16161D';
   ctx.fillRect(bannerX + 6, bannerY + 6, bannerW - 12, bannerH - 12);

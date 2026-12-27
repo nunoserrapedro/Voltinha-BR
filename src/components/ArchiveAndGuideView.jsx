@@ -623,7 +623,7 @@ export function MoreView({
                 <form className="grid-2" onSubmit={handleSaveAccountSettings}>
                   <input
                     className="input"
-                    placeholder="Alcunha"
+                    placeholder="Apelido"
                     value={nickInput}
                     onChange={(e) => setNickInput(e.target.value)}
                     maxLength={40}

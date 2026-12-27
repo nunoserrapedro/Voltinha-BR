@@ -897,7 +897,7 @@ export default function LeaguesView({
                   <input
                     className="input"
                     style={{ width: '130px', padding: '0.4rem 0.65rem' }}
-                    placeholder="Alcunha pública"
+                    placeholder="Apelido público"
                     value={optInNick}
                     onChange={(e) => setOptInNick(e.target.value)}
                   />

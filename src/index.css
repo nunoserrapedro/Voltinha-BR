@@ -1,30 +1,33 @@
-/* Voltinha Design System Tokens — Light (Default) */
+/* Voltinha Brasil Design System Tokens — Light (Litoral Tropical & Ipê) */
 :root,
 [data-theme='board'] {
   --bg: #fffbf4;
-  --bg-subtle: #f4efe4;
+  --bg-subtle: #f3f0e6;
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --ink: #16161d;
-  --ink-muted: #524e46;
-  --ink-soft: #6b6760;
-  --border: #e7e1d6;
-  --border-strong: #d4ccbe;
+  --ink-muted: #4d4e47;
+  --ink-soft: #666960;
+  --border: #e4dfd2;
+  --border-strong: #cec8b8;
 
-  /* Core brand palette */
-  --terracotta: #e8502b;
-  --terracotta-dark: #c93d1b;
-  --terracotta-soft: rgba(232, 80, 43, 0.12);
+  /* Core Brazilian brand palette (WCAG AA >= 4.5:1) */
+  --terracotta: #0b7a72;
+  --terracotta-dark: #08615b;
+  --terracotta-soft: rgba(11, 122, 114, 0.12);
 
-  --azulejo: #1b5eb0;
-  --azulejo-dark: #13488a;
-  --azulejo-soft: rgba(27, 94, 176, 0.11);
+  --azulejo: #0e7c4b;
+  --azulejo-dark: #0a613b;
+  --azulejo-soft: rgba(14, 124, 75, 0.11);
 
-  --ochre: #ffc22e;
-  --ochre-soft: rgba(255, 194, 46, 0.2);
+  --ochre: #f5b700;
+  --ochre-soft: rgba(245, 183, 0, 0.22);
 
-  --olive: #12995a;
-  --olive-soft: rgba(18, 153, 90, 0.12);
+  --olive: #0e8a56;
+  --olive-soft: rgba(14, 138, 86, 0.12);
+
+  --caju: #e8502b;
+  --caju-soft: rgba(232, 80, 43, 0.12);
 
   --danger: #c6362c;
   --danger-soft: #fdeeed;
@@ -51,37 +54,40 @@
   --text-scale: 1;
 }
 
-/* Voltinha Design System Tokens — Dark (Entardecer) */
+/* Voltinha Brasil Design System Tokens — Dark (Noite no Rio) */
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #161626;
-  --bg-subtle: #1f1f34;
-  --surface: #1e1e32;
-  --surface-raised: #262640;
-  --ink: #f8f4ec;
-  --ink-muted: #c2bcd0;
-  --ink-soft: #9690a8;
-  --border: #31314d;
-  --border-strong: #46466b;
+  --bg: #0e1a1f;
+  --bg-subtle: #14242b;
+  --surface: #15262e;
+  --surface-raised: #1c323c;
+  --ink: #f7f4ec;
+  --ink-muted: #b6c8ce;
+  --ink-soft: #88a1aa;
+  --border: #253d47;
+  --border-strong: #345360;
 
-  --terracotta: #f0643c;
-  --terracotta-dark: #ff7a52;
-  --terracotta-soft: rgba(240, 100, 60, 0.2);
+  --terracotta: #0b7d75;
+  --terracotta-dark: #0e948b;
+  --terracotta-soft: rgba(45, 212, 191, 0.16);
 
-  --azulejo: #6bb5ff;
-  --azulejo-dark: #8cc8ff;
-  --azulejo-soft: rgba(107, 181, 255, 0.16);
+  --azulejo: #38d9a9;
+  --azulejo-dark: #5eead4;
+  --azulejo-soft: rgba(56, 217, 169, 0.16);
 
-  --ochre: #ffc22e;
-  --ochre-soft: rgba(255, 194, 46, 0.2);
+  --ochre: #f8c52e;
+  --ochre-soft: rgba(248, 197, 46, 0.22);
 
-  --olive: #1fb870;
-  --olive-soft: rgba(31, 184, 112, 0.18);
+  --olive: #22c58b;
+  --olive-soft: rgba(34, 197, 139, 0.18);
+
+  --caju: #f0643c;
+  --caju-soft: rgba(240, 100, 60, 0.2);
 
   --danger: #ff6b60;
   --danger-soft: rgba(255, 107, 96, 0.18);
 
-  --topbar-bg: #1a1a2d;
+  --topbar-bg: #122128;
   --bg-glow-1: transparent;
   --bg-glow-2: transparent;
 
@@ -9922,6 +9928,290 @@ button:focus:not(:focus-visible) {
   white-space: nowrap;
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   VOLTINHA BRASIL — "Litoral Tropical & Ipê" Palette (Light + Noite no Rio)
+   Primary brand color matches exact Voltinha BR logo square (#12677E, 6.43:1).
+   Secondary/accent color uses Voltinha BR Mata Emerald (#0E8A56 / #149B63).
+   ========================================================================== */
+:root,
+[data-theme='board'] {
+  --br-primary: #12677e;
+  --br-primary-dark: #0d5266;
+  --br-accent: #0e8a56;
+  --br-accent-dark: #0a6d43;
+  --terracotta: #12677e;
+  --terracotta-dark: #0d5266;
+  --terracotta-soft: rgba(18, 103, 126, 0.12);
+  --azulejo: #0e8a56;
+  --azulejo-dark: #0a6d43;
+  --azulejo-soft: rgba(14, 138, 86, 0.11);
+  --ochre: #f5b700;
+  --ochre-soft: rgba(245, 183, 0, 0.22);
+  --olive: #0e8a56;
+  --olive-soft: rgba(14, 138, 86, 0.12);
+  --select-bg: #0e7c4b;
+  --select-border: #0e7c4b;
+  --select-soft: rgba(14, 124, 75, 0.11);
+  --select-label: #0b6b40;
+}
+
+[data-theme='dark'] {
+  --br-primary: #12677e;
+  --br-primary-dark: #177f9b;
+  --br-accent: #149b63;
+  --br-accent-icon-dark: #2dd49a;
+  --bg: #0e1a1f;
+  --bg-subtle: #14242b;
+  --surface: #15262e;
+  --surface-raised: #1c323c;
+  --topbar-bg: #122128;
+  --ink: #f7f4ec;
+  --ink-muted: #b6c8ce;
+  --ink-soft: #88a1aa;
+  --border: #253d47;
+  --border-strong: #345360;
+  --terracotta: #12677e;
+  --terracotta-dark: #177f9b;
+  --terracotta-soft: rgba(45, 212, 191, 0.16);
+  --azulejo: #38d9a9;
+  --azulejo-dark: #5eead4;
+  --azulejo-soft: rgba(56, 217, 169, 0.16);
+  --ochre: #f8c52e;
+  --ochre-soft: rgba(248, 197, 46, 0.22);
+  --olive: #22c58b;
+  --olive-soft: rgba(34, 197, 139, 0.18);
+  --select-bg: #0e8350;
+  --select-border: #34d399;
+  --select-soft: rgba(16, 132, 81, 0.24);
+  --select-label: #5eead4;
+}
+
+/* Primary CTAs & "Entrar com Google" header button: Exact Logo Teal (#12677E) */
+.btn-terracotta,
+[data-theme='board'] .btn-terracotta,
+.btn-primary,
+[data-theme='board'] .btn-primary,
+.topbar .btn-primary,
+#header-signin-btn,
+[data-theme='dark'] .btn-terracotta,
+[data-theme='dark'] .btn-primary,
+[data-theme='dark'] .topbar .btn-primary,
+[data-theme='dark'] #header-signin-btn {
+  background: var(--br-primary) !important;
+  border-color: var(--br-primary) !important;
+  color: #ffffff !important;
+}
+
+.btn-terracotta:hover:not(:disabled),
+.btn-primary:hover:not(:disabled),
+.topbar .btn-primary:hover:not(:disabled),
+#header-signin-btn:hover:not(:disabled) {
+  background: var(--br-primary-dark) !important;
+  border-color: var(--br-primary-dark) !important;
+}
+
+/* Secondary identity buttons: Mata Emerald */
+.topbar-login-btn,
+.btn-azulejo {
+  background: var(--br-accent) !important;
+  border-color: var(--br-accent) !important;
+  color: #ffffff !important;
+}
+
+/* Desktop Navigation Pills — same 5-icon sprite family as mobile, soft Voltinha BR tinted active pill */
+.nav-btn {
+  border-radius: 999px !important;
+  padding: 0.44rem 0.85rem !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.nav-desktop-sprite {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.nav-btn.active,
+[data-theme='board'] .nav-btn.active {
+  background: rgba(15, 142, 132, 0.11) !important;
+  border-color: transparent !important;
+  color: #0b7a72 !important;
+  box-shadow: inset 0 0 0 1px rgba(15, 142, 132, 0.24) !important;
+}
+
+[data-theme='dark'] .nav-btn.active {
+  background: rgba(45, 212, 191, 0.18) !important;
+  border-color: transparent !important;
+  color: #2dd4bf !important;
+  box-shadow: inset 0 0 0 1px rgba(45, 212, 191, 0.32) !important;
+}
+
+/* Harmonize active Teal nav sprites with luminous Lagoon Teal text on Dark Mode */
+[data-theme='dark'] .nav-btn.active .nav-desktop-sprite,
+[data-theme='dark'] .mobile-nav-btn.active img {
+  filter: brightness(1.42) saturate(1.1);
+}
+
+/* Mobile bottom navigation active color (scoped strictly to .mobile-nav-btn, never desktop .nav-btn) */
+.mobile-nav-btn.active,
+[data-theme='board'] .mobile-nav-btn.active {
+  color: #0b7a72 !important;
+}
+
+.mobile-nav-btn.active::before,
+[data-theme='board'] .mobile-nav-btn.active::before {
+  background: #0b7a72 !important;
+}
+
+[data-theme='dark'] .mobile-nav-btn.active {
+  color: #2dd4bf !important;
+}
+
+[data-theme='dark'] .mobile-nav-btn.active::before {
+  background: #2dd4bf !important;
+}
+
+.mobile-nav-novo,
+[data-theme='dark'] .mobile-nav-novo {
+  background: var(--br-accent) !important;
+  color: #ffffff !important;
+}
+
+/* Floating Bomba Overlay — crisp white Lucide vector icon on Voltinha BR Mata Emerald accent */
+.bomb-fab-btn {
+  background: var(--br-accent) !important;
+  border: 2.5px solid #fffbf4 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 20px rgba(14, 138, 86, 0.34), 0 2px 6px rgba(22, 22, 29, 0.14) !important;
+}
+
+.bomb-fab-btn:hover {
+  background: var(--br-accent-dark) !important;
+}
+
+[data-theme='dark'] .bomb-fab-btn {
+  background: var(--br-accent) !important;
+  border-color: #253d47 !important;
+  color: #ffffff !important;
+  box-shadow: 0 8px 22px rgba(20, 155, 99, 0.42), 0 0 0 1px rgba(45, 212, 154, 0.32) !important;
+}
+
+.bomb-fab-btn svg,
+.bomb-fab-icon {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.bomb-fab-badge {
+  background: #16161d !important;
+  color: #f5b700 !important;
+  border: 1.5px solid #fffbf4 !important;
+}
+
+[data-theme='dark'] .bomb-fab-badge {
+  background: #0e1a1f !important;
+  color: #f8c52e !important;
+  border-color: #2dd49a !important;
+}
+
+/* Road & weekly route progress fills: Brazilian Mata Emerald -> Ipê Gold */
+.pt-merged-progress-fill,
+.pt-clean-progress-fill,
+.route-progress-fill,
+.streak-progress-fill {
+  background: linear-gradient(90deg, #0e8a56 0%, #f5b700 100%) !important;
+}
+
+/* Text links & focus rings */
+.archive-answers-link,
+.viral-inline-link:hover,
+.bomb-rules-link:hover {
+  color: var(--br-primary) !important;
+}
+
+[data-theme='dark'] .archive-answers-link,
+[data-theme='dark'] .viral-inline-link:hover,
+[data-theme='dark'] .bomb-rules-link:hover {
+  color: #38d9a9 !important;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--br-primary) !important;
+}
+
+[data-theme='dark'] .input:focus,
+[data-theme='dark'] .select:focus,
+[data-theme='dark'] .textarea:focus {
+  border-color: #2dd4bf !important;
+}
+
+/* Dark Mode ("Noite no Rio") — deep tropical twilight surfaces */
+[data-theme='dark'],
+[data-theme='dark'] body {
+  background: #0e1a1f !important;
+  color: #f7f4ec !important;
+}
+
+[data-theme='dark'] .topbar,
+[data-theme='dark'] .mobile-nav,
+[data-theme='dark'] .voltinha-menu-drawer {
+  background: #122128 !important;
+  border-color: #253d47 !important;
+}
+
+[data-theme='dark'] .card,
+[data-theme='dark'] .hoje-answer-row,
+[data-theme='dark'] .pt-avatar-tile-round {
+  background: #15262e !important;
+  border-color: #253d47 !important;
+  color: #f7f4ec !important;
+}
+
+[data-theme='dark'] .hoje-answer-row:hover,
+[data-theme='dark'] .archive-flat-row:hover {
+  background: #1c323c !important;
+}
+
+[data-theme='dark'] .mode-toggle-bar {
+  background: #14242b !important;
+  border-color: #253d47 !important;
+}
+
+[data-theme='dark'] .input,
+[data-theme='dark'] .select,
+[data-theme='dark'] .textarea {
+  background: #0e1a1f !important;
+  border-color: #2e4b57 !important;
+  color: #f7f4ec !important;
+}
+
+[data-theme='dark'] .menu-howto-card,
+[data-theme='dark'] .menu-nav-row {
+  background: #172a33 !important;
+  border-color: #253d47 !important;
+  color: #f7f4ec !important;
+}
+
+[data-theme='dark'] .pt-clean-progress-track {
+  background: #253d47 !important;
+}
+
+[data-theme='dark'] .summary-countdown-line,
+[data-theme='dark'] .hoje-answer-sub,
+[data-theme='dark'] .viral-inline-link,
+[data-theme='dark'] .bomb-rules-link,
+[data-theme='dark'] .mobile-nav-btn,
+[data-theme='dark'] .intro-route-map-ends,
+[data-theme='dark'] .intro-route-map-stops {
+  color: #b6c8ce !important;
+}
+
+
 
 
 

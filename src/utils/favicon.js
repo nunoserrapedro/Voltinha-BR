@@ -1,8 +1,8 @@
-// Browser theme-color synced with Voltinha Claro / Escuro (preserves azulejo-blue V + red dot favicon)
+// Browser theme-color synced with Voltinha Brasil Claro / Noite no Rio (Tropical Teal V + Ipê Gold dot favicon)
 
 const THEME_COLORS = {
   board: '#FFFBF4',
-  dark: '#161626',
+  dark: '#0E1A1F',
 };
 
 export function updateFaviconForTheme(theme = 'board') {

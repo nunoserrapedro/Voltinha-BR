@@ -339,7 +339,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               <div style={{ display: 'flex', alignItems: 'baseline', gap: '0.6rem', flexWrap: 'wrap' }}>
                 <span className="traffic-online-number">{data.onlineNow.visitors}</span>
                 <span style={{ fontWeight: 700, fontSize: '1.02rem' }}>
-                  {data.onlineNow.visitors === 1 ? 'utilizador online agora' : 'utilizadores online agora'}
+                  {data.onlineNow.visitors === 1 ? 'usuário online agora' : 'usuários online agora'}
                 </span>
                 <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
                   (últimos 5 min · {data.onlineNow.signedIn} com conta Google)
@@ -357,46 +357,107 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               )}
             </div>
 
-            {/* 4 Time-Window Cards: 1h, 24h, 7d, 28d */}
-            <div className="traffic-windows-grid">
-              {[
-                ['h1', 'Última 1 hora'],
-                ['h24', 'Últimas 24 horas'],
-                ['d7', 'Últimos 7 dias'],
-                ['d28', 'Últimos 28 dias'],
-              ].map(([key, label]) => {
-                const w = data.windows?.[key] || {};
-                return (
-                  <div key={key} className="traffic-window-card">
-                    <div className="traffic-window-label">{label}</div>
-                    <div className="traffic-window-main">
-                      <Users size={18} color="var(--azulejo)" />
-                      <strong>{w.visitors ?? 0}</strong>
-                      <span>únicos</span>
-                    </div>
-                    <div className="traffic-window-stats">
-                      <div>🏁 Concluídas: <strong>{w.journeysCompleted ?? 0}</strong> ({w.completionRate ?? 0}%)</div>
-                      <div>🧭 Clássico: <strong>{w.classicCompleted ?? 0}</strong> · 🎒 Jovem: <strong>{w.sub15Completed ?? 0}</strong></div>
-                      <div>💬 WhatsApp: <strong>{w.whatsappShares ?? 0}</strong> · 📋 Cópias: <strong>{w.copyShares ?? 0}</strong></div>
-                      <div>👥 Salas 24h: <strong>{w.groupRooms ?? 0}</strong> · ⚔️ Duelos: <strong>{w.duelsCreated ?? 0}</strong></div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            {/* 4 Industry-Standard KPI Cards: Active (1h), DAU (24h), WAU (7d), MAU (28d) */}
+            {(() => {
+              const dau = Number(data.windows?.h24?.visitors || 0);
+              const mau = Number(data.windows?.d28?.visitors || 0);
+              const stickiness = mau > 0 ? Math.round((dau / mau) * 1000) / 10 : 0;
+              return (
+                <div className="traffic-windows-grid">
+                  {[
+                    ['h1', 'Active (1h)', 'únicos'],
+                    ['h24', 'DAU (24h)', 'ativos'],
+                    ['d7', 'WAU (7d)', 'ativos'],
+                    ['d28', 'MAU (28d)', 'ativos'],
+                  ].map(([key, label, unit]) => {
+                    const w = data.windows?.[key] || {};
+                    const completed = Number(w.journeysCompleted ?? 0);
+                    const totalShares = Number(w.whatsappShares ?? 0) + Number(w.copyShares ?? 0);
+                    const shareRate = completed > 0 ? Math.round((totalShares / completed) * 100) : 0;
+                    return (
+                      <div key={key} className="traffic-window-card">
+                        <div
+                          className="traffic-window-label"
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            gap: '0.35rem',
+                          }}
+                        >
+                          <span>{label}</span>
+                          {key === 'd28' && mau > 0 && (
+                            <span
+                              title="Stickiness = DAU ÷ MAU (percentual de usuários mensais ativos hoje)"
+                              style={{
+                                fontSize: '0.66rem',
+                                fontWeight: 700,
+                                padding: '0.1rem 0.42rem',
+                                borderRadius: '999px',
+                                background: 'var(--azulejo-soft)',
+                                color: 'var(--azulejo)',
+                                textTransform: 'none',
+                                letterSpacing: 0,
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              DAU/MAU {stickiness}%
+                            </span>
+                          )}
+                        </div>
+                        <div className="traffic-window-main">
+                          <Users size={18} color="var(--azulejo)" />
+                          <strong>{Number(w.visitors ?? 0).toLocaleString('pt-BR')}</strong>
+                          <span>{unit}</span>
+                        </div>
+                        <div
+                          className="traffic-window-stats"
+                          style={{ display: 'flex', flexDirection: 'column', gap: '0.28rem' }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+                            <span>Concluídos</span>
+                            <strong>
+                              {completed}{' '}
+                              <span style={{ fontWeight: 500, color: 'var(--ink-muted)' }}>
+                                ({w.completionRate ?? 0}%)
+                              </span>
+                            </strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+                            <span>Compartilhamentos</span>
+                            <strong>
+                              {totalShares}{' '}
+                              <span style={{ fontWeight: 500, color: 'var(--ink-muted)' }}>
+                                ({shareRate}%)
+                              </span>
+                            </strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
+                            <span>Clássico · Jovem</span>
+                            <strong>
+                              {w.classicCompleted ?? 0} · {w.sub15Completed ?? 0}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
 
-            {/* Interactive Chart: Hourly (24h) | Daily (14d) | Weekly (4w) + Metric Toggle */}
+            {/* Interactive Chart: 3h (48h) | Diário (14d) | Semanal (4s) + Metric Toggle */}
             <div className="stack-sm">
               <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '0.94rem' }}>
                   <BarChart3 size={15} style={{ verticalAlign: '-2px', marginRight: '0.35rem' }} />
-                  Evolução de Atividade (hora de Lisboa)
+                  Evolução de Atividade (horário de Brasília)
                 </strong>
                 <div className="subtabs" style={{ margin: 0 }}>
                   {[
-                    ['hourly', '3h em 3h (48h)'],
-                    ['daily', 'Por Dia (14d)'],
-                    ['weekly', 'Por Semana (4s)'],
+                    ['hourly', '3h (48h)'],
+                    ['daily', 'Diário (14d)'],
+                    ['weekly', 'Semanal (4s)'],
                   ].map(([k, lbl]) => (
                     <button
                       key={k}
@@ -413,9 +474,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               <div className="row-between" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
                 <div className="subtabs" style={{ margin: 0 }}>
                   {[
-                    ['visitors', '👤 Visitantes'],
-                    ['completed', '🏁 Concluídos'],
-                    ['whatsappShares', '💬 WhatsApp'],
+                    ['visitors', 'DAU'],
+                    ['completed', 'Concluídos'],
+                    ['whatsappShares', 'Compartilhamentos'],
                   ].map(([k, lbl]) => (
                     <button
                       key={k}
@@ -449,7 +510,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                     <div
                       key={i}
                       className="traffic-bar-col"
-                      title={`${b.rangeLabel || b.label}: ${b.visitors} visitantes · ${b.completed} concluídos (🧭 ${b.classicCompleted} / 🎒 ${b.sub15Completed}) · 💬 ${b.whatsappShares} WhatsApp`}
+                      title={`${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Jovem ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`}
                     >
                       <span className="traffic-bar-val">{val > 0 ? val : ''}</span>
                       <div
@@ -467,59 +528,59 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               </div>
             </div>
 
-            {/* Division Breakdown: Clássico vs Voltinha Jovem vs Especiais vs Grupo */}
+            {/* Division Breakdown: Signed-in Google Accounts & Game Modes */}
             <div className="stack-sm">
-              <strong style={{ fontSize: '0.94rem' }}>Divisão por Modo de Jogo (Dados Reais)</strong>
+              <strong style={{ fontSize: '0.94rem' }}>Contas Google &amp; Modos de Jogo (Firestore)</strong>
               <div className="traffic-windows-grid">
                 <div className="traffic-window-card">
-                  <div className="traffic-window-label">🧭 Voltinha Clássico</div>
+                  <div className="traffic-window-label">Voltinha Clássico</div>
                   <div className="traffic-window-main">
                     <strong>{divSum.classic?.uniquePlayers ?? 0}</strong>
-                    <span>jogadores</span>
+                    <span>contas</span>
                   </div>
                   <div className="traffic-window-stats">
-                    <div>🏁 Jogos guardados: <strong>{divSum.classic?.totalRuns ?? 0}</strong></div>
-                    <div>📅 Hoje: <strong>{divSum.classic?.todayRuns ?? 0}</strong></div>
-                    <div>📏 Média: <strong>{divSum.classic?.avgKm ?? 0} km</strong></div>
+                    <div>Jogos salvos: <strong>{divSum.classic?.totalRuns ?? 0}</strong></div>
+                    <div>Hoje: <strong>{divSum.classic?.todayRuns ?? 0}</strong></div>
+                    <div>Média: <strong>{divSum.classic?.avgKm ?? 0} km</strong></div>
                   </div>
                 </div>
 
                 <div className="traffic-window-card">
-                  <div className="traffic-window-label">🎒 Voltinha Jovem (Sub-15)</div>
+                  <div className="traffic-window-label">Voltinha Jovem (Sub-15)</div>
                   <div className="traffic-window-main">
-                    <strong style={{ color: '#15803d' }}>{divSum.sub15?.uniquePlayers ?? 0}</strong>
-                    <span>jogadores</span>
+                    <strong style={{ color: 'var(--azulejo)' }}>{divSum.sub15?.uniquePlayers ?? 0}</strong>
+                    <span>contas</span>
                   </div>
                   <div className="traffic-window-stats">
-                    <div>🏁 Jogos guardados: <strong>{divSum.sub15?.totalRuns ?? 0}</strong></div>
-                    <div>📅 Hoje: <strong>{divSum.sub15?.todayRuns ?? 0}</strong></div>
-                    <div>📏 Média: <strong>{divSum.sub15?.avgKm ?? 0} km</strong></div>
+                    <div>Jogos salvos: <strong>{divSum.sub15?.totalRuns ?? 0}</strong></div>
+                    <div>Hoje: <strong>{divSum.sub15?.todayRuns ?? 0}</strong></div>
+                    <div>Média: <strong>{divSum.sub15?.avgKm ?? 0} km</strong></div>
                   </div>
                 </div>
 
                 <div className="traffic-window-card">
-                  <div className="traffic-window-label">👥 Salas em Grupo (24h)</div>
+                  <div className="traffic-window-label">Salas em Grupo &amp; Duelos</div>
                   <div className="traffic-window-main">
                     <strong>{divSum.groupRooms?.totalRooms ?? 0}</strong>
                     <span>salas</span>
                   </div>
                   <div className="traffic-window-stats">
-                    <div>🟢 Ativas agora: <strong>{divSum.groupRooms?.activeRooms24h ?? 0}</strong></div>
-                    <div>🙋 Participantes: <strong>{divSum.groupRooms?.totalParticipants ?? 0}</strong></div>
-                    <div>⚔️ Duelos 1v1: <strong>{divSum.duels?.totalChallenges ?? 0}</strong></div>
+                    <div>Ativas agora: <strong>{divSum.groupRooms?.activeRooms24h ?? 0}</strong></div>
+                    <div>Participantes: <strong>{divSum.groupRooms?.totalParticipants ?? 0}</strong></div>
+                    <div>Duelos 1v1: <strong>{divSum.duels?.totalChallenges ?? 0}</strong></div>
                   </div>
                 </div>
 
                 <div className="traffic-window-card">
-                  <div className="traffic-window-label">✨ Packs Especiais</div>
+                  <div className="traffic-window-label">Packs Especiais</div>
                   <div className="traffic-window-main">
                     <strong>{divSum.specials?.totalRuns ?? 0}</strong>
                     <span>jogos</span>
                   </div>
                   <div className="traffic-window-stats">
-                    <div>🎄 Natal: <strong>{divSum.specials?.natal ?? 0}</strong></div>
-                    <div>🍷 Vinhos: <strong>{divSum.specials?.vinhos ?? 0}</strong></div>
-                    <div>🏖️ Praias: <strong>{divSum.specials?.praias ?? 0}</strong></div>
+                    <div>Natal: <strong>{divSum.specials?.natal ?? 0}</strong></div>
+                    <div>Sabores &amp; Boteco: <strong>{divSum.specials?.vinhos ?? 0}</strong></div>
+                    <div>Praias: <strong>{divSum.specials?.praias ?? 0}</strong></div>
                   </div>
                 </div>
               </div>

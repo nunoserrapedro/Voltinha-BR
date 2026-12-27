@@ -37,7 +37,7 @@ import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
 import { getDisplayDomain } from './config/brand.js';
-import { FaunaIcon, MinimalistBombIcon, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
+import { FaunaIcon, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
 import {
   VISUAL_THEMES,
   clearSyncedGuestRuns,
@@ -441,45 +441,88 @@ export default function App() {
           </button>
 
           <nav className="nav-tabs" aria-label="Navegação principal">
-            <button
-              className={`nav-btn ${tab === 'today' ? 'active' : ''}`}
-              onClick={() => {
-                setActiveArchiveJourney(null);
-                navigateTab('today');
-              }}
-            >
-              <Compass size={16} />
-              Hoje
-            </button>
-            <button
-              className={`nav-btn ${tab === 'family' ? 'active' : ''}`}
-              onClick={() => navigateTab('family')}
-            >
-              <MinimalistBombIcon size={17} />
-              Bomba
-              <span className="nav-novo-pill">Novo</span>
-            </button>
-            <button
-              className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
-              onClick={() => navigateTab('leagues')}
-            >
-              <Trophy size={16} />
-              Ranking
-            </button>
-            <button
-              className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
-              onClick={() => navigateTab('archive')}
-            >
-              <Archive size={16} />
-              Arquivo
-            </button>
-            <button
-              className={`nav-btn ${tab === 'more' ? 'active' : ''}`}
-              onClick={() => setMenuOpen(true)}
-            >
-              <Menu size={16} />
-              Menu
-            </button>
+            {(() => {
+              const inact = visualTheme === 'dark' ? 'inactive_dark' : 'inactive_light';
+              const navSrc = (key, active) =>
+                `/images/sprites/nav_${key}_${active ? 'active' : inact}.png?v=4`;
+              return (
+                <>
+                  <button
+                    className={`nav-btn ${tab === 'today' ? 'active' : ''}`}
+                    onClick={() => {
+                      setActiveArchiveJourney(null);
+                      navigateTab('today');
+                    }}
+                  >
+                    <img
+                      src={navSrc('hoje', tab === 'today')}
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="pt-pixel-sprite nav-desktop-sprite"
+                      aria-hidden="true"
+                    />
+                    Hoje
+                  </button>
+                  <button
+                    className={`nav-btn nav-btn-bomba ${tab === 'family' ? 'active' : ''}`}
+                    onClick={() => navigateTab('family')}
+                  >
+                    <img
+                      src={navSrc('bomba', tab === 'family')}
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="pt-pixel-sprite nav-desktop-sprite"
+                      aria-hidden="true"
+                    />
+                    Bomba
+                  </button>
+                  <button
+                    className={`nav-btn ${tab === 'leagues' ? 'active' : ''}`}
+                    onClick={() => navigateTab('leagues')}
+                  >
+                    <img
+                      src={navSrc('ranking', tab === 'leagues')}
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="pt-pixel-sprite nav-desktop-sprite"
+                      aria-hidden="true"
+                    />
+                    Ranking
+                  </button>
+                  <button
+                    className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
+                    onClick={() => navigateTab('archive')}
+                  >
+                    <img
+                      src={navSrc('arquivo', tab === 'archive')}
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="pt-pixel-sprite nav-desktop-sprite"
+                      aria-hidden="true"
+                    />
+                    Arquivo
+                  </button>
+                  <button
+                    className={`nav-btn ${tab === 'more' || menuOpen ? 'active' : ''}`}
+                    onClick={() => setMenuOpen(true)}
+                  >
+                    <img
+                      src={navSrc('menu', tab === 'more' || menuOpen)}
+                      alt=""
+                      width={22}
+                      height={22}
+                      className="pt-pixel-sprite nav-desktop-sprite"
+                      aria-hidden="true"
+                    />
+                    Menu
+                  </button>
+                </>
+              );
+            })()}
           </nav>
 
           <div className="nav-actions">
@@ -752,7 +795,7 @@ export default function App() {
         {(() => {
           const inact = visualTheme === 'dark' ? 'inactive_dark' : 'inactive_light';
           const navSrc = (key, active) =>
-            `/images/sprites/nav_${key}_${active ? 'active' : inact}.png`;
+            `/images/sprites/nav_${key}_${active ? 'active' : inact}.png?v=4`;
           return (
             <>
               <button

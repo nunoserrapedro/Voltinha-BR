@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { MinimalistBombIcon } from './VoltinhaArt.jsx';
 
 const PIXEL_DEBRIS = [
   { dx: '-42vw', dy: '-26vh', rot: '-220deg', color: '#FFD21E', size: 18, delay: 0 },
@@ -88,7 +87,7 @@ function playExplosionSound(enabled) {
 }
 
 /**
- * Floating animated pixel-art Bomb circle overlay.
+ * Floating animated Bomb circle overlay.
  * Tapping triggers a full-screen arcade explosion (screen shake, flash,
  * multi-ring shockwave, 28 flying pixel debris blocks, BOOM! stamp & boom audio)
  * before launching Bomba Voltinha!
@@ -132,14 +131,15 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
           className="bomb-fab-btn"
           onClick={handleTap}
           aria-label="Jogar Bomba Voltinha (Novo modo)"
-          title="💣 Novo: Jogar Bomba Voltinha!"
+          title="Novo: Jogar Bomba Voltinha!"
         >
           <img
-            src="/images/sprites/ico_bomb.png"
+            src="/images/sprites/ico_bomb.png?v=3"
             alt=""
-            width={32}
-            height={32}
-            className="pt-pixel-sprite bomb-pixel-svg"
+            width={34}
+            height={34}
+            className="bomb-pixel-svg"
+            style={{ width: 34, height: 34, objectFit: 'contain', imageRendering: 'auto' }}
             aria-hidden="true"
           />
 
