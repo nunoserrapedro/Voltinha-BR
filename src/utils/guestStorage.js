@@ -5,13 +5,13 @@ export const VISUAL_THEMES = [
   {
     id: 'board',
     name: 'Claro',
-    desc: 'Branco quente minimalista português',
+    desc: 'Branco quente minimalista brasileiro',
     swatches: ['#FFFBF4', '#16161D', '#E8502B'],
   },
   {
     id: 'dark',
     name: 'Entardecer',
-    desc: 'Modo escuro cor de pôr do sol atlântico',
+    desc: 'Modo escuro cor de pôr do sol tropical',
     swatches: ['#161626', '#F8F4EC', '#F0643C'],
   },
 ];
@@ -49,8 +49,8 @@ export function saveGuestRun(journey, answers, timerOff = false) {
   if (!journey?.id || !Array.isArray(answers) || answers.length !== 7) return;
   try {
     const current = loadGuestRuns();
-    const todayLisbon = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'Europe/Lisbon',
+    const todaySaoPaulo = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -59,7 +59,7 @@ export function saveGuestRun(journey, answers, timerOff = false) {
     current[journey.id] = {
       journeyId: journey.id,
       dateStr: journey.dateStr,
-      playedDateStr: todayLisbon,
+      playedDateStr: todaySaoPaulo,
       answers,
       timerOff: Boolean(timerOff),
       totalKm: answers.reduce((sum, a) => sum + (a?.km || 0), 0),

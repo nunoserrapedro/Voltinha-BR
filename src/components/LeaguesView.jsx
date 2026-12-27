@@ -26,47 +26,42 @@ import {
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 import { GarageVehicleSvg, TrophyBadgeIcon, PixelLockIcon, PixelMedalIcon } from './VoltinhaArt.jsx';
 import { DouroRankingScene } from './PortugueseScenes.jsx';
+import { getPublicOrigin } from '../config/brand.js';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
 
 function getLeagueInviteUrl(code) {
-  const origin =
-    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
-      ? 'https://voltinha.pt'
-      : typeof window !== 'undefined'
-        ? window.location.origin
-        : 'https://voltinha.pt';
-  return `${origin}/?liga=${code}`;
+  return `${getPublicOrigin()}/?liga=${code}`;
 }
 
 const LEAGUE_CATEGORIES = [
-  'Vida Portuguesa',
+  'Vida Brasileira',
   'Geografia',
   'Música & Entretenimento',
   'História',
-  'Desporto',
+  'Esporte',
   'Cultura & Língua',
   'Cultura Geral',
 ];
 
 const SPECIAL_PACKS = [
-  { id: 'vinhos-01', label: 'Vinhos, Castas & Mesa' },
-  { id: 'praias-01', label: 'Praias de Portugal' },
-  { id: 'natal-01', label: 'Natal & Consoada' },
+  { id: 'vinhos-01', label: 'Sabores & Mesa BR' },
+  { id: 'praias-01', label: 'Praias do Brasil' },
+  { id: 'natal-01', label: 'Natal & Ceia' },
 ];
 
 const NUDGE_OPTIONS = [
   { type: 'clap', emoji: '👏', label: 'Boa!' },
-  { type: 'fire', emoji: '🔥', label: 'Máquina!' },
+  { type: 'fire', emoji: '🔥', label: 'Brabo!' },
   { type: 'crown', emoji: '👑', label: 'Lenda!' },
   { type: 'turtle', emoji: '🐢', label: 'Devagar…' },
-  { type: 'clown', emoji: '🤡', label: 'A sério?!' },
+  { type: 'clown', emoji: '🤡', label: 'Sério?!' },
 ];
 
 function getLeagueWhatsAppHref(leagueName, code, focusLabel = '') {
   const link = getLeagueInviteUrl(code);
   const themeLine = focusLabel && !focusLabel.includes('Todas') ? `\nTema: ${focusLabel}` : '';
-  const text = `🏆 Entra na minha liga "${leagueName}" na Voltinha!${themeLine}\nQuanto mais rara a resposta, mais longe viajas por Portugal! 🧭\nCódigo: ${code}\n${link}`;
+  const text = `🏆 Entre na minha liga "${leagueName}" na Voltinha Brasil!${themeLine}\nQuanto mais rara a resposta, mais longe você viaja pelo Brasil! 🧭\nCódigo: ${code}\n${link}`;
   return getWhatsAppHref(text);
 }
 
@@ -241,7 +236,7 @@ export default function LeaguesView({
                 <span className="mini-profile-stats">
                   {playerObj.allTimeKm || 0} km totais · {playerObj.daysPlayed || 1}{' '}
                   {(playerObj.daysPlayed || 1) === 1 ? 'dia' : 'dias'}
-                  {(playerObj.bestStreak || 0) > 1 ? ` · ${playerObj.bestStreak}d série` : ''}
+                  {(playerObj.bestStreak || 0) > 1 ? ` · ${playerObj.bestStreak}d seq.` : ''}
                 </span>
               </div>
             </div>
@@ -395,12 +390,12 @@ export default function LeaguesView({
     e.preventDefault();
     setError('');
     if (focusType === 'categories' && focusCategories.length === 0) {
-      setError('Escolhe pelo menos uma categoria para a tua liga temática.');
+      setError('Escolha pelo menos uma categoria para sua liga temática.');
       return;
     }
     const finalNick = (createNick || profile?.nickname || user?.displayName || loadGuestNickname() || '').trim();
     if (finalNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras) para criar a liga.');
+      setError('Digite seu apelido (mínimo 2 letras) para criar a liga.');
       return;
     }
     setCreatingLeague(true);
@@ -437,7 +432,7 @@ export default function LeaguesView({
     setError('');
     const finalNick = (joinNick || profile?.nickname || user?.displayName || loadGuestNickname() || '').trim();
     if (finalNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras) para entrar na liga.');
+      setError('Digite seu apelido (mínimo 2 letras) para entrar na liga.');
       return;
     }
     setJoiningLeague(true);
@@ -525,7 +520,7 @@ export default function LeaguesView({
         <div>
           <h1 style={{ fontSize: '1.85rem' }}>Ranking Geral & Ligas</h1>
           <p style={{ color: 'var(--ink-muted)', fontSize: '0.92rem' }}>
-            Classificação geral de todos os jogadores em Portugal, ou cria ligas privadas com família e amigos.
+            Classificação geral de todos os jogadores no Brasil, ou crie ligas privadas com família e amigos.
           </p>
         </div>
         {subtab !== 'mine' && (
@@ -567,7 +562,7 @@ export default function LeaguesView({
                     Liga "{justCreatedLeague.name}" criada com sucesso!
                   </strong>
                   <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
-                    Partilha este link no WhatsApp para convidar família e amigos (código: <strong>{justCreatedLeague.inviteCode}</strong>):
+                    Compartilhe este link no WhatsApp para convidar família e amigos (código: <strong>{justCreatedLeague.inviteCode}</strong>):
                   </p>
                 </div>
                 <button
@@ -610,7 +605,7 @@ export default function LeaguesView({
           {!loading && myLeagues.length > 0 && (
             <div className="stack-md">
               <div className="row-between">
-                <h2 style={{ fontSize: '1.3rem' }}>As tuas Ligas ({myLeagues.length})</h2>
+                <h2 style={{ fontSize: '1.3rem' }}>Suas Ligas ({myLeagues.length})</h2>
                 <div className="subtabs" style={{ width: 'auto' }}>
                   {[
                     ['today', 'Hoje'],
@@ -644,7 +639,7 @@ export default function LeaguesView({
                           </span>
                         )}
                         {lg.streakDays >= 3 && (
-                          <span className="streak-chip" title="Série coletiva da liga">
+                          <span className="streak-chip" title="Sequência coletiva da liga">
                             <Flame size={14} /> {lg.streakDays} dias seguidos
                           </span>
                         )}
@@ -757,13 +752,13 @@ export default function LeaguesView({
           )}
 
           {loading && (
-            <div className="card">A carregar as tuas ligas…</div>
+            <div className="card">Carregando suas ligas…</div>
           )}
 
           {!user && (
             <div className="banner banner-gold" style={{ fontSize: '0.86rem' }}>
               <span>
-                ✨ Podes criar ou entrar em ligas privadas <strong>sem login</strong>! (Entra com Google só se quiseres sincronizar entre telemóvel e computador.)
+                ✨ Você pode criar ou entrar em ligas privadas <strong>sem login</strong>! (Entre com Google só se quiser sincronizar entre celular e computador.)
               </span>
               <button className="btn btn-secondary btn-sm" onClick={onRequireSignIn}>
                 Entrar com Google
@@ -787,7 +782,7 @@ export default function LeaguesView({
               />
               <input
                 className="input"
-                placeholder="A tua alcunha na liga"
+                placeholder="Seu apelido na liga"
                 value={createNick}
                 onChange={(e) => setCreateNick(e.target.value)}
                 maxLength={32}
@@ -858,7 +853,7 @@ export default function LeaguesView({
 
               <button type="submit" className="btn btn-primary" disabled={creatingLeague}>
                 <Plus size={16} />
-                {creatingLeague ? 'A criar liga…' : 'Criar liga e gerar link'}
+                {creatingLeague ? 'Criando liga…' : 'Criar liga e gerar link'}
               </button>
             </form>
 
@@ -877,7 +872,7 @@ export default function LeaguesView({
               />
               <input
                 className="input"
-                placeholder="A tua alcunha na liga"
+                placeholder="Seu apelido na liga"
                 value={joinNick}
                 onChange={(e) => setJoinNick(e.target.value)}
                 maxLength={32}
@@ -885,7 +880,7 @@ export default function LeaguesView({
               />
               <button type="submit" className="btn btn-terracotta" disabled={joiningLeague}>
                 <UserPlus size={16} />
-                {joiningLeague ? 'A entrar…' : 'Entrar com código'}
+                {joiningLeague ? 'Entrando…' : 'Entrar com código'}
               </button>
             </form>
           </div>
@@ -969,7 +964,7 @@ export default function LeaguesView({
               <div className="garage-panel-head">
                 <strong style={{ fontSize: '1.02rem' }}>A Tua Garagem & Troféus</strong>
                 <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', margin: '0.16rem 0 0' }}>
-                  Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
+                  Escolha seu veículo na estrada e no ranking. Chegue ao Top 5 ou #1 para desbloquear modelos raros!
                 </p>
               </div>
 
@@ -1014,7 +1009,7 @@ export default function LeaguesView({
               </div>
 
               <div className="garage-trophies-section">
-                <span className="nudge-bar-label">Os teus troféus colecionáveis:</span>
+                <span className="nudge-bar-label">Seus troféus colecionáveis:</span>
                 <div className="mini-profile-trophies">
                   {TROPHY_BADGES.map((b) => {
                     const count = garage.trophies?.[b.id] || 0;
@@ -1067,7 +1062,7 @@ export default function LeaguesView({
               ['week', 'Semana'],
               ['month', 'Mês'],
               ['all', 'Sempre'],
-              ['streak', 'Séries'],
+              ['streak', 'Sequências'],
             ].map(([key, label]) => (
               <button
                 key={key}
@@ -1080,10 +1075,10 @@ export default function LeaguesView({
           </div>
 
           {loading ? (
-            <p style={{ color: 'var(--ink-muted)' }}>A carregar o Ranking Geral…</p>
+            <p style={{ color: 'var(--ink-muted)' }}>Carregando o Ranking Geral…</p>
           ) : sortedGlobal.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)' }}>
-              Ainda ninguém concluiu a Voltinha de hoje no Ranking Geral — joga hoje para inaugurar o pódio de Portugal!
+              Ainda ninguém concluiu a Voltinha de hoje no Ranking Geral — jogue hoje para inaugurar o pódio do Brasil!
             </p>
           ) : (
             <>
@@ -1093,7 +1088,7 @@ export default function LeaguesView({
                   week: 'da Semana',
                   month: 'do Mês',
                   all: 'Geral',
-                  streak: 'de Séries',
+                  streak: 'de Sequências',
                 };
                 const divPrefix = rankingDivision === 'sub15' ? '⚡ Ranking Jovem' : '🏆 Ranking';
                 const pTitle = periodTitles[period] || 'de Hoje';
@@ -1132,7 +1127,7 @@ export default function LeaguesView({
                             } km`
                       })`
                     : '';
-                const rankShareText = `${divPrefix} ${pTitle} · Voltinha\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\nhttps://voltinha.pt/?src=wa`;
+                const rankShareText = `${divPrefix} ${pTitle} · Voltinha Brasil\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}/?src=wa`;
                 return (
                   <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
                     <p className="nudge-hint" style={{ margin: 0 }}>
@@ -1153,7 +1148,7 @@ export default function LeaguesView({
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ flexShrink: 0 }}>
                         <path d="M12.03 2C6.51 2 2.02 6.48 2.02 12c0 1.76.46 3.48 1.34 5L2 22l5.14-1.35A9.96 9.96 0 0 0 12.03 22c5.52 0 10-4.48 10-10S17.55 2 12.03 2zm5.82 14.13c-.24.68-1.42 1.3-1.96 1.38-.5.08-1.14.11-1.84-.11-.42-.14-.97-.32-1.67-.62-2.94-1.27-4.86-4.24-5.01-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.37.78-.37h.56c.18 0 .42-.07.66.5.24.59.83 2.04.9 2.19.08.15.13.32.02.52-.1.2-.15.32-.3.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.39-.25.66-.15.27.1 1.72.81 2.01.96.3.15.49.22.56.34.08.13.08.73-.17 1.41z" />
                       </svg>
-                      Partilhar Ranking {pTitle}
+                      Compartilhar Ranking {pTitle}
                     </a>
                   </div>
                 );
@@ -1164,9 +1159,9 @@ export default function LeaguesView({
                     <tr>
                       <th>#</th>
                       <th>Jogador</th>
-                      <th style={{ textAlign: 'right' }}>{period === 'streak' ? 'Série' : 'Distância'}</th>
+                      <th style={{ textAlign: 'right' }}>{period === 'streak' ? 'Sequência' : 'Distância'}</th>
                       <th className="hide-mobile-col">Dias</th>
-                      <th className="hide-mobile-col">Melhor série</th>
+                      <th className="hide-mobile-col">Melhor sequência</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1229,7 +1224,7 @@ export default function LeaguesView({
           <div>
             <h2 style={{ fontSize: '1.3rem' }}>Liga das Ligas</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Ranking das ligas pela sua série coletiva e quilómetros acumulados com temporizador.
+              Ranking das ligas pela sequência coletiva e quilômetros acumulados com temporizador.
             </p>
           </div>
           {globalData.leagueOfLeagues.length === 0 ? (
@@ -1242,8 +1237,8 @@ export default function LeaguesView({
                     <th>#</th>
                     <th>Liga</th>
                     <th>Membros</th>
-                    <th>Série atual</th>
-                    <th>Melhor série</th>
+                    <th>Sequência atual</th>
+                    <th>Melhor sequência</th>
                     <th>Km totais</th>
                   </tr>
                 </thead>

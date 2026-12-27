@@ -54,7 +54,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
   const [loading, setLoading] = useState(true);
   const [cooldownDays, setCooldownDays] = useState(14);
   const [dateStr, setDateStr] = useState('');
-  const [routeId, setRouteId] = useState('en2');
+  const [routeId, setRouteId] = useState('estrada_real');
   const [theme, setTheme] = useState('');
   const [allowOverride, setAllowOverride] = useState(false);
   const [questions, setQuestions] = useState(createEmptyQuestions);
@@ -196,7 +196,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         body: JSON.stringify(buildPayload()),
       });
       setStatusMsg(
-        `Jornada #${String(res.journey.number).padStart(3, '0')} agendada para ${res.journey.dateStr} (abre à meia-noite de Lisboa)!`
+        `Jornada #${String(res.journey.number).padStart(3, '0')} agendada para ${res.journey.dateStr} (abre à meia-noite de Brasília)!`
       );
       setQuestions(createEmptyQuestions());
       setTheme('');
@@ -231,11 +231,11 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         <div className="row-between">
           <div>
             <span className="category-tag">
-              <Clock size={14} /> Meia-noite de Lisboa · Hoje: {schedule?.todayLisbonStr || '…'}
+              <Clock size={14} /> Meia-noite de Brasília · Hoje: {schedule?.todayLisbonStr || '…'}
             </span>
             <h2 style={{ fontSize: '1.3rem', marginTop: '0.2rem' }}>Fila de Jornadas Agendadas</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Jornadas futuras ficam ocultas para os jogadores até às <strong>00:00 (hora de Lisboa)</strong> da data agendada.
+              Jornadas futuras ficam ocultas para os jogadores até as <strong>00:00 (horário de Brasília)</strong> da data agendada.
             </p>
           </div>
           <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
@@ -244,7 +244,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         </div>
 
         {loading && !schedule ? (
-          <p style={{ color: 'var(--ink-muted)' }}>A carregar agenda…</p>
+          <p style={{ color: 'var(--ink-muted)' }}>Carregando agenda…</p>
         ) : (
           <div className="stack-sm">
             {schedule?.todayJourney && (
@@ -463,7 +463,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                 <textarea
                   className="textarea"
                   style={{ minHeight: '76px', fontFamily: 'monospace', fontSize: '0.84rem' }}
-                  placeholder={'Uma resposta por linha: Nome | km (10,25,40,55,75,100) | alcunha1, alcunha2\nEx: Pastel de Nata | 10 | pastel de belém, nata'}
+                  placeholder={'Uma resposta por linha: Nome | km (10,25,40,55,75,100) | sinonimo1, sinonimo2\nEx: Pão de Queijo | 10 | pao de queijo, paozinho de queijo'}
                   value={q.answersRaw}
                   onChange={(e) => updateQuestion(idx, { answersRaw: e.target.value })}
                 />

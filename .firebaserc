@@ -1,6 +1,6 @@
 {
   "projects": {
-    "default": "terriola-pt-game",
-    "production": "terriola-pt-game"
+    "default": "voltinha-br-game",
+    "production": "voltinha-br-game"
   }
 }

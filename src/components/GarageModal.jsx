@@ -61,7 +61,7 @@ export default function GarageModal({
       className="modal-backdrop lynx-modal-backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label="A Tua Garagem e Troféus"
+      aria-label="Sua Garagem e Troféus"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
@@ -77,9 +77,9 @@ export default function GarageModal({
         </button>
 
         <div className="garage-panel-head">
-          <strong style={{ fontSize: '1.05rem' }}>A Tua Garagem &amp; Troféus</strong>
+          <strong style={{ fontSize: '1.05rem' }}>Sua Garagem &amp; Troféus</strong>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: '0.18rem 0 0' }}>
-            Escolhe o teu veículo na estrada e no ranking. Sobe ao Top 5 ou #1 para desbloquear modelos raros!
+            Escolha seu veículo na estrada e no ranking. Chegue ao Top 5 ou #1 para desbloquear modelos raros!
           </p>
         </div>
 
@@ -124,7 +124,7 @@ export default function GarageModal({
         </div>
 
         <div className="garage-trophies-section">
-          <span className="nudge-bar-label">Os teus troféus colecionáveis:</span>
+          <span className="nudge-bar-label">Seus troféus colecionáveis:</span>
           <div className="mini-profile-trophies">
             {TROPHY_BADGES.map((b) => {
               const count = garage.trophies?.[b.id] || 0;

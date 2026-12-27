@@ -80,24 +80,22 @@ export function AdSenseSlot({ config = {}, placement = 'results' }) {
 }
 
 const COFFEE_TIERS = [
-  { amount: 0.5, priceLabel: '0,50 €', label: 'Um café', sub: '0,50 € · Apoio simpático' },
-  { amount: 2, priceLabel: '2 €', label: 'Café + Pastel de Nata', sub: '2 € · Clássico português' },
-  { amount: 5, priceLabel: '5 €', label: 'Pequeno-almoço', sub: '5 € · Apoio generoso' },
+  { amount: 5, priceLabel: 'R$ 5', label: 'Um cafezinho', sub: 'R$ 5 · Apoio simpático' },
+  { amount: 10, priceLabel: 'R$ 10', label: 'Café + Pão de Queijo', sub: 'R$ 10 · Clássico brasileiro' },
+  { amount: 25, priceLabel: 'R$ 25', label: 'Café da manhã', sub: 'R$ 25 · Apoio generoso' },
 ];
 
 function buildSupportHref(baseUrl, amount) {
   const clean = String(baseUrl || '').trim();
   if (!clean) return '';
-  // Revolut.me supports query params on the clean base path: ?currency=EUR&amount=<cents>&note=...
-  // (Path suffixes like /2eur break the Revolut mobile universal link, whereas query params preserve it and pre-fill amount.)
   if (/^https?:\/\/revolut\.me\/[^/?#]+/i.test(clean)) {
     const base = clean.split('?')[0].replace(/\/+$/, '');
     const cents = Math.round(Number(amount || 0) * 100);
     if (cents > 0) {
       const params = new URLSearchParams({
-        currency: 'EUR',
+        currency: 'BRL',
         amount: String(cents),
-        note: 'Café Voltinha',
+        note: 'Café Voltinha Brasil',
       });
       return `${base}?${params.toString()}`;
     }
@@ -107,21 +105,21 @@ function buildSupportHref(baseUrl, amount) {
 }
 
 /**
- * Charming Portuguese "Pagar um café" indie supporter card.
+ * Charming Brazilian "Pagar um cafezinho" indie supporter card.
  */
 export function BicaSupportCard({ config = {}, compact = false }) {
   const [selected, setSelected] = useState(COFFEE_TIERS[1]);
-  const [copiedMbway, setCopiedMbway] = useState(false);
+  const [copiedPix, setCopiedPix] = useState(false);
 
   const supportUrl = config.bicaUrl || '';
-  const mbwayNote = config.mbwayNote || '';
+  const pixNote = config.mbwayNote || '';
   const resolvedHref = buildSupportHref(supportUrl, selected.amount);
 
-  function handleCopyMbway() {
-    if (!mbwayNote) return;
-    navigator.clipboard?.writeText(mbwayNote).then(() => {
-      setCopiedMbway(true);
-      setTimeout(() => setCopiedMbway(false), 2400);
+  function handleCopyPix() {
+    if (!pixNote) return;
+    navigator.clipboard?.writeText(pixNote).then(() => {
+      setCopiedPix(true);
+      setTimeout(() => setCopiedPix(false), 2400);
     });
   }
 
@@ -134,9 +132,9 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               <Coffee size={17} />
             </span>
             <div style={{ minWidth: 0 }}>
-              <strong style={{ fontSize: '0.94rem' }}>Gostaste da viagem de hoje? Paga um café à Voltinha!</strong>
+              <strong style={{ fontSize: '0.94rem' }}>Curtiu a viagem de hoje? Pague um cafezinho para a Voltinha!</strong>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
-                Projeto independente feito em Portugal — gratuito e sem paywalls.
+                Projeto independente feito para o Brasil — gratuito e sem paywalls.
               </div>
             </div>
           </div>
@@ -170,14 +168,14 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               <Coffee size={15} />
               Pagar um café ({selected.priceLabel})
             </a>
-          ) : mbwayNote ? (
-            <button type="button" className="btn btn-terracotta btn-sm" onClick={handleCopyMbway}>
+          ) : pixNote ? (
+            <button type="button" className="btn btn-terracotta btn-sm" onClick={handleCopyPix}>
               <Coffee size={15} />
-              {copiedMbway ? 'MB Way copiado!' : `MB Way (${selected.priceLabel}): ${mbwayNote}`}
+              {copiedPix ? 'Pix copiado!' : `Pix (${selected.priceLabel}): ${pixNote}`}
             </button>
           ) : (
             <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)', fontWeight: 600 }}>
-              ☕ {selected.label} ({selected.priceLabel}) · MB Way / Revolut em breve
+              ☕ {selected.label} ({selected.priceLabel}) · Pix em breve
             </span>
           )}
         </div>
@@ -192,9 +190,9 @@ export function BicaSupportCard({ config = {}, compact = false }) {
           <Coffee size={24} />
         </span>
         <div>
-          <h2 style={{ fontSize: '1.3rem' }}>Pagar um café à Voltinha</h2>
+          <h2 style={{ fontSize: '1.3rem' }}>Pagar um cafezinho para a Voltinha</h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-            A Voltinha é 100% gratuita. Se te alegra as manhãs no grupo de WhatsApp, podes ajudar a manter o servidor e as perguntas diárias vivas!
+            A Voltinha Brasil é 100% gratuita. Se ela alegra suas manhãs no grupo de WhatsApp, você pode ajudar a manter o servidor e as perguntas diárias no ar!
           </p>
         </div>
       </div>
@@ -216,12 +214,12 @@ export function BicaSupportCard({ config = {}, compact = false }) {
       <div className="row-between">
         <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
           <Heart size={14} color="var(--terracotta)" />
-          Escolheste: <strong>{selected.label} ({selected.priceLabel})</strong>
+          Você escolheu: <strong>{selected.label} ({selected.priceLabel})</strong>
         </span>
         <div className="row">
-          {mbwayNote && (
-            <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyMbway}>
-              {copiedMbway ? 'MB Way copiado!' : `MB Way: ${mbwayNote}`}
+          {pixNote && (
+            <button type="button" className="btn btn-secondary btn-sm" onClick={handleCopyPix}>
+              {copiedPix ? 'Pix copiado!' : `Pix: ${pixNote}`}
             </button>
           )}
           {resolvedHref ? (
@@ -237,7 +235,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
             </a>
           ) : (
             <span style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>
-              Configura o teu link Revolut / Buy Me a Coffee ou MB Way em Curadoria.
+              Configure seu link de apoio ou chave Pix na Curadoria.
             </span>
           )}
         </div>

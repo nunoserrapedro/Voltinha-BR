@@ -191,7 +191,7 @@ async function queryWikidata(sparql) {
   const res = await fetch(url, {
     headers: {
       Accept: 'application/sparql-results+json',
-      'User-Agent': 'VoltinhaPT-DataAudit/1.0 (https://voltinha.pt)',
+      'User-Agent': 'VoltinhaBR-DataAudit/1.0 (https://partiu-br.cloud.run)',
     },
   });
   if (!res.ok) throw new Error(`Wikidata HTTP ${res.status}`);

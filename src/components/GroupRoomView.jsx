@@ -25,15 +25,10 @@ import { VOLTINHA_SHARE_SLOGAN, getWhatsAppHref } from './ViralShareAndDuel.jsx'
 import { CelebrationBurst } from './CelebrationBurst.jsx';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { trackEvent } from '../utils/analytics.js';
+import { getPublicOrigin } from '../config/brand.js';
 
 function getGroupInviteUrl(code) {
-  const origin =
-    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
-      ? 'https://voltinha.pt'
-      : typeof window !== 'undefined'
-        ? window.location.origin
-        : 'https://voltinha.pt';
-  return `${origin}/?grupo=${code}`;
+  return `${getPublicOrigin()}/?grupo=${code}`;
 }
 
 export default function GroupRoomView({
@@ -84,33 +79,33 @@ export default function GroupRoomView({
 
     classicMap.set('natal-01', {
       id: 'natal-01',
-      title: '🎄 Especial Natal & Consoada',
-      subtitle: 'Doces, Ceia, Filmes, Músicas, Presépio e Tradições',
+      title: '🎄 Especial Natal & Ceia',
+      subtitle: 'Ceia, Sobremesas, Filmes, Músicas, Presépio e Tradições',
       badge: 'Recomendado',
     });
     classicMap.set('vinhos-01', {
       id: 'vinhos-01',
-      title: '🍷 Especial Vinhos, Castas & Mesa',
-      subtitle: 'Castas, DOCs, Queijos, Enchidos, Petiscos e Doces',
+      title: '🍲 Especial Sabores & Mesa BR',
+      subtitle: 'Pratos Regionais, Boteco, Queijos, Cachaças, Doces e Padaria',
       badge: 'Especial',
     });
     classicMap.set('praias-01', {
       id: 'praias-01',
-      title: '🏖️ Especial Praias de Portugal',
-      subtitle: 'Algarve, Surf, Costa Vicentina e Cultura Balnear',
+      title: '🏖️ Especial Praias do Brasil',
+      subtitle: 'Rio, Nordeste, SP/Sul, Surf, Ilhas e Cultura de Praia',
       badge: 'Especial',
     });
     classicMap.set('today', {
       id: 'today',
       title: '🧭 Voltinha de Hoje',
-      subtitle: 'As 7 perguntas do dia em Portugal',
+      subtitle: 'As 7 perguntas do dia no Brasil',
       badge: 'Hoje',
     });
 
     sub15Map.set('sub15-08', {
       id: 'sub15-08',
-      title: '⚡ Música, Moda & Gaming',
-      subtitle: 'Música, Sapatilhas, Videojogos, Gelados e Super-Heróis',
+      title: '⚡ Pop, Games & Super-Heróis',
+      subtitle: 'Música, Tênis, Games, Bebidas, Parques e Super-Heróis',
       badge: 'Favorito',
     });
 
@@ -231,7 +226,7 @@ export default function GroupRoomView({
     e.preventDefault();
     const cleanNick = nickname.trim();
     if (cleanNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras).');
+      setError('Digite seu apelido (mínimo 2 letras).');
       return;
     }
     setBusy(true);
@@ -265,7 +260,7 @@ export default function GroupRoomView({
       return;
     }
     if (cleanNick.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras).');
+      setError('Digite seu apelido (mínimo 2 letras).');
       return;
     }
     setBusy(true);
@@ -375,7 +370,7 @@ export default function GroupRoomView({
             Voltinha em Grupo — Ao Vivo
           </h1>
           <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
-            Todos jogam <strong>ao mesmo tempo, cada um no seu telemóvel</strong>. A mesma pergunta e o mesmo relógio aparecem em sincronia, e no fim de cada ronda revelam-se as respostas de toda a mesa!
+            Todos jogam <strong>ao mesmo tempo, cada um no seu celular</strong>. A mesma pergunta e o mesmo relógio aparecem em sincronia, e no fim de cada rodada as respostas de toda a mesa são reveladas!
           </p>
 
           <div className="intro-goal-box" style={{ marginTop: '0.2rem' }}>
@@ -390,7 +385,7 @@ export default function GroupRoomView({
               <div className="intro-step">
                 <span className="intro-step-num">2</span>
                 <div>
-                  <strong>Todos entram no telemóvel</strong>
+                  <strong>Todos entram no celular</strong>
                   <span>Com o código ou link no WhatsApp.</span>
                 </div>
               </div>
@@ -416,7 +411,7 @@ export default function GroupRoomView({
           >
             <h2 style={{ fontSize: '1.18rem' }}>🔑 Entrar numa Mesa</h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-              Alguém à mesa já criou o jogo? Escreve o código de 6 letras e a tua alcunha.
+              Alguém na mesa já criou o jogo? Digite o código de 6 letras e seu apelido.
             </p>
             <input
               className="input"
@@ -433,7 +428,7 @@ export default function GroupRoomView({
             />
             <input
               className="input"
-              placeholder="A tua alcunha (ex: Maria)"
+              placeholder="Seu apelido (ex: Maria)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               maxLength={10}
@@ -441,7 +436,7 @@ export default function GroupRoomView({
             />
             <button type="submit" className="btn btn-primary" disabled={busy}>
               <Play size={16} />
-              {busy ? 'A entrar na mesa…' : 'Entrar na Mesa'}
+              {busy ? 'Entrando na mesa…' : 'Entrar na Mesa'}
             </button>
           </form>
 
@@ -451,7 +446,7 @@ export default function GroupRoomView({
 
             <input
               className="input"
-              placeholder="A tua alcunha (ex: Nuno)"
+              placeholder="Seu apelido (ex: Lucas)"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               maxLength={10}
@@ -538,7 +533,7 @@ export default function GroupRoomView({
 
             <button type="submit" className="btn btn-terracotta" disabled={busy}>
               <Sparkles size={16} />
-              {busy ? 'A criar mesa…' : 'Criar Mesa & Gerar Código'}
+              {busy ? 'Criando mesa…' : 'Criar Mesa & Gerar Código'}
             </button>
           </form>
         </div>
@@ -548,7 +543,7 @@ export default function GroupRoomView({
 
   const { room, isHost, myAnswer, currentQuestion, players = [] } = liveState;
   const inviteUrl = getGroupInviteUrl(room.code);
-  const inviteWhatsAppText = `👥 Entra na nossa Voltinha em Grupo AO VIVO!\nTema: ${room.journeyTheme} (7 perguntas · ${room.timerSec}s)\nCódigo: ${room.code}\n👉 Entra aqui no teu telemóvel: ${inviteUrl}`;
+  const inviteWhatsAppText = `👥 Entre na nossa Voltinha Brasil em Grupo AO VIVO!\nTema: ${room.journeyTheme} (7 perguntas · ${room.timerSec}s)\nCódigo: ${room.code}\n👉 Entre aqui no seu celular: ${inviteUrl}`;
 
   // =========================================================================
   // SCREEN 2: WAITING LOBBY (SYNCHRONIZED LIVE PLAYER LIST)
@@ -636,7 +631,7 @@ export default function GroupRoomView({
         ) : (
           <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
             <span>
-              ⏳ Estás na mesa! A aguardar que <strong>{room.hostName}</strong> carregue em Começar…
+              ⏳ Você está na mesa! Aguardando <strong>{room.hostName}</strong> clicar em Começar…
             </span>
           </div>
         )}
@@ -680,7 +675,7 @@ export default function GroupRoomView({
               {myAnswer.passed ? 'Passaste esta pergunta' : 'Resposta trancada em segredo!'}
             </div>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              A aguardar os restantes jogadores ({room.readyCount}/{room.playerCount}) · ⏱️ {secondsLeft}s
+              Aguardando os outros jogadores ({room.readyCount}/{room.playerCount}) · ⏱️ {secondsLeft}s
             </p>
             <div className="party-mini-scores" style={{ justifyContent: 'center', marginTop: '0.25rem' }}>
               {players.map((p) => (
@@ -717,7 +712,7 @@ export default function GroupRoomView({
                 <input
                   ref={inputRef}
                   className="input answer-input"
-                  placeholder="Escreve a tua resposta…"
+                  placeholder="Digite sua resposta…"
                   value={input}
                   onChange={(e) => setInput(e.target.value)}
                   autoComplete="off"
@@ -872,7 +867,7 @@ export default function GroupRoomView({
         ) : (
           <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
             <span>
-              ⏳ A aguardar que <strong>{room.hostName}</strong> avance para {isLastQ ? 'o pódio final' : 'a próxima pergunta'}…
+              ⏳ Aguardando <strong>{room.hostName}</strong> avançar para {isLastQ ? 'o pódio final' : 'a próxima pergunta'}…
             </span>
           </div>
         )}
@@ -888,7 +883,7 @@ export default function GroupRoomView({
     .slice(0, 10)
     .map((p, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${p.nickname}: ${p.totalKm} km`)
     .join('\n');
-  const podiumWhatsApp = `🏆 Voltinha em Grupo (${room.code}) · ${room.journeyTheme}\n${podiumLines}\n${VOLTINHA_SHARE_SLOGAN}\nhttps://voltinha.pt`;
+  const podiumWhatsApp = `🏆 Voltinha Brasil em Grupo (${room.code}) · ${room.journeyTheme}\n${podiumLines}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}`;
 
   return (
     <div className="stack-md">
@@ -946,7 +941,7 @@ export default function GroupRoomView({
           onClick={() => trackEvent('whatsapp_share', { mode: 'group_room', label: room.code })}
         >
           <MessageCircle size={17} />
-          Partilhar Pódio no WhatsApp
+          Compartilhar Pódio no WhatsApp
         </a>
       </div>
 
@@ -1043,7 +1038,7 @@ export default function GroupRoomView({
       ) : (
         <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
           <span>
-            ⏳ A aguardar se <strong>{room.hostName}</strong> inicia uma nova ronda nesta mesa…
+            ⏳ Aguardando <strong>{room.hostName}</strong> iniciar uma nova rodada nesta mesa…
           </span>
         </div>
       )}

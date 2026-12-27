@@ -5,6 +5,7 @@ import { apiFetch } from '../firebase.js';
 import { playChime, playSoftReject } from '../utils/sound.js';
 import { loadGuestNickname, saveGuestNickname } from '../utils/guestStorage.js';
 import { trackEvent } from '../utils/analytics.js';
+import { getPublicOrigin } from '../config/brand.js';
 import { SheepClassicIcon, SheepJovemIcon } from './ModeIcons.jsx';
 import { BombRooftopScene } from './PortugueseScenes.jsx';
 import {
@@ -187,7 +188,7 @@ const BOMB_RULES = [
   {
     kind: 'bomb',
     title: '20 segundos · Passa sem repetir',
-    text: 'Escreve uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 8s) e não podes repetir respostas.',
+    text: 'Digite uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 8s) e você não pode repetir respostas.',
   },
   {
     kind: 'streak',
@@ -233,16 +234,16 @@ function BombRulesBox({ compact = false }) {
 const AVATAR_KEY = 'voltinha_pt_avatar_v1';
 
 const PT_AVATARS = [
-  { icon: 'classic', label: '4 Latas' },
-  { icon: 'tram28', label: 'Elétrico' },
-  { icon: 'vespa', label: 'Famel' },
-  { icon: '2cv', label: '2CV' },
-  { icon: 'casal_boss', label: 'Casal' },
-  { icon: 'cestos', label: 'Cestos' },
-  { icon: 'umm', label: 'UMM' },
-  { icon: 'f1', label: 'Fafe' },
-  { icon: 'caravela', label: 'Caravela' },
-  { icon: 'rocket', label: 'Santa Cruz' },
+  { icon: 'classic', label: 'Fusca' },
+  { icon: 'tram28', label: 'Caloi 10' },
+  { icon: 'vespa', label: 'CG 125' },
+  { icon: '2cv', label: 'Kombi' },
+  { icon: 'casal_boss', label: 'Brasília' },
+  { icon: 'cestos', label: 'Uno Escada' },
+  { icon: 'umm', label: 'Chevette' },
+  { icon: 'f1', label: 'Opala' },
+  { icon: 'caravela', label: 'Gurgel' },
+  { icon: 'rocket', label: '14-Bis' },
 ];
 
 function loadSavedAvatar() {
@@ -482,7 +483,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     e.preventDefault();
     const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 12);
     if (clean.length < 2) {
-      setError('Escreve a tua alcunha (mínimo 2 letras).');
+      setError('Digite seu apelido (mínimo 2 letras).');
       return;
     }
     setBusy(true);
@@ -519,7 +520,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 12);
     const code = joinCode.trim().toUpperCase();
     if (clean.length < 2 || code.length < 4) {
-      setError('Preenche o código da sala e a tua alcunha.');
+      setError('Preencha o código da sala e seu apelido.');
       return;
     }
     setBusy(true);
@@ -650,7 +651,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               htmlFor="bomb-nick-input"
               style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--ink)' }}
             >
-              O teu nome
+              Seu nome
             </label>
             <input
               id="bomb-nick-input"
@@ -730,7 +731,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
 
               <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy}>
                 <Play size={15} />
-                {busy ? 'A criar…' : 'Criar Sala'}
+                {busy ? 'Criando…' : 'Criar Sala'}
               </button>
             </form>
           ) : (
@@ -753,7 +754,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               />
               <button type="submit" className="btn btn-terracotta btn-lg" disabled={busy}>
                 <Users size={15} />
-                {busy ? 'A entrar…' : 'Entrar na Sala'}
+                {busy ? 'Entrando…' : 'Entrar na Sala'}
               </button>
             </form>
           )}
@@ -765,9 +766,9 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // ==========================
   // 2. LOBBY SCREEN
   // ==========================
-  const inviteUrl = `https://voltinha.pt/?bomba=${room.code}`;
+  const inviteUrl = `${getPublicOrigin()}/?bomba=${room.code}`;
   const waInviteHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `💣 Entra na minha Bomba Voltinha (${room.division === 'sub15' ? 'Jovem' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
+    `💣 Entre na minha Bomba Voltinha (${room.division === 'sub15' ? 'Jovem' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
   )}`;
 
   if (room.status === 'lobby') {
@@ -931,7 +932,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     const waWinText = `💣 Bomba Voltinha · Partida #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
       .map((p, i) => `${i + 1}. ${p.avatar || '🐓'} ${p.name} (${p.totalPasses} ${p.totalPasses === 1 ? 'passe' : 'passes'}${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
-      .join('\n')}\nJoga grátis em https://voltinha.pt/?src=wa`;
+      .join('\n')}\nJogue grátis em ${getPublicOrigin()}/?src=wa`;
 
     return (
       <>
@@ -997,7 +998,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '0.32rem', color: '#128C7E' }}
               >
                 <WhatsAppMark size={15} />
-                Partilhar no WhatsApp
+                Compartilhar no WhatsApp
               </a>
               <button type="button" className="krillion-link-btn" onClick={handleLeave}>
                 Sair da sala
@@ -1116,7 +1117,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </p>
         ) : isMyTurn ? (
           <div className="bomb-turn-input-wrap">
-            <div className="bomb-turn-label">É a tua vez — passa a bomba!</div>
+            <div className="bomb-turn-label">É sua vez — passe a bomba!</div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1160,7 +1161,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         ) : (
           <p className="bomb-status-line">
-            Com <strong>{activePlayer?.name || '…'}</strong> · prepara a tua resposta
+            Com <strong>{activePlayer?.name || '…'}</strong> · prepare sua resposta
           </p>
         )}
 

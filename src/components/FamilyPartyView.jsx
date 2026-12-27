@@ -23,6 +23,7 @@ import {
   getWhatsAppHref,
 } from './ViralShareAndDuel.jsx';
 import { trackEvent } from '../utils/analytics.js';
+import { getPublicOrigin } from '../config/brand.js';
 import GroupRoomView from './GroupRoomView.jsx';
 
 const PLAYER_COLORS = [
@@ -91,26 +92,26 @@ export default function FamilyPartyView({
     const map = new Map();
     map.set('natal-01', {
       id: 'natal-01',
-      title: '🎄 Especial Natal & Consoada',
-      subtitle: 'Doces, Ceia, Filmes, Músicas, Presépio e Tradições',
+      title: '🎄 Especial Natal & Ceia',
+      subtitle: 'Ceia, Sobremesas, Filmes, Músicas, Presépio e Tradições',
       badge: 'Recomendado',
     });
     map.set('vinhos-01', {
       id: 'vinhos-01',
-      title: '🍷 Especial Vinhos, Castas & Mesa',
-      subtitle: 'Castas de vinho, DOCs, Queijos, Enchidos, Petiscos e Licores',
+      title: '🍲 Especial Sabores & Mesa BR',
+      subtitle: 'Pratos Regionais, Boteco, Queijos, Cachaças, Doces e Padaria',
       badge: 'Novo',
     });
     map.set('praias-01', {
       id: 'praias-01',
-      title: '🏖️ Especial Praias de Portugal',
-      subtitle: 'Algarve, Surf, Costa Vicentina e Cultura Balnear',
+      title: '🏖️ Especial Praias do Brasil',
+      subtitle: 'Rio, Nordeste, SP/Sul, Surf, Ilhas e Cultura de Praia',
       badge: 'Especial',
     });
     map.set('sub15-08', {
       id: 'sub15-08',
-      title: '🎒 Voltinha Jovem · Música, Moda & Gaming',
-      subtitle: 'Música, Sapatilhas, Videojogos, Gelados, Dinossauros e Super-Heróis',
+      title: '🎒 Voltinha Jovem · Pop, Games & Super-Heróis',
+      subtitle: 'Música, Tênis, Games, Bebidas, Parques e Super-Heróis',
       badge: 'Jovem',
     });
     for (const j of journeys || []) {
@@ -368,7 +369,7 @@ export default function FamilyPartyView({
         className={`mode-toggle-btn ${groupMode === 'pass' ? 'active' : ''}`}
         onClick={() => setGroupMode('pass')}
       >
-        🤝 Mesmo telemóvel
+        🤝 Mesmo celular
       </button>
     </div>
   );
@@ -409,7 +410,7 @@ export default function FamilyPartyView({
             Voltinha em Grupo — 2 a 10 Jogadores
           </h1>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem', fontSize: '0.94rem' }}>
-            Todos respondem <strong>em segredo</strong> às mesmas 7 perguntas no mesmo telemóvel — pode-se repetir respostas e <strong>tudo é revelado em grupo no fim de cada ronda!</strong>
+            Todos respondem <strong>em segredo</strong> às mesmas 7 perguntas no mesmo celular — pode repetir respostas e <strong>tudo é revelado em grupo no fim de cada rodada!</strong>
           </p>
         </div>
 
@@ -515,7 +516,7 @@ export default function FamilyPartyView({
             style={{ width: '100%' }}
           >
             <Play size={19} />
-            {loadingJourney ? 'A preparar a ronda…' : `Começar Jogo (${playerNames.length} jogadores)`}
+            {loadingJourney ? 'Preparando a rodada…' : `Começar Jogo (${playerNames.length} jogadores)`}
           </button>
         </form>
       </div>
@@ -547,7 +548,7 @@ export default function FamilyPartyView({
 
           <div>
             <div style={{ fontSize: '0.86rem', textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--ink-muted)', fontWeight: 800 }}>
-              Passa o telemóvel a
+              Passe o celular para
             </div>
             <h1 style={{ fontSize: '2rem', marginTop: '0.15rem' }}>{activePlayer.name}</h1>
             <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
@@ -725,7 +726,7 @@ export default function FamilyPartyView({
           </h2>
           <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
             {isLastInRound
-              ? 'Já responderam todos! Juntem-se à volta do ecrã para revelar as respostas e os km.'
+              ? 'Todos já responderam! Juntem-se em volta da tela para revelar as respostas e os km.'
               : 'Os km e a resposta ficam secretos até todos responderem.'}
           </p>
         </div>
@@ -739,7 +740,7 @@ export default function FamilyPartyView({
         >
           {isLastInRound
             ? '🎉 Revelar respostas e km de todos!'
-            : `Passar telemóvel a ${nextPlayer?.name}`}
+            : `Passar celular para ${nextPlayer?.name}`}
           <ArrowRight size={17} />
         </button>
       </div>
@@ -844,7 +845,7 @@ export default function FamilyPartyView({
   // FINAL PODIUM
   // ========================
   const winner = standings[0];
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://voltinha.pt';
+  const origin = getPublicOrigin();
   const shareLines = standings
     .map((p, idx) => {
       const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
@@ -852,11 +853,8 @@ export default function FamilyPartyView({
       return `${medal} ${p.name}: ${p.totalKm} km (${hits}/${p.answers.length || 7})`;
     })
     .join('\n');
-  const shareUrl =
-    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
-      ? 'https://voltinha.pt'
-      : origin;
-  const familyShareText = `🇵🇹 Voltinha em Grupo · ${journey?.theme || 'Voltinha'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
+  const shareUrl = origin;
+  const familyShareText = `🇧🇷 Voltinha Brasil em Grupo · ${journey?.theme || 'Voltinha Brasil'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
 
   return (
     <div className="stack-lg">
@@ -913,7 +911,7 @@ export default function FamilyPartyView({
             rel="noopener noreferrer"
           >
             <MessageCircle size={18} />
-            Partilhar no WhatsApp
+            Compartilhar no WhatsApp
           </a>
           {onBack && (
             <button type="button" className="btn btn-secondary" onClick={onBack}>

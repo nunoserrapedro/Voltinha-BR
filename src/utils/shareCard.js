@@ -1,5 +1,6 @@
 import { GIFEncoder, quantize, applyPalette } from 'gifenc';
 import { getRouteById } from '../data/routes.js';
+import { getDisplayDomain } from '../config/brand.js';
 
 const PNG_W = 1080;
 const PNG_H = 1350;
@@ -9,25 +10,25 @@ const GIF_FRAMES = 22;
 const GIF_DELAY_MS = 160;
 
 const POSTAL_FAUNA_SPRITES = {
-  pardal: '/images/sprites/ani_pardal.png?v=3',
-  ourico: '/images/sprites/ani_ourico.png?v=3',
-  raposa: '/images/sprites/ani_raposa.png?v=3',
-  lebre: '/images/sprites/ani_lebre.png?v=3',
-  lontra: '/images/sprites/ani_lontra.png?v=3',
-  lince: '/images/sprites/ani_lince.png?v=3',
+  pardal: '/images/sprites/ani_pardal.png?v=4',
+  ourico: '/images/sprites/ani_ourico.png?v=4',
+  raposa: '/images/sprites/ani_raposa.png?v=4',
+  lebre: '/images/sprites/ani_lebre.png?v=4',
+  lontra: '/images/sprites/ani_lontra.png?v=4',
+  lince: '/images/sprites/ani_lince.png?v=4',
 };
 
 const POSTAL_VEHICLE_SPRITES = {
-  classic: '/images/sprites/veh_famel_rider.png',
-  tram28: '/images/sprites/veh_tram28.png?v=3',
-  vespa: '/images/sprites/veh_famel_rider.png',
-  '2cv': '/images/sprites/veh_2cv.png?v=1',
-  casal_boss: '/images/sprites/veh_casal_boss.png?v=1',
-  cestos: '/images/sprites/veh_cestos.png?v=3',
-  umm: '/images/sprites/veh_umm.png?v=3',
-  f1: '/images/sprites/veh_fafe.png?v=3',
-  caravela: '/images/sprites/veh_caravela.png?v=3',
-  rocket: '/images/sprites/veh_santacruz.png?v=3',
+  classic: '/images/sprites/veh_classic.png?v=4',
+  tram28: '/images/sprites/veh_tram28.png?v=4',
+  vespa: '/images/sprites/veh_famel.png?v=4',
+  '2cv': '/images/sprites/veh_2cv.png?v=4',
+  casal_boss: '/images/sprites/veh_casal_boss.png?v=4',
+  cestos: '/images/sprites/veh_cestos.png?v=4',
+  umm: '/images/sprites/veh_umm.png?v=4',
+  f1: '/images/sprites/veh_fafe.png?v=4',
+  caravela: '/images/sprites/veh_caravela.png?v=4',
+  rocket: '/images/sprites/veh_santacruz.png?v=4',
 };
 
 function loadImage(src) {
@@ -238,8 +239,8 @@ function drawRoadMovieFrame(ctx, state, t) {
   ctx.rect(posterX, posterY, posterW, posterH);
   ctx.clip();
 
-  // 2. Seamless full-bleed coastal road scene with soft upper twilight-sky vignette for title contrast
-  const bgImg = loaded.get('/images/banners/hoje-road-clean.jpg?v=3');
+  // 2. Seamless full-bleed Brazilian coastal road scene with soft upper twilight-sky vignette for title contrast
+  const bgImg = loaded.get('/images/banners/hoje-road-clean.jpg?v=4');
   if (bgImg) {
     // Stretch top sky smoothly into the upper 36% and draw the road/coast cleanly in the lower 64%
     const sceneH = 600;
@@ -271,20 +272,20 @@ function drawRoadMovieFrame(ctx, state, t) {
   drawCloud(posterX + ((90 + cloudDrift) % (posterW + 160)) - 120, posterY + 470, 118, 20);
   drawCloud(posterX + ((620 + cloudDrift * 0.75) % (posterW + 160)) - 120, posterY + 430, 96, 16);
 
-  // 4. Animated golden lighthouse beacon beam (pulses gently on the cliff lighthouse)
-  const beaconPulse = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
-  const lhX = posterX + posterW * 0.735;
-  const lhY = posterY + posterH - 224;
-  const beamGrad = ctx.createRadialGradient(lhX, lhY, 4, lhX, lhY, 105);
-  beamGrad.addColorStop(0, `rgba(255, 224, 110, ${beaconPulse.toFixed(2)})`);
-  beamGrad.addColorStop(0.5, `rgba(255, 194, 46, ${(beaconPulse * 0.35).toFixed(2)})`);
-  beamGrad.addColorStop(1, 'rgba(255, 194, 46, 0)');
+  // 4. Animated golden tropical sunlight shimmer over the coastal bay
+  const beaconPulse = 0.22 + 0.42 * (0.5 + 0.5 * Math.sin(t * Math.PI * 2));
+  const lhX = posterX + posterW * 0.78;
+  const lhY = posterY + posterH - 420;
+  const beamGrad = ctx.createRadialGradient(lhX, lhY, 6, lhX, lhY, 125);
+  beamGrad.addColorStop(0, `rgba(255, 232, 130, ${beaconPulse.toFixed(2)})`);
+  beamGrad.addColorStop(0.5, `rgba(255, 198, 56, ${(beaconPulse * 0.32).toFixed(2)})`);
+  beamGrad.addColorStop(1, 'rgba(255, 198, 56, 0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
-  ctx.arc(lhX, lhY, 105, 0, Math.PI * 2);
+  ctx.arc(lhX, lhY, 125, 0, Math.PI * 2);
   ctx.fill();
 
-  // 5. Animated cruising Famel + rider (from logo) along the coastal asphalt road (slow, calm cruise)
+  // 5. Animated cruising Brazilian vehicle along the coastal asphalt road
   const vehImg = loaded.get(vehicleSrc);
   const roadY = posterY + posterH - 134;
   // Gentle continuous cruise across the road
@@ -321,7 +322,7 @@ function drawRoadMovieFrame(ctx, state, t) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(255, 251, 244, 0.92)';
   ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText(`UM JOGO DIÁRIO SOBRE PORTUGAL · EDIÇÃO #${numStr}`, PNG_W / 2, posterY + 46);
+  ctx.fillText(`UM JOGO DIÁRIO SOBRE O BRASIL · EDIÇÃO #${numStr}`, PNG_W / 2, posterY + 46);
 
   if (rank && totalPlayers) {
     drawFestivalLaurel(ctx, posterX + posterW - 92, posterY + 92, `#${rank}`, `DE ${totalPlayers}`, '#FFE082');
@@ -330,7 +331,7 @@ function drawRoadMovieFrame(ctx, state, t) {
   }
 
   // 7. Approved Voltinha logo mark + editorial movie title
-  const logoImg = loaded.get('/images/voltinha-logo.png?v=2');
+  const logoImg = loaded.get('/images/voltinha-logo.png?v=4');
   if (logoImg) {
     ctx.save();
     drawRoundedRect(ctx, PNG_W / 2 - 42, posterY + 84, 84, 84, 20);
@@ -390,12 +391,12 @@ function drawRoadMovieFrame(ctx, state, t) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#182233';
   ctx.font = '700 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('7 perguntas sobre Portugal · Evita o óbvio · Vai mais longe.', PNG_W / 2, botY + 190);
+  ctx.fillText('7 perguntas sobre o Brasil · Evite o óbvio · Vá mais longe.', PNG_W / 2, botY + 190);
 
   // Condensed cinema credits footer
   ctx.fillStyle = '#57544C';
   ctx.font = '700 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText('GRÁTIS  ·  2 MINUTOS  ·  SEM REGISTO  ·  VOLTINHA.PT', PNG_W / 2, botY + 244);
+  ctx.fillText(`GRÁTIS  ·  2 MINUTOS  ·  SEM CADASTRO  ·  ${getDisplayDomain().toUpperCase()}`, PNG_W / 2, botY + 244);
 }
 
 /**
@@ -448,7 +449,7 @@ function drawVintage60sFrame(ctx, state, t) {
   drawRoundedRect(ctx, artX, artY, artW, artH, 16);
   ctx.clip();
 
-  const bgImg = loaded.get('/images/banners/postal-vintage-bg.jpg?v=3');
+  const bgImg = loaded.get('/images/banners/postal-vintage-bg.jpg?v=4');
   if (bgImg) {
     drawCoverImage(ctx, bgImg, artX, artY, artW, artH, 0.5);
   } else {
@@ -601,17 +602,17 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#16161D';
   ctx.font = '800 36px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Descobre Portugal em 7 perguntas.', PNG_W / 2, botY + 162);
+  ctx.fillText('Descubra o Brasil em 7 perguntas.', PNG_W / 2, botY + 162);
   ctx.font = '700 32px system-ui, -apple-system, sans-serif';
   ctx.fillStyle = '#1B5EB0';
-  ctx.fillText('Consegues ir mais longe?', PNG_W / 2, botY + 210);
+  ctx.fillText('Você consegue ir mais longe?', PNG_W / 2, botY + 210);
 
-  const domW = 280;
+  const domW = 360;
   ctx.fillStyle = '#FFFBF4';
   ctx.fillRect(PNG_W / 2 - domW / 2, PNG_H - 64, domW, 44);
   ctx.fillStyle = '#E8502B';
-  ctx.font = '900 30px system-ui, -apple-system, sans-serif';
-  ctx.fillText('VOLTINHA.PT', PNG_W / 2, PNG_H - 42);
+  ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+  ctx.fillText(getDisplayDomain().toUpperCase(), PNG_W / 2, PNG_H - 42);
 }
 
 /**
@@ -636,13 +637,13 @@ export async function generatePostalCard({
   const titleText =
     journey?.theme || route?.name || `Voltinha #${numStr}`;
 
-  const vehicleSrc = POSTAL_VEHICLE_SPRITES[avatarId] || '/images/sprites/veh_famel_rider.png';
+  const vehicleSrc = POSTAL_VEHICLE_SPRITES[avatarId] || POSTAL_VEHICLE_SPRITES.classic;
   const bgSrc =
     variant === 'vintage_60s'
-      ? '/images/banners/postal-vintage-bg.jpg?v=3'
-      : '/images/banners/hoje-road-clean.jpg?v=3';
+      ? '/images/banners/postal-vintage-bg.jpg?v=4'
+      : '/images/banners/hoje-road-clean.jpg?v=4';
 
-  const imgUrls = new Set(['/images/voltinha-logo.png?v=2', vehicleSrc, bgSrc]);
+  const imgUrls = new Set(['/images/voltinha-logo.png?v=4', vehicleSrc, bgSrc]);
   for (const a of answers) {
     const sprite = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
     if (sprite) imgUrls.add(sprite);
@@ -743,7 +744,7 @@ export async function shareOrDownloadPostal({ blob, fileName, shareText, shareUr
       if (navigator.canShare({ files: [file] })) {
         const sharePayload = {
           files: [file],
-          title: 'Voltinha · Jogo diário por Portugal',
+          title: 'Voltinha Brasil · Jogo diário pelo Brasil',
           text: shareText,
         };
         if (shareUrl && !String(shareText || '').includes('http')) {
@@ -929,13 +930,13 @@ export async function generateLynxCard({
   journey,
   category = '',
   playerName = '',
-  avatarId = 'vespa',
+  avatarId = 'classic',
   selfieImg = null,
   aiAvatarImg = null,
 }) {
   const numStr = String(journey?.number || 1).padStart(3, '0');
-  const bgUrl = '/images/banners/lince-100km-bg.jpg';
-  const fallbackSpriteUrl = POSTAL_VEHICLE_SPRITES[avatarId] || '/images/sprites/veh_famel_rider.png';
+  const bgUrl = '/images/banners/lince-100km-bg.jpg?v=4';
+  const fallbackSpriteUrl = POSTAL_VEHICLE_SPRITES[avatarId] || POSTAL_VEHICLE_SPRITES.classic;
 
   const [bgImg, fallbackSprite] = await Promise.all([
     loadImage(bgUrl),
@@ -1008,8 +1009,8 @@ export async function generateLynxCard({
   ctx.fillStyle = '#16161D';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = '900 28px system-ui, -apple-system, sans-serif';
-  ctx.fillText('VOLTINHA.PT  ·  AVISTAMENTO RARÍSSIMO', PNG_W / 2, bannerY + bannerH / 2 + 1);
+  ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+  ctx.fillText(`${getDisplayDomain().toUpperCase()}  ·  AVISTAMENTO RARÍSSIMO`, PNG_W / 2, bannerY + bannerH / 2 + 1);
 
   // 5. Golden Circular Medallion (bottom-left of artwork) for pixelated selfie OR vehicle
   const medR = 142;
@@ -1116,12 +1117,12 @@ export async function generateLynxCard({
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Main headline: +100 KM · LINCE-IBÉRICO
+  // Main headline: +100 KM · ONÇA-PINTADA
   ctx.fillStyle = '#16161D';
   ctx.font = '900 58px system-ui, -apple-system, sans-serif';
-  ctx.fillText('+100 KM · LINCE-IBÉRICO', PNG_W / 2 + 3, stripY + 64 + 3);
+  ctx.fillText('+100 KM · ONÇA-PINTADA', PNG_W / 2 + 3, stripY + 64 + 3);
   ctx.fillStyle = '#FFFBF4';
-  ctx.fillText('+100 KM · LINCE-IBÉRICO', PNG_W / 2, stripY + 64);
+  ctx.fillText('+100 KM · ONÇA-PINTADA', PNG_W / 2, stripY + 64);
 
   // Spoiler-free category & edition line
   const catLabel = category ? `Categoria: ${category}` : 'Resposta Raríssima';
@@ -1130,8 +1131,8 @@ export async function generateLynxCard({
   ctx.font = '700 28px system-ui, -apple-system, sans-serif';
   ctx.fillText(subLine, PNG_W / 2, stripY + 126);
 
-  // Bottom cream/gold pixel pill "voltinha.pt"
-  const pillW = 248;
+  // Bottom cream/gold pixel pill domain
+  const pillW = 310;
   const pillH = 50;
   const pillX = (PNG_W - pillW) / 2;
   const pillY = frameY + frameH - 36;
@@ -1142,8 +1143,8 @@ export async function generateLynxCard({
   ctx.fillStyle = '#FFFBF4';
   ctx.fillRect(pillX + 6, pillY + 6, pillW - 12, pillH - 12);
   ctx.fillStyle = '#16161D';
-  ctx.font = '900 26px system-ui, -apple-system, sans-serif';
-  ctx.fillText('voltinha.pt', PNG_W / 2, pillY + pillH / 2 + 1);
+  ctx.font = '900 25px system-ui, -apple-system, sans-serif';
+  ctx.fillText(getDisplayDomain(), PNG_W / 2, pillY + pillH / 2 + 1);
 
   // 7. Four chunky pixel corner ornaments on the outer frame
   drawPixelCornerOrnament(ctx, frameX - 6, frameY - 6, false, false);
@@ -1153,7 +1154,7 @@ export async function generateLynxCard({
 
   const dataUrl = canvas.toDataURL('image/png');
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  const fileName = `voltinha-lince-100km-${numStr}.png`;
+  const fileName = `voltinha-onca-100km-${numStr}.png`;
 
   return { blob, dataUrl, fileName };
 }

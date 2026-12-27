@@ -74,7 +74,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
     setError('');
     const code = joinCode.trim().toUpperCase();
     if (code.length !== 5 || !playerName.trim()) {
-      setError('Escreve o código de 5 letras e o teu nome.');
+      setError('Digite o código de 5 letras e seu nome.');
       return;
     }
     setBusy(true);
@@ -146,7 +146,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
         <div>
           <h1 style={{ fontSize: '1.85rem' }}>Jogar ao Vivo</h1>
           <p style={{ color: 'var(--ink-muted)', fontSize: '0.94rem' }}>
-            Abre uma sala num ecrã partilhado (portátil ou TV) e os amigos entram no telemóvel com um código de 5 letras — sem precisar de conta!
+            Abra uma sala em uma tela compartilhada (notebook ou TV) e os amigos entram pelo celular com um código de 5 letras — sem precisar de conta!
           </p>
         </div>
 
@@ -156,7 +156,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
           <div className="card stack-md">
             <div className="row">
               <Tv size={22} color="var(--azulejo)" />
-              <h2 style={{ fontSize: '1.25rem' }}>Criar sala (ecrã partilhado)</h2>
+              <h2 style={{ fontSize: '1.25rem' }}>Criar sala (tela compartilhada)</h2>
             </div>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
               Escolhe uma jornada anterior ou temática (nunca a de hoje, para não estragar a surpresa!).
@@ -179,7 +179,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
               disabled={busy}
             >
               <Radio size={17} />
-              {busy ? 'A criar sala…' : 'Abrir sala ao vivo'}
+              {busy ? 'Criando sala…' : 'Abrir sala ao vivo'}
             </button>
           </div>
 
@@ -189,7 +189,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
               <h2 style={{ fontSize: '1.25rem' }}>Entrar numa sala</h2>
             </div>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-              Insere o código de 5 letras que aparece no ecrã do anfitrião e o teu nome.
+              Digite o código de 5 letras que aparece na tela do anfitrião e seu nome.
             </p>
             <input
               className="input"
@@ -201,7 +201,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
             />
             <input
               className="input"
-              placeholder="O teu nome"
+              placeholder="Seu nome"
               value={playerName}
               onChange={(e) => setPlayerName(e.target.value)}
               maxLength={28}
@@ -234,7 +234,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
             </div>
             <div style={{ textAlign: 'right' }}>
               <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', marginBottom: '0.2rem' }}>
-                Código para entrar no telemóvel:
+                Código para entrar pelo celular:
               </div>
               <div className="room-code-display">{room.roomCode}</div>
             </div>
@@ -372,7 +372,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
         <div className="card-subtle" style={{ textAlign: 'center', padding: '1.75rem' }}>
           <h3>Estás na sala!</h3>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.35rem' }}>
-            Olha para o ecrã partilhado — o jogo arranca assim que o anfitrião carregar em Começar.
+            Olhe para a tela compartilhada — o jogo começa assim que o anfitrião clicar em Começar.
           </p>
         </div>
       )}
@@ -401,7 +401,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
             >
               <input
                 className="input answer-input"
-                placeholder="A tua resposta…"
+                placeholder="Sua resposta…"
                 value={guess}
                 onChange={(e) => setGuess(e.target.value)}
                 disabled={busy}
@@ -438,7 +438,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
         <div className="card-subtle" style={{ textAlign: 'center', padding: '1.5rem' }}>
           <h3>Ronda encerrada!</h3>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem' }}>
-            Vê o que todos disseram no ecrã partilhado. A próxima pergunta vai já começar!
+            Veja o que todos responderam na tela compartilhada. A próxima pergunta já vai começar!
           </p>
         </div>
       )}

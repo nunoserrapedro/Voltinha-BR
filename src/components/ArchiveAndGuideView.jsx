@@ -101,7 +101,7 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
       </div>
       <LighthouseArchiveScene />
 
-      {loadingInspect && <div style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', padding: '0.5rem 0' }}>A carregar respostas…</div>}
+      {loadingInspect && <div style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', padding: '0.5rem 0' }}>Carregando respostas…</div>}
 
       <section className="archive-flat-list" aria-label="Lista de edições do arquivo">
         {(journeys || []).map((j) => {
@@ -303,7 +303,7 @@ export function MoreView({
       setPrompt('');
       setRuleNote('');
       setExampleAnswers('');
-      setSuggestMsg('Obrigado! A tua sugestão entrou na fila da curadoria da Voltinha.');
+      setSuggestMsg('Obrigado! Sua sugestão entrou na fila de curadoria da Voltinha Brasil.');
     } catch (err) {
       setSuggestMsg(err.message);
     } finally {
@@ -355,7 +355,7 @@ export function MoreView({
 
   return (
     <div className="stack-lg">
-      <LighthouseArchiveScene subtitle="Como jogar · Guia & Definições" />
+      <LighthouseArchiveScene subtitle="Como jogar · Guia & Configurações" />
       <div className="row-between">
         <h1 style={{ fontSize: '1.85rem' }}>Mais sobre a Voltinha</h1>
         <div className="subtabs">
@@ -369,7 +369,7 @@ export function MoreView({
           </button>
           <button className={`subtab ${section === 'settings' ? 'active' : ''}`} onClick={() => setSection('settings')}>
             <Settings size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-            Definições
+            Configurações
           </button>
           {isAdmin && (
             <button className={`subtab ${section === 'curator' ? 'active' : ''}`} onClick={() => setSection('curator')}>
@@ -386,13 +386,13 @@ export function MoreView({
             <h2 style={{ fontSize: '1.3rem' }}>As regras em 30 segundos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
               Todos os dias há uma nova Voltinha pela estrada portuguesa com <strong>7 perguntas</strong> sobre temas como
-              <em> Vida Portuguesa, Geografia, Música & Entretenimento, História, Desporto, Cultura & Língua e Cultura Geral</em>.
+              <em> Vida Brasileira, Geografia, Música & Entretenimento, História, Esporte, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Tens <strong>30 segundos</strong> por pergunta e respostas erradas não tiram pontos. A primeira resposta certa na lista fica registada — e quanto mais rara for, mais quilómetros fazes! Acentos, maiúsculas, artigos iniciais (<em>o/a</em>) e abreviaturas (<em>S./D.</em>) são perdoados automaticamente.
+              Você tem <strong>30 segundos</strong> por pergunta e respostas erradas não tiram pontos. A primeira resposta certa na lista fica registrada — e quanto mais rara for, mais quilômetros você faz! Acentos, maiúsculas, artigos iniciais (<em>o/a</em>) e abreviações (<em>S./D.</em>) são perdoados automaticamente.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
-              <strong>Dias de descanso:</strong> Com conta Google, 7 dias seguidos guardam 1 dia de descanso (até ao máximo de 2). Se falhares um dia, um dia de descanso protege automaticamente a tua série!
+              <strong>Dias de descanso:</strong> Com conta Google, 7 dias seguidos acumulam 1 dia de descanso (até o máximo de 2). Se você perder um dia, um dia de descanso protege automaticamente sua sequência!
             </p>
           </div>
 
@@ -440,7 +440,7 @@ export function MoreView({
           <div>
             <h2 style={{ fontSize: '1.3rem' }}>Sugerir uma pergunta para a Voltinha</h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-              As melhores perguntas têm dezenas de respostas certas possíveis e dão para pensar em 30 segundos. Se a tua entrar no jogo, aparece o teu nome e distrito!
+              As melhores perguntas têm dezenas de respostas certas possíveis e dão para pensar em 30 segundos. Se a sua entrar no jogo, aparece seu nome e estado!
             </p>
           </div>
 
@@ -452,7 +452,7 @@ export function MoreView({
               </select>
             </label>
             <label className="stack-sm">
-              <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>O teu nome & distrito (opcional)</span>
+              <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Seu nome e estado (opcional)</span>
               <div className="row">
                 <input className="input" placeholder="Primeiro nome" value={authorName} onChange={(e) => setAuthorName(e.target.value)} maxLength={40} />
                 <input className="input" placeholder="Distrito (ex: Braga)" value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={60} />
@@ -497,7 +497,7 @@ export function MoreView({
           <div className="row-between">
             <button type="submit" className="btn btn-primary" disabled={submittingSuggest}>
               <Lightbulb size={17} />
-              {submittingSuggest ? 'A enviar…' : 'Enviar sugestão'}
+              {submittingSuggest ? 'Enviando…' : 'Enviar sugestão'}
             </button>
             {suggestMsg && <span style={{ fontWeight: 600, color: 'var(--olive)', fontSize: '0.9rem' }}>{suggestMsg}</span>}
           </div>
@@ -563,7 +563,7 @@ export function MoreView({
               <div>
                 <strong>Temporizador de 30 segundos</strong>
                 <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                  Sem temporizador manténs a série, mas não contas para a Liga dos Jogadores.
+                  Sem temporizador você mantém a sequência, mas não pontua no Ranking Geral.
                 </div>
               </div>
               <button
@@ -591,21 +591,21 @@ export function MoreView({
           <BicaSupportCard config={appConfig} />
 
           <div className="card stack-md">
-            <h2 style={{ fontSize: '1.3rem' }}>A tua conta & estatísticas</h2>
+            <h2 style={{ fontSize: '1.3rem' }}>Sua conta e estatísticas</h2>
             {!user ? (
               <div className="row-between">
                 <p style={{ color: 'var(--ink-muted)' }}>
-                  Inicia sessão com Google para sincronizar a tua série, dias de descanso e ligas entre telemóvel e computador.
+                  Entre com o Google para sincronizar sua sequência, dias de descanso e ligas entre celular e computador.
                 </p>
                 <button className="btn btn-primary" onClick={onRequireSignIn}>
-                  Iniciar sessão com Google
+                  Entrar com Google
                 </button>
               </div>
             ) : (
               <div className="stack-md">
                 <div className="grid-3">
                   <div className="stat-tile">
-                    <div className="stat-label">Série atual</div>
+                    <div className="stat-label">Sequência atual</div>
                     <div className="stat-value">
                       <Flame size={20} color="var(--terracotta)" style={{ verticalAlign: '-2px' }} /> {profile?.streak || 0} dias
                     </div>
@@ -638,11 +638,11 @@ export function MoreView({
                   <div className="row">
                     <button type="submit" className="btn btn-primary btn-sm">
                       {settingsSaved ? <Check size={15} /> : null}
-                      {settingsSaved ? 'Guardado!' : 'Guardar perfil'}
+                      {settingsSaved ? 'Salvo!' : 'Salvar perfil'}
                     </button>
                     <button type="button" className="btn btn-secondary btn-sm" onClick={onSignOut}>
                       <LogOut size={15} />
-                      Terminar sessão
+                      Sair da conta
                     </button>
                   </div>
                 </form>
@@ -708,7 +708,7 @@ export function MoreView({
               <div>
                 <h2 style={{ fontSize: '1.3rem' }}>Radar de Respostas Quase Certas ({missedList.length})</h2>
                 <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-                  Respostas rejeitadas mais digitadas pelos jogadores (mesmo sem clicarem em "Isso devia contar"). Adiciona como alcunha ou nova resposta em 1 clique!
+                  Respostas rejeitadas mais digitadas pelos jogadores (mesmo sem clicar em "Isso devia contar"). Adicione como sinônimo ou nova resposta em 1 clique!
                 </p>
               </div>
               {missedStatusMsg && (
@@ -788,7 +788,7 @@ export function MoreView({
                           disabled={!missedAliasTarget[key]}
                           onClick={() => handleResolveMissed(item, 'add_alias')}
                         >
-                          <Check size={14} /> Guardar sinónimo
+                          <Check size={14} /> Salvar sinônimo
                         </button>
                       </div>
                     </div>
@@ -803,7 +803,7 @@ export function MoreView({
               <div>
                 <h2 style={{ fontSize: '1.3rem' }}>Monetização: AdSense, "Paga uma bica" & Patrocínios</h2>
                 <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-                  Configura aqui o teu Google AdSense (`ca-pub-...`), link Revolut / Buy Me a Coffee / MB Way ou um patrocinador português local. Os anúncios só aparecem nos resultados finais e no arquivo.
+                  Configure aqui seu Google AdSense (`ca-pub-...`), link de apoio / Pix ou um patrocinador brasileiro local. Os anúncios só aparecem nos resultados finais e no arquivo.
                 </p>
               </div>
               <div className="grid-2">
@@ -866,13 +866,13 @@ export function MoreView({
                 <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Frase curta do Patrocinador</span>
                 <input
                   className="input"
-                  placeholder="Ex: O café que acompanha a tua Voltinha todos os dias."
+                  placeholder="Ex: O cafezinho que acompanha sua Voltinha Brasil todos os dias."
                   value={cfgForm.sponsorTagline}
                   onChange={(e) => setCfgForm({ ...cfgForm, sponsorTagline: e.target.value })}
                 />
               </label>
               <div className="row-between">
-                <button type="submit" className="btn btn-primary">Guardar configuração</button>
+                <button type="submit" className="btn btn-primary">Salvar configuração</button>
                 {cfgSavedMsg && <span style={{ color: 'var(--olive)', fontWeight: 600, fontSize: '0.88rem' }}>{cfgSavedMsg}</span>}
               </div>
             </form>
@@ -883,7 +883,7 @@ export function MoreView({
               <div className="card stack-md">
                 <h2 style={{ fontSize: '1.3rem' }}>Pedidos "Isso devia contar" ({curatorData.appeals.filter((a) => a.status === 'pending').length} pendentes)</h2>
                 {curatorLoading ? (
-                  <p>A carregar…</p>
+                  <p>Carregando…</p>
                 ) : curatorData.appeals.length === 0 ? (
                   <p style={{ color: 'var(--ink-muted)' }}>Nenhum pedido de revisão ainda.</p>
                 ) : (

@@ -17,7 +17,8 @@ rules_version = '2';
 //   lastPlayedDate: string (optional, server-only immutable, size <= 16),
 //   totalKm: int (optional, server-only immutable, >= 0),
 //   journeysCompleted: int (optional, server-only immutable, >= 0),
-//   leaderboardOptIn: bool (optional, server-only immutable).
+//   leaderboardOptIn: bool (optional, server-only immutable),
+//   leaderboardExplicitOptOut: bool (optional, server-only immutable).
 // - journeyRuns/{runId} (ID: {uid}_{journeyId}) -> server-written completed runs with ownerId: string.
 // - journeys/{journeyId}, leagues/{leagueId}, leagueMembers/{memberDocId},
 //   leaderboardEntries/{userId}, answerAppeals/{appealId},
@@ -28,7 +29,7 @@ rules_version = '2';
 //     get: owner only (contains private settings and email PII);
 //     list: denied (prevents PII enumeration);
 //     create: owner only (strictly preference fields; no client-forged stats/PII);
-//     update: owner only (mutable fields strictly limited to nickname, district, textSize, timerEnabled, soundEnabled, updatedAt);
+//     update: owner only (mutable fields strictly limited to nickname, district, textSize, timerEnabled, soundEnabled, updatedAt, plus one-time initialization of ownerId == userId only when absent from resource.data);
 //     delete: denied.
 // - journeyRuns/{runId}:
 //     get, list: owner only (resource.data.ownerId == request.auth.uid);
@@ -97,10 +98,12 @@ service cloud.firestore {
           'timerEnabled',
           'soundEnabled',
           'leaderboardOptIn',
+          'leaderboardExplicitOptOut',
           'updatedAt'
         ])
         && data.ownerId is string
         && data.ownerId == userId
+        && data.ownerId == request.auth.uid
         && data.ownerId.size() <= 128
         && data.nickname is string
         && data.nickname.size() >= 1
@@ -118,7 +121,33 @@ service cloud.firestore {
         && (!('lastPlayedDate' in data) || (data.lastPlayedDate is string && data.lastPlayedDate.size() <= 16))
         && (!('totalKm' in data) || (data.totalKm is int && data.totalKm >= 0))
         && (!('journeysCompleted' in data) || (data.journeysCompleted is int && data.journeysCompleted >= 0))
-        && (!('leaderboardOptIn' in data) || data.leaderboardOptIn is bool);
+        && (!('leaderboardOptIn' in data) || data.leaderboardOptIn is bool)
+        && (!('leaderboardExplicitOptOut' in data) || data.leaderboardExplicitOptOut is bool);
+    }
+
+    function isOwnerIdValidOnUpdate(userId) {
+      return ('ownerId' in resource.data
+          && areImmutableFieldsUnchanged(['ownerId'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'nickname',
+            'district',
+            'textSize',
+            'timerEnabled',
+            'soundEnabled',
+            'updatedAt'
+          ]))
+        || (!('ownerId' in resource.data)
+          && request.resource.data.ownerId == userId
+          && request.resource.data.ownerId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'ownerId',
+            'nickname',
+            'district',
+            'textSize',
+            'timerEnabled',
+            'soundEnabled',
+            'updatedAt'
+          ]));
     }
 
     match /userProfiles/{userId} {
@@ -129,7 +158,6 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && isValidUserProfileUpdate(request.resource.data, userId)
         && areImmutableFieldsUnchanged([
-          'ownerId',
           'email',
           'streak',
           'bestStreak',
@@ -138,16 +166,10 @@ service cloud.firestore {
           'lastPlayedDate',
           'totalKm',
           'journeysCompleted',
-          'leaderboardOptIn'
+          'leaderboardOptIn',
+          'leaderboardExplicitOptOut'
         ])
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'nickname',
-          'district',
-          'textSize',
-          'timerEnabled',
-          'soundEnabled',
-          'updatedAt'
-        ]);
+        && isOwnerIdValidOnUpdate(userId);
       allow delete: if false;
     }
 

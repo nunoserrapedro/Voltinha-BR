@@ -12,7 +12,7 @@ export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
-const APP_CHECK_SITE_KEY = '6Lf-PlIuAAAAAIKyc1xXlB52Q5QDfHz7YzsvtKUp';
+const APP_CHECK_SITE_KEY = '6LfXF1IuAAAAAPFOLfuP3KsjnC7r1BPh_JUXvZtQ';
 let appCheckInstance = null;
 
 if (typeof window !== 'undefined') {
@@ -141,7 +141,7 @@ export async function apiFetch(url, options = {}) {
     res = await fetch(url, { ...options, headers, signal: options.signal || controller.signal });
   } catch (err) {
     if (err?.name === 'AbortError') {
-      throw new Error('Ligação lenta ou interrompida — tenta novamente!');
+      throw new Error('Conexão lenta ou interrompida — tente novamente!');
     }
     throw err;
   } finally {

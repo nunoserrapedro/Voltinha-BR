@@ -1,5 +1,6 @@
 import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import { app, apiFetch } from '../firebase.js';
+import { getDisplayDomain, getPublicOrigin } from '../config/brand.js';
 
 const PUSH_SUB_KEY = 'voltinha_push_subscribed_v1';
 
@@ -34,26 +35,28 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
   const fmtUtc = (d) =>
     `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`;
 
-  const uid = `voltinha-daily-${hour}${pad(minute)}@voltinha.pt`;
+  const siteOrigin = getPublicOrigin();
+  const siteDomain = getDisplayDomain();
+  const uid = `voltinha-daily-${hour}${pad(minute)}@${siteDomain}`;
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Voltinha//Lembrete Diario//PT',
+    'PRODID:-//Voltinha Brasil//Lembrete Diario//PT-BR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${uid}`,
     `DTSTAMP:${fmtUtc(now)}`,
-    `DTSTART;TZID=Europe/Lisbon:${fmtLocal(start)}`,
-    `DTEND;TZID=Europe/Lisbon:${fmtLocal(end)}`,
+    `DTSTART;TZID=America/Sao_Paulo:${fmtLocal(start)}`,
+    `DTEND;TZID=America/Sao_Paulo:${fmtLocal(end)}`,
     'RRULE:FREQ=DAILY',
-    'SUMMARY:🧭 Voltinha de Hoje — Trivia por Portugal',
-    'DESCRIPTION:7 perguntas sobre Portugal\\, 30 segundos cada! Joga agora e mantém a tua série: https://voltinha.pt',
-    'URL:https://voltinha.pt',
+    'SUMMARY:🧭 Voltinha Brasil de Hoje — Trivia pelo Brasil',
+    `DESCRIPTION:7 perguntas sobre o Brasil\\, 30 segundos cada! Jogue agora e mantenha sua sequência: ${siteOrigin}`,
+    `URL:${siteOrigin}`,
     'BEGIN:VALARM',
     'TRIGGER:PT0M',
     'ACTION:DISPLAY',
-    'DESCRIPTION:Hora da tua Voltinha diária por Portugal! 🇵🇹',
+    'DESCRIPTION:Hora da sua Voltinha diária pelo Brasil! 🇧🇷',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
@@ -63,7 +66,7 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `voltinha-lembrete-${pad(hour)}h${pad(minute)}.ics`;
+  a.download = `voltinha-br-lembrete-${pad(hour)}h${pad(minute)}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -75,23 +78,23 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
  */
 export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 } = {}) {
   if (typeof window === 'undefined' || !('Notification' in window)) {
-    throw new Error('Este navegador não suporta notificações push. Usa o Lembrete no Calendário!');
+    throw new Error('Este navegador não suporta notificações push. Use o Lembrete no Calendário!');
   }
 
   if (isIosNonStandalone()) {
     throw new Error(
-      'No iPhone, toca em Partilhar → "Adicionar ao Ecrã Principal" e abre a Voltinha a partir do ícone para ativar notificações push (ou usa o Calendário em 1 toque!).'
+      'No iPhone, toque em Compartilhar → "Adicionar à Tela de Início" e abra a Voltinha Brasil pelo ícone para ativar notificações push (ou use o Calendário em 1 toque!).'
     );
   }
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {
-    throw new Error('Permissão de notificações recusada. Podes ativar nas definições do navegador ou usar o Calendário.');
+    throw new Error('Permissão de notificações recusada. Você pode ativar nas configurações do navegador ou usar o Calendário.');
   }
 
   const supported = await isSupported().catch(() => false);
   if (!supported || !('serviceWorker' in navigator)) {
-    throw new Error('Notificações em segundo plano não suportadas neste dispositivo. Usa o Lembrete no Calendário!');
+    throw new Error('Notificações em segundo plano não são suportadas neste dispositivo. Use o Lembrete no Calendário!');
   }
 
   const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js');
@@ -100,12 +103,12 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
   const cleanVapid = String(vapidKey || '').trim();
   if (!cleanVapid) {
     // Still show a friendly confirmation notification locally and inform admin to paste VAPID key if needed
-    registration.showNotification('🧭 Voltinha · Notificações permitidas!', {
-      body: 'Assim que o canal push estiver ligado na Curadoria, vais receber o lembrete diário.',
+    registration.showNotification('🧭 Voltinha Brasil · Notificações permitidas!', {
+      body: 'Assim que o canal push estiver ligado na Curadoria, você vai receber o lembrete diário.',
       icon: '/icon-192.png',
     });
     throw new Error(
-      'Permissão concedida! Nota para admin: cola a Web Push VAPID key do Firebase em Mais → Curadoria → Lembretes para ativar o envio automático.'
+      'Permissão concedida! Nota para admin: cole a Web Push VAPID key do Firebase em Menu → Curadoria → Lembretes para ativar o envio automático.'
     );
   }
 
@@ -116,7 +119,7 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
   });
 
   if (!token) {
-    throw new Error('Não foi possível obter o token de notificação. Tenta novamente.');
+    throw new Error('Não foi possível obter o token de notificação. Tente novamente.');
   }
 
   await apiFetch('/api/reminders/subscribe', {

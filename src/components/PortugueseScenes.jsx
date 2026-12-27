@@ -21,16 +21,16 @@ function PngBannerSlot({ src, alt, className = '' }) {
 }
 
 const SCENE_VEHICLES = {
-  classic: '/images/sprites/veh_classic.png?v=3',
-  tram28: '/images/sprites/veh_tram28.png?v=3',
-  vespa: '/images/sprites/veh_famel_rider.png',
-  '2cv': '/images/sprites/veh_2cv.png?v=1',
-  casal_boss: '/images/sprites/veh_casal_boss.png?v=1',
-  cestos: '/images/sprites/veh_cestos.png?v=3',
-  umm: '/images/sprites/veh_umm.png?v=3',
-  f1: '/images/sprites/veh_fafe.png?v=3',
-  caravela: '/images/sprites/veh_caravela.png?v=3',
-  rocket: '/images/sprites/veh_santacruz.png?v=3',
+  classic: '/images/sprites/veh_classic.png?v=4',
+  tram28: '/images/sprites/veh_tram28.png?v=4',
+  vespa: '/images/sprites/veh_famel.png?v=4',
+  '2cv': '/images/sprites/veh_2cv.png?v=4',
+  casal_boss: '/images/sprites/veh_casal_boss.png?v=4',
+  cestos: '/images/sprites/veh_cestos.png?v=4',
+  umm: '/images/sprites/veh_umm.png?v=4',
+  f1: '/images/sprites/veh_fafe.png?v=4',
+  caravela: '/images/sprites/veh_caravela.png?v=4',
+  rocket: '/images/sprites/veh_santacruz.png?v=4',
 };
 
 export function PortugueseRoadScene({
@@ -41,7 +41,7 @@ export function PortugueseRoadScene({
   isDriving = false,
   lastDeltaKm = 0,
   variant = 'play',
-  avatarId = 'vespa',
+  avatarId = 'classic',
   onOpenGarage,
 }) {
   const isGameplay = variant === 'gameplay';
@@ -50,7 +50,7 @@ export function PortugueseRoadScene({
   const animatedKm = useAnimatedNumber(clampedKm, 550);
   const pct = Math.max(0, Math.min(100, (clampedKm / 700) * 100));
   const riderPct = isPlay ? Math.max(10, Math.min(90, pct)) : 22;
-  const vehicleSrc = SCENE_VEHICLES[avatarId] || '/images/sprites/veh_famel_rider.png';
+  const vehicleSrc = SCENE_VEHICLES[avatarId] || SCENE_VEHICLES.classic;
   const stops = Array.isArray(landmarks) ? landmarks.slice(0, 5) : [];
 
   if (isGameplay) {
@@ -135,15 +135,15 @@ export function PortugueseRoadScene({
     <div className="pt-png-road-wrap">
       <div className={`pt-png-banner-slot pt-merged-road-stage ${isPlay ? 'pt-png-banner-play' : 'pt-png-banner-hero'}`}>
         <img
-          src="/images/banners/hoje-road-clean.jpg?v=3"
-          alt="Estrada costeira portuguesa com Farol do Cabo da Roca"
+          src="/images/banners/hoje-road-clean.jpg?v=4"
+          alt="Estrada litorânea brasileira com Pão de Açúcar e ipê-amarelo"
           className="pt-png-banner-img"
           loading="eager"
         />
         {onOpenGarage ? (
           <button
             type="button"
-            className={`pt-merged-road-vehicle-btn ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+            className="pt-merged-road-vehicle-btn"
             style={{ left: `${riderPct}%` }}
             onClick={onOpenGarage}
             title="Abrir Garagem para trocar de veículo"
@@ -154,7 +154,7 @@ export function PortugueseRoadScene({
               alt=""
               width={64}
               height={64}
-              className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+              className="pt-pixel-sprite pt-merged-road-vehicle"
               aria-hidden="true"
             />
           </button>
@@ -164,7 +164,7 @@ export function PortugueseRoadScene({
             alt=""
             width={64}
             height={64}
-            className={`pt-pixel-sprite pt-merged-road-vehicle ${avatarId === 'vespa' ? 'is-rider' : ''}`}
+            className="pt-pixel-sprite pt-merged-road-vehicle"
             style={{ left: `${riderPct}%` }}
             aria-hidden="true"
           />
@@ -177,7 +177,7 @@ export function PortugueseRoadScene({
       </div>
 
       {isPlay && stops.length > 0 && (
-        <div className="pt-merged-towns-line" aria-label="Terras do percurso de hoje">
+        <div className="pt-merged-towns-line" aria-label="Cidades da rota de hoje">
           {stops.map((lm, idx) => {
             const reached = clampedKm >= (lm.km || 0) && (clampedKm > 0 || idx === 0);
             return (
@@ -196,13 +196,13 @@ export function PortugueseRoadScene({
 }
 
 export function BombRooftopScene() {
-  return <PngBannerSlot src="/images/banners/bomba.jpg" alt="Telhados de Lisboa ao entardecer com elétrico amarelo" className="pt-png-banner-slim pt-png-banner-bomba" />;
+  return <PngBannerSlot src="/images/banners/bomba.jpg?v=4" alt="Entardecer no Rio de Janeiro com Cristo Redentor, Arcos da Lapa e bonde amarelo" className="pt-png-banner-slim pt-png-banner-bomba" />;
 }
 
 export function DouroRankingScene() {
-  return <PngBannerSlot src="/images/banners/ranking.jpg" alt="Socalcos do Vale do Douro com barco Rabelo" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/ranking.jpg?v=4" alt="Chapada Diamantina com rio turquesa e jangada brasileira" className="pt-png-banner-slim" />;
 }
 
 export function LighthouseArchiveScene() {
-  return <PngBannerSlot src="/images/banners/arquivo.jpg" alt="Costa portuguesa com duas casinhas às riscas" className="pt-png-banner-slim" />;
+  return <PngBannerSlot src="/images/banners/arquivo.jpg?v=4" alt="Praia do Nordeste brasileiro com barracas coloridas e coqueiros" className="pt-png-banner-slim" />;
 }

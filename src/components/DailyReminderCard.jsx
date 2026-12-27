@@ -6,6 +6,7 @@ import {
   isPushSubscribedLocally,
   subscribeToDailyPush,
 } from '../utils/reminders.js';
+import { getDisplayDomain } from '../config/brand.js';
 
 const REMINDER_HOURS = [
   { hour: 9, label: '09:00 Manhã' },
@@ -19,17 +20,18 @@ function getNotificationPermissionSafe() {
 }
 
 function getDeviceReenableHint() {
+  const domain = getDisplayDomain();
   if (typeof navigator === 'undefined') {
-    return 'Clica no ícone à esquerda de voltinha.pt na barra do endereço → Permissões → Notificações → Permitir.';
+    return `Clique no ícone à esquerda de ${domain} na barra de endereço → Permissões → Notificações → Permitir.`;
   }
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/i.test(ua)) {
-    return 'No iPhone: vai a Definições → Notificações → Voltinha e ativa "Permitir Notificações" (ou usa o botão Calendário em 1 toque acima).';
+    return 'No iPhone: vá em Ajustes → Notificações → Voltinha Brasil e ative "Permitir Notificações" (ou use o botão Calendário em 1 toque acima).';
   }
   if (/Android/i.test(ua)) {
-    return 'No telemóvel (Chrome): toca no ícone ⚙️ / 🔒 ao lado de voltinha.pt na barra de topo → Permissões → Notificações → Permitir e recarrega a página.';
+    return `No celular (Chrome): toque no ícone ⚙️ / 🔒 ao lado de ${domain} na barra superior → Permissões → Notificações → Permitir e recarregue a página.`;
   }
-  return 'No navegador: clica no ícone ⚙️ / 🔒 à esquerda de voltinha.pt na barra de endereço → ativa Notificações e recarrega a página.';
+  return `No navegador: clique no ícone ⚙️ / 🔒 à esquerda de ${domain} na barra de endereço → ative Notificações e recarregue a página.`;
 }
 
 export default function DailyReminderCard({ appConfig = {}, compact = false }) {
@@ -52,7 +54,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
       await subscribeToDailyPush({ vapidKey, preferredHour: hour });
       setPermState(getNotificationPermissionSafe());
       setPushSubscribed(true);
-      setStatusMsg('✅ Lembrete diário por notificação push ativado! Avisamos-te quando sair a próxima Voltinha.');
+      setStatusMsg('✅ Lembrete diário por notificação push ativado! Avisaremos quando sair a próxima Voltinha.');
     } catch (err) {
       setPermState(getNotificationPermissionSafe());
       setStatusMsg(err.message || 'Não foi possível ativar as notificações.');
@@ -64,7 +66,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
   function handleDownloadCalendar() {
     downloadDailyCalendarReminder({ hour, minute: 0 });
     setCalendarDone(true);
-    setStatusMsg(`📅 Lembrete diário às ${String(hour).padStart(2, '0')}:00 descarregado! Abre o ficheiro .ics para adicionar ao teu Calendário.`);
+    setStatusMsg(`📅 Lembrete diário às ${String(hour).padStart(2, '0')}:00 baixado! Abra o arquivo .ics para adicionar ao seu Calendário.`);
     setTimeout(() => setCalendarDone(false), 3500);
   }
 
@@ -72,14 +74,14 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
 
   return (
     <div className="reminder-card-wrap">
-      {canOneTapPush && (
+      {canOneTapPush ? (
         <div className="push-optin-banner" role="region" aria-label="Ativar avisos diários">
           <div className="push-optin-icon" aria-hidden="true">
             <Bell size={20} />
           </div>
           <div className="push-optin-copy">
-            <strong>Não percas a tua série amanhã</strong>
-            <span>Aviso diário às 09h e alerta às 21h se ainda não jogaste</span>
+            <strong>Não perca sua sequência amanhã</strong>
+            <span>Aviso diário às 09h e alerta às 21h se você ainda não jogou</span>
           </div>
           <button
             id="quick-enable-push-btn"
@@ -88,108 +90,108 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
             onClick={handleEnablePush}
             disabled={pushBusy}
           >
-            {pushBusy ? 'A ativar…' : 'Ativar'}
+            {pushBusy ? 'Ativando…' : 'Ativar'}
           </button>
         </div>
-      )}
+      ) : (
+        <details className={`card voltinha-accordion voltinha-accordion-card reminder-accordion ${compact ? 'compact' : ''}`}>
+          <summary className="voltinha-accordion-summary">
+            <span>
+              Me lembrar amanhã
+              {pushSubscribed && (
+                <span className="reminder-active-pill">Avisos ativos ✓</span>
+              )}
+            </span>
+          </summary>
+          <div className="voltinha-accordion-body stack-sm">
+            <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
+              Receba um aviso gratuito às 09h quando abrir a nova estrada e um lembrete às 21h se ainda não tiver jogado.
+            </p>
 
-      <details className={`card voltinha-accordion voltinha-accordion-card reminder-accordion ${compact ? 'compact' : ''}`}>
-        <summary className="voltinha-accordion-summary">
-          <span>
-            Lembrar-me amanhã
-            {pushSubscribed && (
-              <span className="reminder-active-pill">Avisos ativos ✓</span>
-            )}
-          </span>
-        </summary>
-        <div className="voltinha-accordion-body stack-sm">
-          <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
-            Recebe um aviso gratuito às 09h quando abre a nova estrada e um lembrete às 21h se ainda não jogaste.
-          </p>
-
-          <div className="reminder-hour-row">
-            <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>Hora no calendário:</span>
-            <div className="subtabs reminder-hour-pills" style={{ width: 'auto' }}>
-              {REMINDER_HOURS.map((opt) => (
-                <button
-                  key={opt.hour}
-                  type="button"
-                  className={`subtab ${hour === opt.hour ? 'active' : ''}`}
-                  onClick={() => setHour(opt.hour)}
-                >
-                  {opt.label}
-                </button>
-              ))}
+            <div className="reminder-hour-row">
+              <span style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', fontWeight: 700 }}>Horário no calendário:</span>
+              <div className="subtabs reminder-hour-pills" style={{ width: 'auto' }}>
+                {REMINDER_HOURS.map((opt) => (
+                  <button
+                    key={opt.hour}
+                    type="button"
+                    className={`subtab ${hour === opt.hour ? 'active' : ''}`}
+                    onClick={() => setHour(opt.hour)}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="reminder-actions-row">
-            <button
-              id="enable-push-reminder-btn"
-              type="button"
-              className={`btn ${pushSubscribed || isDenied || showIosTip ? 'btn-secondary' : 'btn-primary'} btn-sm`}
-              onClick={handleEnablePush}
-              disabled={pushBusy}
-            >
-              {pushSubscribed ? <Check size={15} /> : <Bell size={15} />}
-              {pushBusy
-                ? 'A ativar…'
-                : pushSubscribed
-                  ? 'Push ativo ✓'
-                  : isDenied
-                    ? 'Tentar Push novamente'
-                    : 'Ativar Notificação Push'}
-            </button>
-
-            <button
-              id="calendar-reminder-btn"
-              type="button"
-              className={`btn ${isDenied || showIosTip ? 'btn-primary' : 'btn-secondary'} btn-sm`}
-              onClick={handleDownloadCalendar}
-            >
-              {calendarDone ? <Check size={15} /> : <CalendarPlus size={15} />}
-              {calendarDone ? 'Calendário descarregado!' : 'Lembrar no Calendário (.ics)'}
-            </button>
-
-            {whatsappChannelUrl && (
-              <a
-                id="whatsapp-channel-btn"
-                className="btn btn-whatsapp btn-sm"
-                href={whatsappChannelUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+            <div className="reminder-actions-row">
+              <button
+                id="enable-push-reminder-btn"
+                type="button"
+                className={`btn ${pushSubscribed || isDenied || showIosTip ? 'btn-secondary' : 'btn-primary'} btn-sm`}
+                onClick={handleEnablePush}
+                disabled={pushBusy}
               >
-                <MessageCircle size={15} />
-                Canal de WhatsApp
-              </a>
+                {pushSubscribed ? <Check size={15} /> : <Bell size={15} />}
+                {pushBusy
+                  ? 'Ativando…'
+                  : pushSubscribed
+                    ? 'Push ativo ✓'
+                    : isDenied
+                      ? 'Tentar Push novamente'
+                      : 'Ativar Notificação Push'}
+              </button>
+
+              <button
+                id="calendar-reminder-btn"
+                type="button"
+                className={`btn ${isDenied || showIosTip ? 'btn-primary' : 'btn-secondary'} btn-sm`}
+                onClick={handleDownloadCalendar}
+              >
+                {calendarDone ? <Check size={15} /> : <CalendarPlus size={15} />}
+                {calendarDone ? 'Calendário baixado!' : 'Lembrar no Calendário (.ics)'}
+              </button>
+
+              {whatsappChannelUrl && (
+                <a
+                  id="whatsapp-channel-btn"
+                  className="btn btn-whatsapp btn-sm"
+                  href={whatsappChannelUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <MessageCircle size={15} />
+                  Canal do WhatsApp
+                </a>
+              )}
+            </div>
+
+            {isDenied && (
+              <div
+                style={{
+                  fontSize: '0.8rem',
+                  lineHeight: 1.4,
+                  color: 'var(--ink)',
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '8px',
+                  padding: '0.55rem 0.7rem',
+                }}
+              >
+                <strong>Notificações bloqueadas neste navegador.</strong>{' '}
+                {getDeviceReenableHint()}{' '}
+                <strong>Mais rápido:</strong> use o botão <em>Lembrar no Calendário (.ics)</em> acima (sem permissões).
+              </div>
+            )}
+
+            {showIosTip && !isDenied && (
+              <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
+                <strong>iPhone:</strong> use o botão <strong>Calendário (.ics)</strong> em 1 toque, ou toque em <em>Compartilhar → Adicionar à Tela de Início</em> para ativar notificações push.
+              </div>
             )}
           </div>
-
-          {isDenied && (
-            <div
-              style={{
-                fontSize: '0.8rem',
-                lineHeight: 1.4,
-                color: 'var(--ink)',
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--border)',
-                borderRadius: '8px',
-                padding: '0.55rem 0.7rem',
-              }}
-            >
-              <strong>Notificações bloqueadas neste navegador.</strong>{' '}
-              {getDeviceReenableHint()}{' '}
-              <strong>Mais rápido:</strong> usa o botão <em>Lembrar no Calendário (.ics)</em> acima (sem permissões).
-            </div>
-          )}
-
-          {showIosTip && !isDenied && (
-            <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
-              <strong>iPhone:</strong> usa o botão <strong>Calendário (.ics)</strong> em 1 toque, ou toca em <em>Partilhar → Adicionar ao Ecrã Principal</em> para ativar notificações push.
-            </div>
-          )}
-        </div>
-      </details>
+        </details>
+      )}
 
       {statusMsg && !isDenied && (
         <div
@@ -197,7 +199,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
             fontSize: '0.84rem',
             fontWeight: 600,
             marginTop: '6px',
-            color: statusMsg.includes('ativado') || statusMsg.includes('descarregado') ? 'var(--olive)' : 'var(--terracotta)',
+            color: statusMsg.includes('ativado') || statusMsg.includes('baixado') ? 'var(--olive)' : 'var(--terracotta)',
           }}
         >
           {statusMsg}

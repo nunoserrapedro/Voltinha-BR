@@ -9,13 +9,14 @@ import {
   shareOrDownloadPostal,
 } from '../utils/shareCard.js';
 import { trackEvent } from '../utils/analytics.js';
+import { getPublicOrigin } from '../config/brand.js';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
 
 const DAILY_AVATAR_CACHE_KEY = 'voltinha_lynx_ai_avatar_v1';
 
-function getLisbonDayKey() {
+function getSaoPauloDayKey() {
   try {
-    return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' });
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
   } catch {
     return new Date().toISOString().slice(0, 10);
   }
@@ -26,7 +27,7 @@ function loadCachedDailyAvatar() {
     const raw = localStorage.getItem(DAILY_AVATAR_CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed?.date === getLisbonDayKey() && typeof parsed?.dataUrl === 'string') {
+    if (parsed?.date === getSaoPauloDayKey() && typeof parsed?.dataUrl === 'string') {
       return parsed.dataUrl;
     }
   } catch {}
@@ -37,7 +38,7 @@ function saveCachedDailyAvatar(dataUrl) {
   try {
     localStorage.setItem(
       DAILY_AVATAR_CACHE_KEY,
-      JSON.stringify({ date: getLisbonDayKey(), dataUrl })
+      JSON.stringify({ date: getSaoPauloDayKey(), dataUrl })
     );
   } catch {}
 }
@@ -106,7 +107,7 @@ export default function LynxCelebrationModal({
   if (!open) return null;
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
-  const shareText = `🐆 Avistei um Lince-ibérico (+100 km) na Voltinha #${numStr}!\nCategoria: ${category || 'Resposta raríssima'}\nConsegues fazer melhor? 👇\nhttps://voltinha.pt`;
+  const shareText = `🐆 Acertei +100 km na Voltinha Brasil #${numStr}!\nCategoria: ${category || 'Resposta raríssima'}\nVocê consegue fazer melhor? 👇\n${getPublicOrigin()}`;
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
@@ -132,8 +133,8 @@ export default function LynxCelebrationModal({
       setAiAvatarImg(img);
       trackEvent('lynx_card_ai_avatar_created', { journey_id: journey?.id });
     } catch (err) {
-      const msg = err?.message || 'Não foi possível criar o boneco agora. Tenta outra foto.';
-      if (msg.includes('Já criaste')) setUsedToday(true);
+      const msg = err?.message || 'Não foi possível criar o boneco agora. Tente outra foto.';
+      if (msg.includes('Já criaste') || msg.includes('Já criou')) setUsedToday(true);
       setSelfieError(msg);
     } finally {
       setGeneratingAvatar(false);
@@ -151,12 +152,12 @@ export default function LynxCelebrationModal({
       blob: card.blob,
       fileName: card.fileName,
       shareText,
-      shareUrl: 'https://voltinha.pt',
+      shareUrl: getPublicOrigin(),
     });
     if (outcome === 'shared') {
-      setShareStatus('Partilhado!');
+      setShareStatus('Compartilhado!');
     } else if (outcome === 'downloaded') {
-      setShareStatus('Cartão guardado! A abrir WhatsApp…');
+      setShareStatus('Cartão salvo! Abrindo WhatsApp…');
       window.open(getWhatsAppHref(shareText), '_blank', 'noopener,noreferrer');
     }
   }
@@ -171,7 +172,7 @@ export default function LynxCelebrationModal({
     link.click();
     document.body.removeChild(link);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setShareStatus('Guardado na galeria!');
+    setShareStatus('Salvo na galeria!');
   }
 
   return (
@@ -189,18 +190,18 @@ export default function LynxCelebrationModal({
           type="button"
           className="modal-close-x"
           onClick={onClose}
-          aria-label="Fechar cartão do Lince"
+          aria-label="Fechar cartão de 100 km"
         >
           <X size={20} />
         </button>
 
         <div className="lynx-modal-head">
-          <span className="lynx-kicker">+100 KM · PRIMEIRO LINCE DO DIA</span>
+          <span className="lynx-kicker">+100 KM · PRIMEIRO ACERTO RARÍSSIMO DO DIA</span>
           <h2 id="lynx-modal-title" className="lynx-modal-title">
-            Apanhaste o Lince-ibérico!
+            Resposta raríssima (+100 km)!
           </h2>
           <p className="lynx-modal-sub">
-            Sem spoilers da resposta — partilha no WhatsApp ou cria o teu boneco 16-bit (1 por dia).
+            Sem spoilers da resposta — compartilhe no WhatsApp ou crie seu boneco 16-bit (1 por dia).
           </p>
         </div>
 
@@ -208,17 +209,17 @@ export default function LynxCelebrationModal({
           {card?.dataUrl ? (
             <img
               src={card.dataUrl}
-              alt="Cartão Colecionador Lince-ibérico 100 km"
+              alt="Cartão Colecionador 100 km"
               className="lynx-card-preview-img"
             />
           ) : (
             <div className="lynx-card-placeholder">
-              A desenhar o teu cartão do Lince…
+              Desenhando seu cartão de 100 km…
             </div>
           )}
           {(generatingAvatar || (loading && card?.dataUrl)) && (
             <div className="lynx-card-updating">
-              {generatingAvatar ? 'A desenhar o teu boneco 16-bit…' : 'A atualizar cartão…'}
+              {generatingAvatar ? 'Desenhando seu boneco 16-bit…' : 'Atualizando cartão…'}
             </div>
           )}
         </div>
@@ -246,10 +247,10 @@ export default function LynxCelebrationModal({
               <Camera size={17} />
             )}
             {generatingAvatar
-              ? 'A criar o teu boneco…'
+              ? 'Criando seu boneco…'
               : usedToday
                 ? 'Boneco 16-bit de hoje criado ✓ (1/dia)'
-                : 'Criar o meu boneco 16-bit (1/dia)'}
+                : 'Criar meu boneco 16-bit (1/dia)'}
           </button>
           {aiAvatarImg && !generatingAvatar && (
             <button
@@ -264,7 +265,7 @@ export default function LynxCelebrationModal({
           )}
         </div>
         <p className="lynx-privacy-note">
-          1 boneco por dia no primeiro Lince · a foto nunca é guardada no servidor.
+          1 boneco por dia no primeiro +100 km · a foto nunca é salva no servidor.
         </p>
         {selfieError && <p className="lynx-error-note">{selfieError}</p>}
 
@@ -276,7 +277,7 @@ export default function LynxCelebrationModal({
             disabled={!card?.blob || generatingAvatar}
           >
             <Share2 size={17} />
-            Partilhar no WhatsApp
+            Compartilhar no WhatsApp
           </button>
 
           <div className="lynx-secondary-links">
@@ -287,7 +288,7 @@ export default function LynxCelebrationModal({
               disabled={!card?.blob || generatingAvatar}
             >
               <Download size={15} />
-              Guardar PNG
+              Salvar PNG
             </button>
             <button
               type="button"

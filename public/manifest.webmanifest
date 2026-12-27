@@ -1,8 +1,8 @@
 {
-  "name": "Voltinha · A jornada diária de trivia por Portugal",
-  "short_name": "Voltinha",
-  "description": "O jogo diário de trivia portuguesa onde as respostas certas mais raras te levam mais longe pelas estradas de Portugal.",
-  "lang": "pt-PT",
+  "name": "Voltinha Brasil · A jornada diária de trivia pelo Brasil",
+  "short_name": "Voltinha BR",
+  "description": "O jogo diário de cultura geral brasileira onde as respostas certas mais raras levam você mais longe pelas estradas do Brasil.",
+  "lang": "pt-BR",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F2F8F9",

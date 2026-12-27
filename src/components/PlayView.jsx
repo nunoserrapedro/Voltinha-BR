@@ -56,7 +56,7 @@ function loadInProgressRun(journeyId) {
       parsed?.journeyId !== journeyId ||
       !Array.isArray(parsed.answers) ||
       parsed.answers.length === 0 ||
-      parsed.answers.length >= 7
+      parsed.answers.length > 7
     ) {
       return null;
     }
@@ -73,7 +73,7 @@ function loadInProgressRun(journeyId) {
 function saveInProgressRun(journeyId, answers) {
   if (!journeyId || typeof localStorage === 'undefined') return;
   try {
-    if (!Array.isArray(answers) || answers.length === 0 || answers.length >= 7) {
+    if (!Array.isArray(answers) || answers.length === 0 || answers.length > 7) {
       localStorage.removeItem(IN_PROGRESS_KEY);
       return;
     }
@@ -207,15 +207,42 @@ export default function PlayView({
       setInterruptedRun(null);
       clearInProgressRun(journey?.id);
     } else {
-      setAnswers([]);
-      setQIndex(0);
       const saved = loadInProgressRun(journey?.id);
-      setInterruptedRun(saved);
-      const hasChallengeForThisJourney = Boolean(
-        activeChallenge && activeChallenge.journeyId === journey?.id
-      );
-      setPhase(isArchivePlay && !hasChallengeForThisJourney && !saved ? 'playing' : 'intro');
-      setSavedToAccount(false);
+      const qCount = journey?.questions?.length || 7;
+      const isRecentReturn =
+        saved && Date.now() - Number(saved.savedAt || 0) < 10 * 60 * 1000;
+
+      if (saved && saved.answers.length >= qCount) {
+        // Player answered Q7 (e.g. shared Onça-pintada on Q7) and mobile OS reloaded the tab:
+        // restore all 7 answers and open summary cleanly instead of losing the run.
+        setAnswers(saved.answers);
+        setQIndex(qCount - 1);
+        setInterruptedRun(null);
+        clearInProgressRun(journey?.id);
+        setPhase('summary');
+        setSavedToAccount(false);
+        if (user) {
+          persistCompletedRun(saved.answers, user);
+        } else {
+          saveGuestRun(journey, saved.answers, !timerEnabled);
+        }
+      } else if (isRecentReturn && saved.answers.length > 0) {
+        // Player just returned from WhatsApp / Camera mid-game: resume directly on next question
+        setAnswers(saved.answers);
+        setQIndex(Math.min(saved.answers.length, qCount - 1));
+        setInterruptedRun(null);
+        setPhase('playing');
+        setSavedToAccount(false);
+      } else {
+        setAnswers([]);
+        setQIndex(0);
+        setInterruptedRun(saved);
+        const hasChallengeForThisJourney = Boolean(
+          activeChallenge && activeChallenge.journeyId === journey?.id
+        );
+        setPhase(isArchivePlay && !hasChallengeForThisJourney && !saved ? 'playing' : 'intro');
+        setSavedToAccount(false);
+      }
     }
     setRevealData(null);
     setFeedback(null);
@@ -226,7 +253,7 @@ export default function PlayView({
 
   useEffect(() => {
     if (!journey?.id || existingRun) return;
-    if ((phase === 'playing' || phase === 'reveal_q') && answers.length > 0 && answers.length < journey.questions.length) {
+    if ((phase === 'playing' || phase === 'reveal_q') && answers.length > 0 && answers.length <= journey.questions.length) {
       saveInProgressRun(journey.id, answers);
     }
   }, [journey?.id, phase, answers, existingRun]);
@@ -302,7 +329,7 @@ export default function PlayView({
   if (!journey) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '2.5rem' }}>
-        <p style={{ color: 'var(--ink-muted)' }}>A preparar a estrada de hoje…</p>
+        <p style={{ color: 'var(--ink-muted)' }}>Preparando a estrada de hoje…</p>
       </div>
     );
   }
@@ -426,7 +453,7 @@ export default function PlayView({
         setLastRejectedText('');
         setPhase('reveal_q');
         if (res.km >= 100) {
-          const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' });
+          const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
           let alreadyPoppedToday = false;
           try {
             alreadyPoppedToday = localStorage.getItem('voltinha_first_lynx_date_v1') === todayKey;
@@ -499,7 +526,7 @@ export default function PlayView({
     e.preventDefault();
     const clean = guestNick.trim();
     if (clean.length < 2) {
-      setGuestRankError('Escreve uma alcunha com pelo menos 2 letras.');
+      setGuestRankError('Digite um apelido com pelo menos 2 letras.');
       return;
     }
     setGuestRankSaving(true);
@@ -579,7 +606,7 @@ export default function PlayView({
   async function handleAppeal(textToAppeal, qIdxOverride = qIndex) {
     const clean = String(textToAppeal || '').trim();
     if (!clean) return;
-    setAppealStatus('🤖 A verificar com o Juiz IA…');
+    setAppealStatus('🤖 Verificando com o Juiz IA…');
     try {
       const res = await apiFetch('/api/appeals', {
         method: 'POST',
@@ -695,7 +722,7 @@ export default function PlayView({
               )}
 
               <div className="hero-micro-footer">
-                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'} · sem registo</span>
+                <span>7 perguntas · {timerEnabled ? `${questionSeconds}s` : 'sem relógio'} · sem cadastro</span>
                 <span aria-hidden="true">·</span>
                 <button
                   type="button"
@@ -709,9 +736,9 @@ export default function PlayView({
 
               {showQuickGuide && (
                 <ol className="quick-guide-3lines" aria-label="Como jogar em 3 passos">
-                  <li><strong>7 perguntas sobre Portugal</strong> — tens {timerEnabled ? `${questionSeconds}s` : 'tempo livre'} por pergunta e errar não penaliza.</li>
-                  <li><strong>Respostas menos óbvias valem mais km</strong> — de 10 km (Pardal) até 100 km (Lince).</li>
-                  <li><strong>Joga já num toque, sem conta</strong> — entra só se quiseres guardar a série e jogar em ligas.</li>
+                  <li><strong>7 perguntas sobre o Brasil</strong> — você tem {timerEnabled ? `${questionSeconds}s` : 'tempo livre'} por pergunta e errar não penaliza.</li>
+                  <li><strong>Respostas menos óbvias valem mais km</strong> — de 10 km até 100 km.</li>
+                  <li><strong>Jogue agora em um toque, sem conta</strong> — entre só se quiser salvar sua sequência e jogar em ligas.</li>
                 </ol>
               )}
             </div>
@@ -761,7 +788,7 @@ export default function PlayView({
               <strong>{journey.badgeLabel || 'Arquivo'}:</strong>{' '}
               {journey.badgeLabel
                 ? journey.theme || journey.route?.name
-                : `Voltinha #${String(journey.number).padStart(3, '0')} (não conta para a série nem ligas)`}
+                : `Voltinha #${String(journey.number).padStart(3, '0')} (não conta para a sequência nem ligas)`}
             </span>
             <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
               Voltar a hoje
@@ -881,7 +908,7 @@ export default function PlayView({
                     type="text"
                     autoComplete="off"
                     autoCorrect="off"
-                    placeholder="A tua resposta…"
+                    placeholder="Sua resposta…"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
                     disabled={submitting}
@@ -900,8 +927,8 @@ export default function PlayView({
               <div className="row-between" style={{ gap: '0.4rem' }}>
                 <span style={{ fontSize: '0.79rem', color: 'var(--ink-soft)', lineHeight: 1.3 }}>
                   {qIndex === 0
-                    ? 'Escreve 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
-                    : 'Respostas erradas não penalizam — tenta até acertar!'}
+                    ? 'Digite 1 resposta válida — quanto menos óbvia, mais km! Errar não penaliza.'
+                    : 'Respostas erradas não penalizam — tente até acertar!'}
                 </span>
                 <button
                   id="skip-question-btn"
@@ -1007,7 +1034,7 @@ export default function PlayView({
                   <p style={{ fontSize: '0.88rem', color: visualTheme === 'pop' ? '#1c2d3d' : 'var(--ink-muted)', marginTop: '0.25rem' }}>
                     {revAnimal?.description}{' '}
                     {currentReveal?.matched && currentReveal.percent !== null && currentReveal.percent !== undefined
-                      ? `(${currentReveal.percent.toLocaleString('pt-PT')}% dos jogadores deram esta resposta.)`
+                      ? `(${currentReveal.percent.toLocaleString('pt-BR')}% dos jogadores deram esta resposta.)`
                       : currentReveal?.matched
                         ? `(Raridade estimada: ${revAnimal?.odds}.)`
                         : ''}
@@ -1137,7 +1164,7 @@ export default function PlayView({
             </div>
           ) : loadingReveal ? (
             <div className="summary-rank-line" style={{ opacity: 0.7 }}>
-              A calcular a tua posição…
+              Calculando sua posição…
             </div>
           ) : null}
           {!isArchivePlay && midnightSec !== null && (
@@ -1185,7 +1212,7 @@ export default function PlayView({
             >
               <FaunaIcon id="lince" size={32} />
               <div className="lynx-results-strip-text">
-                <strong>Avistaste o Lince-ibérico (+100 km)!</strong>
+                <strong>Você avistou a Onça-pintada (+100 km)!</strong>
                 <span>Abrir cartão colecionador &amp; selfie em pixel art</span>
               </div>
               <span className="lynx-results-strip-cta">Abrir →</span>
@@ -1261,7 +1288,7 @@ export default function PlayView({
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>{isSub15 ? 'Entra no Ranking Jovem (sem login)' : 'Entra no Ranking Geral (sem login)'}</strong>
+                  <strong>{isSub15 ? 'Entre no Ranking Jovem (sem login)' : 'Entre no Ranking Geral (sem login)'}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input
@@ -1269,7 +1296,7 @@ export default function PlayView({
                     type="text"
                     className="input"
                     maxLength={24}
-                    placeholder="A tua alcunha (ex: Maria)"
+                    placeholder="Seu apelido (ex: Maria)"
                     value={guestNick}
                     onChange={(e) => setGuestNick(e.target.value)}
                     style={{ flex: '1 1 150px', padding: '0.45rem 0.7rem' }}
@@ -1280,7 +1307,7 @@ export default function PlayView({
                     className="btn btn-primary btn-sm"
                     disabled={guestRankSaving}
                   >
-                    {guestRankSaving ? 'A entrar…' : 'Entrar'}
+                    {guestRankSaving ? 'Entrando…' : 'Entrar'}
                   </button>
                 </div>
                 {guestRankError && (
@@ -1291,7 +1318,7 @@ export default function PlayView({
               </form>
             )}
             <div style={{ fontSize: '0.78rem', color: 'var(--ink-muted)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap', paddingTop: '0.25rem', borderTop: '1px solid rgba(0,0,0,0.08)' }}>
-              <span>Guardar série e entrar em ligas privadas?</span>
+              <span>Salvar sequência e entrar em ligas privadas?</span>
               <button
                 id="save-run-signin-btn"
                 type="button"
@@ -1299,7 +1326,7 @@ export default function PlayView({
                 onClick={handleSaveWithSignIn}
                 disabled={savingRun}
               >
-                {savingRun ? 'A guardar…' : 'Entrar com Google'}
+                {savingRun ? 'Salvando…' : 'Entrar com Google'}
               </button>
             </div>
           </div>
@@ -1308,7 +1335,7 @@ export default function PlayView({
         {!user && (isArchivePlay || !timerEnabled) && (
           <div className="banner banner-gold">
             <div>
-              <strong>Guarda o teu progresso e série diária!</strong>
+              <strong>Salve seu progresso e sequência diária!</strong>
             </div>
             <button
               id="save-run-signin-btn"
@@ -1316,19 +1343,20 @@ export default function PlayView({
               onClick={handleSaveWithSignIn}
               disabled={savingRun}
             >
-              {savingRun ? 'A guardar…' : 'Guardar com Google'}
+              {savingRun ? 'Salvando…' : 'Salvar com Google'}
             </button>
           </div>
         )}
 
       </section>
 
-      <DailyReminderCard appConfig={appConfig} compact />
+      <div className="results-accordions-group">
+        <DailyReminderCard appConfig={appConfig} compact />
 
       {revealData?.whatPortugalSaid && (
         <details className="card voltinha-accordion voltinha-accordion-card">
           <summary className="voltinha-accordion-summary">
-            <span>O que Portugal disse</span>
+            <span>O que o Brasil disse</span>
           </summary>
           <div className="voltinha-accordion-body stack-md">
             <span style={{ fontSize: '0.8rem', color: 'var(--ink-soft)' }}>
@@ -1342,7 +1370,7 @@ export default function PlayView({
               <div className="stat-value" style={{ fontSize: '1.15rem', marginTop: '0.2rem' }}>
                 {revealData.whatPortugalSaid.rarestSighting
                   ? `${revealData.whatPortugalSaid.rarestSighting.name} (${revealData.whatPortugalSaid.rarestSighting.km} km)`
-                  : 'Sê o primeiro a descobrir!'}
+                  : 'Seja o primeiro a descobrir!'}
               </div>
               {revealData.whatPortugalSaid.rarestSighting && (
                 <>
@@ -1374,10 +1402,10 @@ export default function PlayView({
                   ? `${revealData.whatPortugalSaid.mostPopular.name}${
                       revealData.whatPortugalSaid.mostPopular.percent !== null &&
                       revealData.whatPortugalSaid.mostPopular.percent !== undefined
-                        ? ` (${revealData.whatPortugalSaid.mostPopular.percent.toLocaleString('pt-PT')}%)`
+                        ? ` (${revealData.whatPortugalSaid.mostPopular.percent.toLocaleString('pt-BR')}%)`
                         : ` (${revealData.whatPortugalSaid.mostPopular.count}×)`
                     }`
-                  : 'Ainda a aquecer…'}
+                  : 'Ainda aquecendo…'}
               </div>
               {revealData.whatPortugalSaid.mostPopular && (
                 <div className="stat-label" style={{ marginTop: '0.2rem' }}>
@@ -1421,8 +1449,8 @@ export default function PlayView({
             </h2>
             <p style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', margin: 0 }}>
               {isArchivePlay
-                ? 'Agrupadas por raridade (10 a 100 km). Escolhe uma pergunta ou pesquisa.'
-                : 'Top 5 mais populares, a tua resposta e 2 achados raros. 🔒 Lista completa desbloqueia amanhã no Arquivo.'}
+                ? 'Agrupadas por raridade (10 a 100 km). Escolha uma pergunta ou pesquise.'
+                : 'Top 5 mais populares, sua resposta e 2 achados raros. 🔒 A lista completa desbloqueia amanhã no Arquivo.'}
             </p>
           </div>
           {isArchivePlay && (
@@ -1467,7 +1495,7 @@ export default function PlayView({
         )}
 
         {loadingReveal ? (
-          <p style={{ color: 'var(--ink-muted)' }}>A carregar destaques…</p>
+          <p style={{ color: 'var(--ink-muted)' }}>Carregando destaques…</p>
         ) : (
           (revealData?.questions || [])
             .filter((q) => (isArchivePlay && searchNorm ? true : q.index === explorerTab))
@@ -1577,6 +1605,7 @@ export default function PlayView({
         )}
         </div>
       </details>
+      </div>
 
       <BicaSupportCard config={appConfig} compact />
       <AdSenseSlot config={appConfig} placement="results" />

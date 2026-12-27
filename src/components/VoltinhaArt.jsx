@@ -21,12 +21,12 @@ const BASE_SVG_STYLE = {
  * Replaces painted watercolor .jpg portraits AND inconsistent OS emojis.
  */
 const FAUNA_SPRITES = {
-  pardal: '/images/sprites/ani_pardal.png?v=3',
-  ourico: '/images/sprites/ani_ourico.png?v=3',
-  raposa: '/images/sprites/ani_raposa.png?v=3',
-  lebre: '/images/sprites/ani_lebre.png?v=3',
-  lontra: '/images/sprites/ani_lontra.png?v=3',
-  lince: '/images/sprites/ani_lince.png?v=3',
+  pardal: '/images/sprites/ani_pardal.png?v=4',
+  ourico: '/images/sprites/ani_ourico.png?v=4',
+  raposa: '/images/sprites/ani_raposa.png?v=4',
+  lebre: '/images/sprites/ani_lebre.png?v=4',
+  lontra: '/images/sprites/ani_lontra.png?v=4',
+  lince: '/images/sprites/ani_lince.png?v=4',
 };
 
 export function FaunaIcon({ id, size = 32, className = '' }) {
@@ -68,20 +68,19 @@ export function FaunaIcon({ id, size = 32, className = '' }) {
 }
 
 /**
- * 2. UNIFIED GARAGE VEHICLES (all 7 road avatars in the exact same editorial flat vector style)
- * Replaces PixelCampervanSvg, SurfWagonSvg, and OS emojis (🚗 🚃 🛵 🚙 🏎️ ⛵ 🚀).
+ * 2. UNIFIED GARAGE VEHICLES (all 10 Brazilian road avatars aligned to wheel baseline)
  */
 const VEHICLE_SPRITES = {
-  classic: '/images/sprites/veh_classic.png?v=3',
-  tram28: '/images/sprites/veh_tram28.png?v=3',
-  vespa: '/images/sprites/veh_famel.png?v=3',
-  '2cv': '/images/sprites/veh_2cv.png?v=1',
-  casal_boss: '/images/sprites/veh_casal_boss.png?v=1',
-  cestos: '/images/sprites/veh_cestos.png?v=3',
-  umm: '/images/sprites/veh_umm.png?v=3',
-  f1: '/images/sprites/veh_fafe.png?v=3',
-  caravela: '/images/sprites/veh_caravela.png?v=3',
-  rocket: '/images/sprites/veh_santacruz.png?v=3',
+  classic: '/images/sprites/veh_classic.png?v=4',
+  tram28: '/images/sprites/veh_tram28.png?v=4',
+  vespa: '/images/sprites/veh_famel.png?v=4',
+  '2cv': '/images/sprites/veh_2cv.png?v=4',
+  casal_boss: '/images/sprites/veh_casal_boss.png?v=4',
+  cestos: '/images/sprites/veh_cestos.png?v=4',
+  umm: '/images/sprites/veh_umm.png?v=4',
+  f1: '/images/sprites/veh_fafe.png?v=4',
+  caravela: '/images/sprites/veh_caravela.png?v=4',
+  rocket: '/images/sprites/veh_santacruz.png?v=4',
 };
 
 export function GarageVehicleSvg({ id = 'classic', width = 64, height = 64, className = '' }) {
@@ -101,11 +100,11 @@ export function GarageVehicleSvg({ id = 'classic', width = 64, height = 64, clas
 }
 
 const TROPHY_SPRITES = {
-  week_champ: '/images/sprites/trp_adamastor.png?v=2',
+  week_champ: '/images/sprites/trp_adamastor.png?v=4',
   day_winner: '/images/sprites/trp_day_winner.png?v=2',
   top5_week: '/images/sprites/trp_top5_week.png?v=2',
   top5_day: '/images/sprites/trp_top5_day.png?v=2',
-  lynx_hunter: '/images/sprites/trp_lynx_hunter.png?v=2',
+  lynx_hunter: '/images/sprites/trp_lynx_hunter.png?v=4',
   perfect_7: '/images/sprites/trp_perfect_7.png?v=2',
   streak_7: '/images/sprites/trp_streak_7.png?v=2',
   xmas_pioneer: '/images/sprites/trp_xmas_pioneer.png?v=2',
@@ -227,7 +226,7 @@ export function PastelDeNataLifeIcon({ alive = true, size = 32, className = '' }
   const snapped = size <= 20 ? 16 : 32;
   return (
     <img
-      src="/images/sprites/ico_nata.png?v=2"
+      src="/images/sprites/ico_nata.png?v=4"
       alt=""
       width={snapped}
       height={snapped}
@@ -291,7 +290,7 @@ export function WhatsAppMark({ size = 16, className = '' }) {
 export function VoltinhaLogoMark({ size = 36, className = '' }) {
   return (
     <img
-      src="/images/voltinha-logo.png?v=2"
+      src="/images/voltinha-logo.png?v=4"
       alt=""
       width={size}
       height={size}

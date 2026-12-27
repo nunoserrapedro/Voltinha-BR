@@ -1,25 +1,26 @@
 /* eslint-disable no-undef */
-// Firebase Cloud Messaging background service worker for Voltinha (voltinha.pt)
+// Firebase Cloud Messaging background service worker (temp domain: partiu-br.cloud.run)
 importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/11.10.0/firebase-messaging-compat.js');
 
 firebase.initializeApp({
-  apiKey: 'AIzaSyAudmSJickMqNnPNAYXRkOvdVDMdPKS7yY',
-  authDomain: 'terriola-pt-game.firebaseapp.com',
-  projectId: 'terriola-pt-game',
-  storageBucket: 'terriola-pt-game.firebasestorage.app',
-  messagingSenderId: '615665232716',
-  appId: '1:615665232716:web:96dfb20ffb23d48ea5bde9',
+  apiKey: 'AIzaSyCUkniFUeelyy3E7efvlQFEuLTEDGkg_Mc',
+  authDomain: 'voltinha-br-game.firebaseapp.com',
+  projectId: 'voltinha-br-game',
+  storageBucket: 'voltinha-br-game.firebasestorage.app',
+  messagingSenderId: '271008024520',
+  appId: '1:271008024520:web:0f8fd0e50cfdb9b17062fd',
 });
 
 const messaging = firebase.messaging();
+const SITE_ORIGIN = self.location?.origin || 'https://partiu-br.cloud.run';
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload?.notification?.title || '🧭 Voltinha · Nova jornada disponível!';
+  const title = payload?.notification?.title || '🧭 Voltinha Brasil · Nova jornada disponível!';
   const body =
     payload?.notification?.body ||
-    '7 perguntas sobre Portugal, 30 segundos cada. Mantém a tua série viva hoje!';
-  const targetUrl = payload?.data?.url || 'https://voltinha.pt/';
+    '7 perguntas sobre o Brasil, 30 segundos cada. Mantenha sua sequência viva hoje!';
+  const targetUrl = payload?.data?.url || `${SITE_ORIGIN}/`;
 
   self.registration.showNotification(title, {
     body,
@@ -31,11 +32,11 @@ messaging.onBackgroundMessage((payload) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = event.notification?.data?.url || 'https://voltinha.pt/';
+  const url = event.notification?.data?.url || `${SITE_ORIGIN}/`;
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
       for (const client of windowClients) {
-        if (client.url.startsWith('https://voltinha.pt') && 'focus' in client) {
+        if (client.url.startsWith(SITE_ORIGIN) && 'focus' in client) {
           return client.focus();
         }
       }

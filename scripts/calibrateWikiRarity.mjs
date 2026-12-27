@@ -14,7 +14,7 @@ import { SEED_JOURNEYS } from '../src/data/journeys.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_FILE = path.join(__dirname, '..', 'src', 'data', 'wikiCalibration.json');
 
-const USER_AGENT = 'VoltinhaGame/1.0 (https://voltinha.pt; contact@voltinha.pt)';
+const USER_AGENT = 'VoltinhaBrasil/1.0 (https://partiu-br.cloud.run)';
 const BATCH_SIZE = 20;
 const KM_TIERS = [10, 25, 40, 55, 75, 100];
 

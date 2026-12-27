@@ -1,12 +1,13 @@
 /**
- * Real-Time AI Judge for Voltinha ("Devia contar!").
+ * Real-Time AI Judge for Voltinha Brasil ("Isso devia contar!").
  * Grounds candidate answers with pt.wikipedia.org / en.wikipedia.org search snippets
- * and evaluates factual validity via Vertex AI Gemini Flash (europe-west1).
+ * and evaluates factual validity via Vertex AI Gemini Flash (global).
  */
 
 import { GoogleAuth } from 'google-auth-library';
+import { PUBLIC_SITE_URL } from '../config/brand.js';
 
-const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'terriola-pt-game';
+const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'voltinha-br-game';
 const VERTEX_LOCATION = 'global';
 const VERTEX_MODEL = 'gemini-3-flash-preview';
 
@@ -40,7 +41,7 @@ async function fetchWikiContext(query, lang = 'pt') {
     )}&srlimit=3&utf8=1&format=json`;
     const res = await fetch(url, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'VoltinhaPT/1.0 (https://voltinha.pt)' },
+      headers: { 'User-Agent': `VoltinhaBR/1.0 (${PUBLIC_SITE_URL})` },
     });
     if (!res.ok) return '';
     const data = await res.json();
@@ -89,22 +90,22 @@ export async function judgeAnswerWithAI({
   const endpoint = getVertexEndpoint();
 
   const systemPrompt = [
-    'És o Juiz Oficial do jogo português de cultura geral Voltinha (semelhante ao Pointless / Boreen).',
-    'A tua tarefa é decidir com RIGOR FACTUAL se a resposta submetida por um jogador é 100% válida para a pergunta e regra indicadas.',
+    'Você é o Juiz Oficial do jogo brasileiro de cultura geral Voltinha Brasil (semelhante ao Pointless).',
+    'Sua tarefa é decidir com RIGOR FACTUAL se a resposta enviada por um jogador é 100% válida para a pergunta e a regra indicadas.',
     'REGRAS ESTRITAS:',
-    '1. Só aproves (valid: true) se tiveres certeza factual absoluta de que a resposta cumpre a pergunta E a nota de regra.',
-    '2. Rejeita (valid: false) respostas vagas/genéricas demais (ex.: "Bacalhau" quando se pede um prato específico, "João" sem número de rei), categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
-    '3. Se for válida, devolve o nome canónico bem escrito em Português Europeu (pt-PT) em canonicalName.',
-    '4. Atribui km de raridade: 55 (conhecida), 75 (rara), ou 100 (muito rara / obscura).',
-    '5. Responde APENAS em JSON válido com os campos: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string (curto, pt-PT)}.',
+    '1. Só aprove (valid: true) se tiver certeza factual absoluta de que a resposta atende à pergunta E à nota de regra.',
+    '2. Rejeite (valid: false) respostas vagas/genéricas demais (ex.: "Arroz" quando se pede um prato típico específico, "Dom Pedro" sem especificar I ou II), categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
+    '3. Se for válida, devolva o nome canônico bem escrito em Português do Brasil (pt-BR) em canonicalName.',
+    '4. Atribua km de raridade com rigor: 55 (conhecida/comum), 75 (rara/boa resposta — padrão na dúvida) ou 100 APENAS se for verdadeiramente obscura ou de especialista (Onça-pintada).',
+    '5. Responda APENAS em JSON válido com os campos: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string (curto, pt-BR)}.',
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Clássico (Portugal)'}`,
+    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Brasil Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
-    existingSample.length > 0 ? `Exemplos já aceites: ${existingSample.slice(0, 12).join(', ')}` : '',
+    existingSample.length > 0 ? `Exemplos já aceitos: ${existingSample.slice(0, 12).join(', ')}` : '',
     `Resposta do jogador: "${cleanText}"`,
     wikiNotes ? `Contexto Wikipédia:\n${wikiNotes}` : 'Contexto Wikipédia: (nenhum resultado direto)',
   ]
@@ -198,10 +199,10 @@ export async function judgeBombAnswerFast({
   const endpoint = getVertexEndpoint();
 
   const systemPrompt = [
-    'És o juiz ultrarrápido do jogo português Bomba Voltinha.',
-    'Decide se a resposta do jogador é factualmente válida para a pergunta e regra.',
-    'Sê justo com pequenos erros ortográficos ou nomes populares (ex: "nike", "cr7", "stranger things", "crumbl"), mas rejeita respostas inventadas, vagas demais, erradas ou insultos.',
-    'Responde APENAS JSON: {"valid": boolean, "canonicalName": string, "km": 55|75|100}.',
+    'Você é o juiz ultrarrápido do jogo brasileiro Bomba Voltinha.',
+    'Decida se a resposta do jogador é factualmente válida para a pergunta e a regra.',
+    'Seja justo com pequenos erros ortográficos ou nomes populares (ex.: "nike", "neymar", "stranger things", "brigadeiro"), mas rejeite respostas inventadas, vagas demais, erradas ou insultos.',
+    'Responda APENAS JSON: {"valid": boolean, "canonicalName": string, "km": 55|75|100}.',
   ].join('\n');
 
   const userPrompt = [
@@ -271,7 +272,7 @@ const dailyAiCache = new Map();
 /**
  * Live AI Judge fallback for the Daily Game (POST /api/journeys/:id/check).
  * Runs automatically on local `no_match` (~450-800ms, 3.8s hard timeout, cached in memory)
- * so genuinely valid rare Portuguese answers (or minor preposition/spelling variants)
+ * so genuinely valid rare Brazilian answers (or minor preposition/spelling variants)
  * are accepted immediately without forcing a manual appeal under a 30s clock.
  */
 export async function judgeDailyAnswerLive({
@@ -303,22 +304,22 @@ export async function judgeDailyAnswerLive({
   const endpoint = getVertexEndpoint();
 
   const systemPrompt = [
-    'És o Juiz Oficial em tempo real do jogo diário português Voltinha (cultura geral e Portugal, estilo Pointless).',
-    'Decide com RIGOR FACTUAL se a resposta do jogador é 100% válida para a pergunta e regra indicadas.',
+    'Você é o Juiz Oficial em tempo real do jogo diário brasileiro Voltinha Brasil (cultura geral e Brasil, estilo Pointless).',
+    'Decida com RIGOR FACTUAL se a resposta do jogador é 100% válida para a pergunta e a regra indicadas.',
     'REGRAS:',
-    '1. Aprova (valid: true) se for factualmente correta e cumprir a pergunta E a regra, mesmo sendo rara/obscura (ex: fármaco da Bial "Zebinix", cientista "Abade Correia da Serra", clube histórico "Hóquei Clube de Sintra", gíria portuguesa "Rasco").',
-    '2. Aceita pequenos deslizes de preposição, acento ou ortografia (ex: "Póvoa do Lanhoso" -> canonicalName "Póvoa de Lanhoso").',
-    '3. Rejeita (valid: false) respostas vagas/genéricas demais, categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
-    '4. Devolve canonicalName bem escrito em Português Europeu (pt-PT) e km de raridade: 55 (conhecida), 75 (rara) ou 100 (muito rara / Lince).',
-    '5. Responde APENAS JSON válido: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string}.',
+    '1. Aprove (valid: true) se for factualmente correta e atender à pergunta E à regra, mesmo sendo rara/obscura (ex.: cidade mineira "Tiradentes", prato regional "Maniçoba", clube tradicional "Bangu", gíria brasileira "Massa").',
+    '2. Aceite pequenos deslizes de preposição, acento ou ortografia (ex.: "Sao Jose do Rio Preto" -> canonicalName "São José do Rio Preto").',
+    '3. Rejeite (valid: false) respostas vagas/genéricas demais, categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
+    '4. Devolva canonicalName bem escrito em Português do Brasil (pt-BR) e km de raridade com rigor: 55 (conhecida/comum), 75 (rara/boa resposta — padrão na dúvida) ou 100 APENAS se for verdadeiramente obscura ou de especialista (Onça-pintada).',
+    '5. Responda APENAS JSON válido: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string}.',
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Clássico (Portugal)'}`,
+    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Brasil Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
-    existingSample.length > 0 ? `Exemplos já aceites: ${existingSample.slice(0, 10).join(', ')}` : '',
+    existingSample.length > 0 ? `Exemplos já aceitos: ${existingSample.slice(0, 10).join(', ')}` : '',
     `Resposta do jogador: "${cleanText}"`,
   ]
     .filter(Boolean)

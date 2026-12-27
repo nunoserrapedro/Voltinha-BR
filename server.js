@@ -19,6 +19,7 @@ import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import { judgeAnswerWithAI, judgeBombAnswerFast, judgeDailyAnswerLive } from './src/engine/aiJudge.js';
 import { generatePixelCartoonAvatar } from './src/engine/aiAvatar.js';
+import { PUBLIC_SITE_URL } from './src/config/brand.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -59,7 +60,7 @@ async function verifyAppCheckRequest(req) {
 }
 
 const ADMIN_EMAILS = new Set(['nunoserrapedro@gmail.com', 'pedropalmafelix@gmail.com']);
-const TODAY_JOURNEY_ID = '008';
+const TODAY_JOURNEY_ID = '011';
 const PERCENT_THRESHOLD = 30;
 
 // SSE subscribers per live room code
@@ -78,10 +79,10 @@ function broadcastRoom(roomCode, payload) {
   }
 }
 
-// Date helpers (Europe/Lisbon)
+// Date helpers (America/Sao_Paulo)
 function getLisbonDateStr(date = new Date()) {
   const fmt = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Lisbon',
+    timeZone: 'America/Sao_Paulo',
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -91,7 +92,7 @@ function getLisbonDateStr(date = new Date()) {
 
 function getMsUntilLisbonMidnight(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Lisbon',
+    timeZone: 'America/Sao_Paulo',
     hour12: false,
     hour: '2-digit',
     minute: '2-digit',
@@ -111,11 +112,11 @@ async function getAllJourneys() {
 }
 
 const AUTOPILOT_CORE_CATEGORIES = [
-  'Vida Portuguesa',
+  'Vida Brasileira',
   'Geografia',
   'Música & Entretenimento',
   'História',
-  'Desporto',
+  'Esporte',
   'Cultura & Língua',
   'Cultura Geral',
 ];
@@ -134,9 +135,9 @@ function isSeasonalPrompt(prompt = '') {
   const n = normalizePt(prompt);
   return (
     n.includes('natal') ||
-    n.includes('consoada') ||
+    n.includes('reveillon') ||
     n.includes('presepio') ||
-    n.includes('passagem de ano')
+    n.includes('ano novo')
   );
 }
 
@@ -192,7 +193,7 @@ async function ensureTodayJourneyAutopilot(allJourneys, todayLisbonStr) {
             : q.category === 'Geografia & Território'
               ? 'Geografia'
               : q.category === 'Gastronomia'
-                ? 'Vida Portuguesa'
+                ? 'Vida Brasileira'
                 : 'Cultura Geral';
           seenPrompts.add(ph);
           poolByCategory.get(cat).push({
@@ -316,50 +317,68 @@ function randomCode(len = 5) {
 // Seed journeys into Firestore Enterprise (idempotent)
 let seededPromise = null;
 const SEED_VERSION = 24;
-const DYNAMIC_PRIOR_WEIGHT = 8; // Curated prior equivalent to 8 virtual responses; lets real Portuguese player rarity take over fast
-const CURATED_KM_PRIOR_SHARE = {
-  10: 0.28,
-  25: 0.16,
-  40: 0.085,
-  55: 0.042,
-  75: 0.018,
-  100: 0.004,
+const DYNAMIC_PRIOR_WEIGHT = 25; // Curated anchor strong enough to avoid small-sample Onça-pintada inflation
+const CURATED_KM_PRIOR_PERCENTILE = {
+  10: 0.14,  // Bem-te-vi: bottom ~28% (most obvious)
+  25: 0.40,  // Capivara: 28–52%
+  40: 0.62,  // Tucano-toco: 52–72%
+  55: 0.78,  // Tamanduá-bandeira: 72–85%
+  75: 0.89,  // Arara-azul: 85–93%
+  100: 0.96, // Onça-pintada: top ~7% rarest
 };
+const KM_TIERS = [10, 25, 40, 55, 75, 100];
 
 function computeDynamicKm(curatedKm, answerCount, qCounts = {}) {
-  const totalQResponses = Object.values(qCounts).reduce((sum, n) => sum + (Number(n) || 0), 0);
+  const countsArr = Object.values(qCounts).map((n) => Number(n) || 0).filter((n) => n > 0);
+  const totalQResponses = countsArr.reduce((sum, n) => sum + n, 0);
   if (totalQResponses <= 0) {
     return { km: curatedKm, isDynamic: false, totalQResponses: 0 };
   }
   const count = Number(answerCount) || 0;
-  const priorShare = CURATED_KM_PRIOR_SHARE[curatedKm] ?? 0.042;
-  const blendedShare =
-    (priorShare * DYNAMIC_PRIOR_WEIGHT + count) /
-    (DYNAMIC_PRIOR_WEIGHT + totalQResponses);
 
+  // #1 Empirical rarity percentile within THIS question's live response distribution.
+  // Works fairly on both narrow questions (e.g. 9 states) and wide ones (e.g. 50+ answers).
+  let morePopularMass = 0;
+  let tiedMass = 0;
+  for (const c of countsArr) {
+    if (c > count) morePopularMass += c;
+    else if (c === count) tiedMass += c;
+  }
+  const empiricalPercentile = count > 0
+    ? (morePopularMass + 0.5 * tiedMass) / totalQResponses
+    : 1.0;
+
+  // #2 Bayesian shrinkage toward curated prior percentile for small samples
+  const priorPercentile = CURATED_KM_PRIOR_PERCENTILE[curatedKm] ?? 0.78;
+  const weight = totalQResponses / (totalQResponses + DYNAMIC_PRIOR_WEIGHT);
+  const blendedPercentile = (1 - weight) * priorPercentile + weight * empiricalPercentile;
+
+  // Natural bell-curve tier boundaries: ~28% / 24% / 20% / 13% / 8% / 7%
   let km = 100;
-  if (blendedShare >= 0.22) km = 10;
-  else if (blendedShare >= 0.12) km = 25;
-  else if (blendedShare >= 0.06) km = 40;
-  else if (blendedShare >= 0.03) km = 55;
-  else if (blendedShare >= 0.01) km = 75;
+  if (blendedPercentile < 0.28) km = 10;
+  else if (blendedPercentile < 0.52) km = 25;
+  else if (blendedPercentile < 0.72) km = 40;
+  else if (blendedPercentile < 0.85) km = 55;
+  else if (blendedPercentile < 0.93) km = 75;
 
-  // "Espertinho!" (Krillion Too-Clever trap): a supposedly obscure answer (curated >= 40 km)
-  // that >= 12% of real players actually thought of!
+  // Cap upward promotion to at most +1 tier above curatedKm,
+  // and only allow promoting 75 -> 100 once >= 50 real players have answered this question.
+  const curatedIdx = KM_TIERS.indexOf(curatedKm);
+  const dynamicIdx = KM_TIERS.indexOf(km);
+  if (curatedIdx >= 0 && dynamicIdx > curatedIdx) {
+    let maxIdx = Math.min(KM_TIERS.length - 1, curatedIdx + 1);
+    if (curatedKm < 100 && totalQResponses < 50) {
+      maxIdx = Math.min(maxIdx, KM_TIERS.indexOf(75));
+    }
+    km = KM_TIERS[Math.min(dynamicIdx, maxIdx)];
+  }
+
+  // "Espertinho!" (Too-Clever trap): a supposedly obscure answer (curated >= 40 km)
+  // that >= 12% of real players actually thought of drops fast!
   let isTooClever = false;
   if (totalQResponses >= 15 && curatedKm >= 40 && count / totalQResponses >= 0.12) {
     km = 15;
     isTooClever = true;
-  }
-
-  // "First-to-Discover / Unique Answer" reward:
-  // Once >= 20 players have answered this question, a genuinely unique answer (0 prior hits)
-  // is rewarded as Lince (100 km) instead of being dragged down to 40-55 km by an old seed prior.
-  if (totalQResponses >= 20 && count === 0) {
-    if (curatedKm >= 25) km = 100;
-    else if (totalQResponses >= 35) km = Math.max(km, 75);
-  } else if (totalQResponses >= 30 && count === 1 && curatedKm >= 25) {
-    km = Math.max(km, 75);
   }
 
   return { km, isDynamic: true, isTooClever, totalQResponses };
@@ -768,7 +787,7 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
     }
     const journey = { id: snap.id, ...snap.data() };
     if (!journey.isSub15 && (journey.dateStr || '') > todayLisbonStr) {
-      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
+      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite (horário de Brasília) na data agendada.' });
     }
     const isChallengePlay = Boolean(req.query.challenge);
     const isPartyPlay = req.query.party === '1';
@@ -1079,7 +1098,7 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
     }
     const journey = { id: snap.id, ...snap.data() };
     if ((journey.dateStr || '') > todayLisbonStr) {
-      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite de Lisboa na data agendada.' });
+      return res.status(403).json({ error: 'Esta jornada só abre à meia-noite (horário de Brasília) na data agendada.' });
     }
 
     // Prevent spoiling today's answers unless finished
@@ -2101,7 +2120,7 @@ app.get('/api/leagues/global', async (_req, res) => {
             };
             lbRef.set(healed, { merge: true }).catch(() => {});
             if (prof.leaderboardOptIn === false) {
-              db.collection('userProfiles').doc(r.ownerId).set({ leaderboardOptIn: true }, { merge: true }).catch(() => {});
+              db.collection('userProfiles').doc(r.ownerId).set({ ownerId: r.ownerId, leaderboardOptIn: true }, { merge: true }).catch(() => {});
             }
             playersById.set(r.ownerId, {
               id: r.ownerId,
@@ -2409,7 +2428,7 @@ app.get('/api/districts/battle', async (_req, res) => {
     });
   } catch (err) {
     console.error('GET /api/districts/battle error:', err);
-    return res.status(500).json({ error: 'Erro ao carregar a Batalha dos Distritos.' });
+    return res.status(500).json({ error: 'Erro ao carregar a Batalha dos Estados.' });
   }
 });
 
@@ -2417,7 +2436,7 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
   try {
     const districtId = String(req.body?.districtId || '').trim();
     if (!isValidDistrictId(districtId)) {
-      return res.status(400).json({ error: 'Escolhe um distrito ou região válida.' });
+      return res.status(400).json({ error: 'Escolha um estado ou região válida.' });
     }
 
     const { todayLisbonStr, todayJourney } = await getLisbonPartition();
@@ -2453,10 +2472,10 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
           }
         }
       }
-      // Remember user's chosen district on their profile
+      // Remember user's chosen state on their profile
       db.collection('userProfiles')
         .doc(req.user.uid)
-        .set({ district: districtId, updatedAt: new Date().toISOString() }, { merge: true })
+        .set({ ownerId: req.user.uid, district: districtId, updatedAt: new Date().toISOString() }, { merge: true })
         .catch(() => {});
     } else {
       const rawGuestId = String(req.body?.guestId || '').trim();
@@ -2506,14 +2525,14 @@ app.post('/api/districts/vote', optionalAuth, async (req, res) => {
     });
   } catch (err) {
     console.error('POST /api/districts/vote error:', err);
-    return res.status(500).json({ error: 'Erro ao registar o teu distrito.' });
+    return res.status(500).json({ error: 'Erro ao registrar seu estado.' });
   }
 });
 
 const SPECIAL_PACK_LABELS = {
-  'vinhos-01': '🍷 Especial Vinhos, Castas & Mesa',
-  'praias-01': '🏖️ Especial Praias de Portugal',
-  'natal-01': '🎄 Especial Natal & Consoada',
+  'vinhos-01': '🍲 Especial Sabores & Mesa BR',
+  'praias-01': '🏖️ Especial Praias do Brasil',
+  'natal-01': '🎄 Especial Natal & Ceia',
 };
 
 function computeLeagueRunKm(league, journeyId, isDaily, answers = [], totalKm = 0) {
@@ -4361,13 +4380,13 @@ app.post('/api/suggestions', requireAuth, async (req, res) => {
     const { category, prompt, ruleNote, exampleAnswers, authorName, district } = req.body || {};
     const cleanPrompt = String(prompt || '').trim().slice(0, 200);
     if (cleanPrompt.length < 6) {
-      return res.status(400).json({ error: 'Escreve uma pergunta com pelo menos 6 caracteres.' });
+      return res.status(400).json({ error: 'Escreva uma pergunta com pelo menos 6 caracteres.' });
     }
 
     const ref = db.collection('questionSuggestions').doc();
     const suggestion = {
       ownerId: uid,
-      category: String(category || 'Vida Portuguesa').slice(0, 64),
+      category: String(category || 'Vida Brasileira').slice(0, 64),
       prompt: cleanPrompt,
       ruleNote: String(ruleNote || '').trim().slice(0, 200),
       exampleAnswers: String(exampleAnswers || '').trim().slice(0, 500),
@@ -4615,7 +4634,7 @@ app.post('/api/reminders/subscribe', optionalAuth, async (req, res) => {
           token,
           ownerId: req.user?.uid || null,
           preferredHour,
-          timezone: 'Europe/Lisbon',
+          timezone: 'America/Sao_Paulo',
           active: true,
           updatedAt: new Date().toISOString(),
         },
@@ -4625,7 +4644,7 @@ app.post('/api/reminders/subscribe', optionalAuth, async (req, res) => {
     return res.json({ ok: true });
   } catch (err) {
     console.error('POST /api/reminders/subscribe error:', err);
-    return res.status(500).json({ error: 'Erro ao guardar subscrição de notificações.' });
+    return res.status(500).json({ error: 'Erro ao salvar assinatura de notificações.' });
   }
 });
 
@@ -4636,7 +4655,7 @@ app.get('/api/curator/reminders/stats', requireAuth, requireAdmin, async (_req, 
     return res.json({ activeSubscribers: snap.size });
   } catch (err) {
     console.error('GET /api/curator/reminders/stats error:', err);
-    return res.status(500).json({ error: 'Erro ao carregar subscritores.' });
+    return res.status(500).json({ error: 'Erro ao carregar inscritos.' });
   }
 });
 
@@ -4647,10 +4666,10 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
     const numStr = String(todayJourney?.number || 1).padStart(3, '0');
     const title =
       String(req.body?.title || '').trim().slice(0, 80) ||
-      `🧭 Voltinha #${numStr} disponível!`;
+      `🧭 Voltinha Brasil #${numStr} disponível!`;
     const body =
       String(req.body?.body || '').trim().slice(0, 180) ||
-      `${todayJourney?.theme || 'Nova estrada por Portugal'} — 7 perguntas, 30s cada. Mantém a tua série viva!`;
+      `${todayJourney?.theme || 'Nova estrada pelo Brasil'} — 7 perguntas, 30s cada. Mantenha sua sequência viva!`;
 
     const subSnap = await db.collection('pushSubscribers').where('active', '==', true).get();
     if (subSnap.empty) {
@@ -4701,9 +4720,9 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
       const response = await messaging.sendEachForMulticast({
         tokens: batch.map((b) => b.token),
         notification: { title, body },
-        data: { url: 'https://voltinha.pt/' },
+        data: { url: `${PUBLIC_SITE_URL}/` },
         webpush: {
-          fcmOptions: { link: 'https://voltinha.pt/' },
+          fcmOptions: { link: `${PUBLIC_SITE_URL}/` },
         },
       });
       sent += response.successCount;
@@ -4738,8 +4757,8 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
 });
 
 // Automated Cloud Scheduler FCM Push endpoint:
-// - type=morning (09:00 Europe/Lisbon): daily new route announcement to subscribers who haven't played yet
-// - type=streak_rescue (21:00 Europe/Lisbon): personalized streak-rescue nudge (or evening reminder) before midnight
+// - type=morning (09:00 America/Sao_Paulo): daily new route announcement to subscribers who haven't played yet
+// - type=streak_rescue (21:00 America/Sao_Paulo): personalized streak-rescue nudge (or evening reminder) before midnight
 app.post('/api/cron/reminders', async (req, res) => {
   try {
     const expectedSecret = String(process.env.CRON_SECRET || '').trim();
@@ -4764,7 +4783,7 @@ app.post('/api/cron/reminders', async (req, res) => {
 
     const numStr = String(todayJourney.number || 1).padStart(3, '0');
     const route = todayJourney.route || getRouteById(todayJourney.routeId);
-    const routeName = route?.name || todayJourney.theme || 'Nova estrada por Portugal';
+    const routeName = route?.name || todayJourney.theme || 'Nova estrada pelo Brasil';
     const landmarks = Array.isArray(route?.landmarks) ? route.landmarks : [];
     const routeSpan =
       landmarks.length >= 2
@@ -4830,17 +4849,17 @@ app.post('/api/cron/reminders', async (req, res) => {
       let title = '';
       let body = '';
       if (type === 'morning') {
-        title = `🧭 Voltinha #${numStr} — Nova estrada aberta!`;
+        title = `🧭 Voltinha Brasil #${numStr} — Nova estrada aberta!`;
         body = routeSpan
-          ? `${routeName} (${routeSpan}). 7 perguntas sobre Portugal em 3 minutos!`
-          : `${todayJourney.theme || routeName} — 7 perguntas sobre Portugal em 3 minutos!`;
+          ? `${routeName} (${routeSpan}). 7 perguntas sobre o Brasil em 3 minutos!`
+          : `${todayJourney.theme || routeName} — 7 perguntas sobre o Brasil em 3 minutos!`;
       } else {
         const streak = sub.ownerId ? userStreakMap.get(sub.ownerId) || 0 : 0;
         if (streak >= 2) {
-          title = `⚡ Não percas a tua série de ${streak} dias!`;
-          body = `Faltam 3 horas para a meia-noite — joga a Voltinha #${numStr} (${routeName}) antes de fechar!`;
+          title = `⚡ Não perca sua sequência de ${streak} dias!`;
+          body = `Faltam 3 horas para a meia-noite — jogue a Voltinha #${numStr} (${routeName}) antes de fechar!`;
         } else {
-          title = `🌙 Ainda vais a tempo da Voltinha #${numStr}!`;
+          title = `🌙 Ainda dá tempo de jogar a Voltinha #${numStr}!`;
           body = `${todayJourney.theme || routeName} — 7 perguntas rápidas antes da meia-noite.`;
         }
       }
@@ -4848,13 +4867,13 @@ app.post('/api/cron/reminders', async (req, res) => {
       messages.push({
         token: sub.token,
         notification: { title, body },
-        data: { url: 'https://voltinha.pt/', type, date: todayLisbonStr },
+        data: { url: `${PUBLIC_SITE_URL}/`, type, date: todayLisbonStr },
         webpush: {
           notification: {
-            icon: 'https://voltinha.pt/icon-192.png',
-            badge: 'https://voltinha.pt/icon-192.png',
+            icon: `${PUBLIC_SITE_URL}/icon-192.png`,
+            badge: `${PUBLIC_SITE_URL}/icon-192.png`,
           },
-          fcmOptions: { link: 'https://voltinha.pt/' },
+          fcmOptions: { link: `${PUBLIC_SITE_URL}/` },
         },
       });
       targetDocIds.push(docSnap.id);
@@ -4959,6 +4978,18 @@ const SESSION_GEO_CACHE = new Map(); // sessionId -> geo
 const IP_GEO_TTL_MS = 24 * 60 * 60 * 1000;
 
 const TZ_FALLBACK_GEO = {
+  'America/Sao_Paulo': { city: 'São Paulo', region: 'SP', country: 'Brasil', countryCode: 'BR', lat: -23.5505, lng: -46.6333 },
+  'America/Fortaleza': { city: 'Fortaleza', region: 'CE', country: 'Brasil', countryCode: 'BR', lat: -3.7319, lng: -38.5267 },
+  'America/Recife': { city: 'Recife', region: 'PE', country: 'Brasil', countryCode: 'BR', lat: -8.0476, lng: -34.877 },
+  'America/Bahia': { city: 'Salvador', region: 'BA', country: 'Brasil', countryCode: 'BR', lat: -12.9714, lng: -38.5014 },
+  'America/Belem': { city: 'Belém', region: 'PA', country: 'Brasil', countryCode: 'BR', lat: -1.4558, lng: -48.5044 },
+  'America/Manaus': { city: 'Manaus', region: 'AM', country: 'Brasil', countryCode: 'BR', lat: -3.119, lng: -60.0217 },
+  'America/Cuiaba': { city: 'Cuiabá', region: 'MT', country: 'Brasil', countryCode: 'BR', lat: -15.6014, lng: -56.0979 },
+  'America/Campo_Grande': { city: 'Campo Grande', region: 'MS', country: 'Brasil', countryCode: 'BR', lat: -20.4697, lng: -54.6201 },
+  'America/Porto_Velho': { city: 'Porto Velho', region: 'RO', country: 'Brasil', countryCode: 'BR', lat: -8.7612, lng: -63.9004 },
+  'America/Rio_Branco': { city: 'Rio Branco', region: 'AC', country: 'Brasil', countryCode: 'BR', lat: -9.9754, lng: -67.8249 },
+  'America/Maceio': { city: 'Maceió', region: 'AL', country: 'Brasil', countryCode: 'BR', lat: -9.6658, lng: -35.7353 },
+  'America/Noronha': { city: 'Fernando de Noronha', region: 'PE', country: 'Brasil', countryCode: 'BR', lat: -3.8549, lng: -32.4229 },
   'Europe/Lisbon': { city: 'Lisboa', region: 'Lisboa', country: 'Portugal', countryCode: 'PT', lat: 38.7223, lng: -9.1393 },
   'Atlantic/Azores': { city: 'Ponta Delgada', region: 'Açores', country: 'Portugal', countryCode: 'PT', lat: 37.7412, lng: -25.6756 },
   'Atlantic/Madeira': { city: 'Funchal', region: 'Madeira', country: 'Portugal', countryCode: 'PT', lat: 32.6669, lng: -16.9241 },
@@ -4969,11 +5000,10 @@ const TZ_FALLBACK_GEO = {
   'Europe/Luxembourg': { city: 'Luxemburgo', region: 'Luxembourg', country: 'Luxemburgo', countryCode: 'LU', lat: 49.6117, lng: 6.1319 },
   'Europe/Brussels': { city: 'Bruxelas', region: 'Brussels', country: 'Bélgica', countryCode: 'BE', lat: 50.8503, lng: 4.3517 },
   'Europe/Berlin': { city: 'Berlim', region: 'Berlin', country: 'Alemanha', countryCode: 'DE', lat: 52.52, lng: 13.405 },
-  'Europe/Amsterdam': { city: 'Amesterdão', region: 'North Holland', country: 'Países Baixos', countryCode: 'NL', lat: 52.3676, lng: 4.9041 },
+  'Europe/Amsterdam': { city: 'Amsterdã', region: 'North Holland', country: 'Países Baixos', countryCode: 'NL', lat: 52.3676, lng: 4.9041 },
   'Europe/Dublin': { city: 'Dublin', region: 'Leinster', country: 'Irlanda', countryCode: 'IE', lat: 53.3498, lng: -6.2603 },
   'Europe/Rome': { city: 'Roma', region: 'Lazio', country: 'Itália', countryCode: 'IT', lat: 41.9028, lng: 12.4964 },
-  'America/Sao_Paulo': { city: 'São Paulo', region: 'SP', country: 'Brasil', countryCode: 'BR', lat: -23.5505, lng: -46.6333 },
-  'America/New_York': { city: 'Nova Iorque', region: 'NY', country: 'Estados Unidos', countryCode: 'US', lat: 40.7128, lng: -74.006 },
+  'America/New_York': { city: 'Nova York', region: 'NY', country: 'Estados Unidos', countryCode: 'US', lat: 40.7128, lng: -74.006 },
   'America/Los_Angeles': { city: 'Los Angeles', region: 'CA', country: 'Estados Unidos', countryCode: 'US', lat: 34.0522, lng: -118.2437 },
   'America/Toronto': { city: 'Toronto', region: 'ON', country: 'Canadá', countryCode: 'CA', lat: 43.6532, lng: -79.3832 },
   'Africa/Luanda': { city: 'Luanda', region: 'Luanda', country: 'Angola', countryCode: 'AO', lat: -8.839, lng: 13.2894 },
@@ -5339,7 +5369,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     const getLisbonDateForMs = (ms) => {
       try {
         const parts = new Intl.DateTimeFormat('en-CA', {
-          timeZone: 'Europe/Lisbon',
+          timeZone: 'America/Sao_Paulo',
           year: 'numeric',
           month: '2-digit',
           day: '2-digit',
@@ -5414,12 +5444,12 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       const bucketStart = bucketEnd - MS_1H;
       const d = new Date(bucketEnd);
       const hourLabel =
-        new Intl.DateTimeFormat('pt-PT', {
-          timeZone: 'Europe/Lisbon',
+        new Intl.DateTimeFormat('pt-BR', {
+          timeZone: 'America/Sao_Paulo',
           hour: '2-digit',
         }).format(d) + 'h';
-      const dayLabel = new Intl.DateTimeFormat('pt-PT', {
-        timeZone: 'Europe/Lisbon',
+      const dayLabel = new Intl.DateTimeFormat('pt-BR', {
+        timeZone: 'America/Sao_Paulo',
         day: '2-digit',
         month: '2-digit',
       }).format(d);
@@ -6924,34 +6954,46 @@ app.post('/api/sync-guest-runs', requireAuth, async (req, res) => {
 
       // Credit Global Ranking Geral & any private leagues this user already belongs to
       const todayLisbon = getLisbonDateStr();
-      const weekKey = getWeekKey(runDateStr);
-      const monthKey = getMonthKey(runDateStr);
+      const curWeekKey = getWeekKey(todayLisbon);
+      const curMonthKey = getMonthKey(todayLisbon);
+      const runWeekKey = getWeekKey(runDateStr);
+      const runMonthKey = getMonthKey(runDateStr);
       const timedKm = r.timerOff ? 0 : totalKm;
 
-      if (isDaily && runDateStr === todayLisbon && profile.leaderboardOptIn !== false && timedKm > 0) {
+      if (isDaily && profile.leaderboardOptIn !== false && timedKm > 0) {
         const lbRef = db.collection('leaderboardEntries').doc(uid);
         const lbSnap = await lbRef.get();
         const lb = lbSnap.exists ? lbSnap.data() : {};
-        if (lb.todayDate !== todayLisbon || (lb.todayKm || 0) === 0) {
-          await lbRef.set(
-            {
-              ownerId: uid,
-              nickname: profile.nickname || req.user.name || 'Viajante',
-              optedIn: true,
-              streak,
-              bestStreak,
-              todayKm: timedKm,
-              todayDate: todayLisbon,
-              weekKm: (lb.weekKey === weekKey ? lb.weekKm || 0 : 0) + timedKm,
-              weekKey,
-              monthKm: (lb.monthKey === monthKey ? lb.monthKm || 0 : 0) + timedKm,
-              monthKey,
-              allTimeKm: (lb.allTimeKm || 0) + timedKm,
-              daysPlayed: (lb.daysPlayed || 0) + 1,
-              updatedAt: nowIso,
-            },
-            { merge: true }
-          );
+        const isTodayRun = runDateStr === todayLisbon;
+        const alreadyCountedToday = isTodayRun && lb.todayDate === todayLisbon && (lb.todayKm || 0) > 0;
+        if (!alreadyCountedToday) {
+          const sameCurWeek = runWeekKey === curWeekKey;
+          const sameCurMonth = runMonthKey === curMonthKey;
+          const baseWeekKm = lb.weekKey === curWeekKey ? lb.weekKm || 0 : 0;
+          const baseMonthKm = lb.monthKey === curMonthKey ? lb.monthKm || 0 : 0;
+          const patch = {
+            ownerId: uid,
+            nickname: profile.nickname || req.user.name || 'Viajante',
+            optedIn: true,
+            streak: Math.max(lb.streak || 0, streak),
+            bestStreak: Math.max(lb.bestStreak || 0, bestStreak),
+            allTimeKm: (lb.allTimeKm || 0) + timedKm,
+            daysPlayed: (lb.daysPlayed || 0) + 1,
+            updatedAt: nowIso,
+          };
+          if (isTodayRun) {
+            patch.todayKm = timedKm;
+            patch.todayDate = todayLisbon;
+          }
+          if (sameCurWeek) {
+            patch.weekKm = baseWeekKm + timedKm;
+            patch.weekKey = curWeekKey;
+          }
+          if (sameCurMonth) {
+            patch.monthKm = baseMonthKm + timedKm;
+            patch.monthKey = curMonthKey;
+          }
+          await lbRef.set(patch, { merge: true });
         }
       }
 
@@ -7933,7 +7975,7 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
     const appCheck = await verifyAppCheckRequest(req);
     if (!appCheck.ok && !req.user) {
       return res.status(401).json({
-        error: 'Verificação de segurança necessária. Recarrega a página e tenta novamente.',
+        error: 'Verificação de segurança necessária. Recarregue a página e tente novamente.',
       });
     }
 
@@ -7952,7 +7994,7 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
     const usageDocId = `${todayStr}_${actorHash}`;
 
     const limitMsg =
-      'Já criaste o teu boneco 16-bit do Lince hoje! Amanhã tens direito a um novo no teu primeiro Lince do dia.';
+      'Você já criou seu boneco 16-bit da Onça-pintada hoje! Amanhã você tem direito a um novo na sua primeira Onça do dia.';
 
     if (lynxAvatarDailyCache.has(usageDocId)) {
       return res.status(429).json({ error: limitMsg, dailyLimitReached: true });

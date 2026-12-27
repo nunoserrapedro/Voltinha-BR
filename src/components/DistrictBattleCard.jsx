@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Check, MapPin, MessageCircle, Trophy } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
 import { DISTRICTS, DISTRICT_BY_ID, MACRO_REGIONS } from '../data/districts.js';
+import { getPublicOrigin } from '../config/brand.js';
 import {
   getPersistentGuestId,
   loadGuestRuns,
@@ -60,7 +61,7 @@ export default function DistrictBattleCard({
   async function handleVote(districtIdToUse) {
     const dId = districtIdToUse || selectedDistrict;
     if (!dId) {
-      setError('Escolhe primeiro o teu distrito ou região.');
+      setError('Escolha primeiro seu estado.');
       return;
     }
     setSubmitting(true);
@@ -92,7 +93,7 @@ export default function DistrictBattleCard({
         allTime: res.allTime,
       });
     } catch (err) {
-      setError(err.message || 'Erro ao registar o teu distrito.');
+      setError(err.message || 'Erro ao registrar seu estado.');
     } finally {
       setSubmitting(false);
     }
@@ -124,8 +125,8 @@ export default function DistrictBattleCard({
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const battleShareText = myDistrictMeta
-    ? `🗺️ Batalha dos Distritos · Voltinha #${numStr}\nSomei ${totalKm} km por ${myDistrictMeta.name}${myTodayRankIdx >= 0 ? ` (#${myTodayRankIdx + 1} hoje em Portugal!)` : ''}!\nQuem ajuda a defender o nosso distrito hoje? 🇵🇹\nhttps://voltinha.pt`
-    : `🗺️ Batalha dos Distritos na Voltinha!\nQual é o distrito que mais sabe sobre Portugal hoje? 🇵🇹\nhttps://voltinha.pt`;
+    ? `🗺️ Batalha dos Estados · Voltinha Brasil #${numStr}\nSomei ${totalKm} km por ${myDistrictMeta.name}${myTodayRankIdx >= 0 ? ` (#${myTodayRankIdx + 1} hoje no Brasil!)` : ''}!\nQuem ajuda a defender nosso estado hoje? 🇧🇷\n${getPublicOrigin()}`
+    : `🗺️ Batalha dos Estados na Voltinha Brasil!\nQual estado sabe mais sobre o Brasil hoje? 🇧🇷\n${getPublicOrigin()}`;
 
   // ========================
   // COMPACT MODE (Post-game Summary card)
@@ -140,7 +141,7 @@ export default function DistrictBattleCard({
         <div className="row-between" style={{ gap: '0.4rem' }}>
           <strong style={{ fontSize: '0.96rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
             <MapPin size={15} color="var(--terracotta)" />
-            🗺️ Batalha dos Distritos (Norte vs Sul vs Ilhas)
+            🗺️ Batalha dos Estados (5 Regiões do Brasil)
           </strong>
           {onOpenFullBattle && (
             <button
@@ -161,10 +162,10 @@ export default function DistrictBattleCard({
             className="select"
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
-            aria-label="Escolhe o teu distrito"
+            aria-label="Escolha seu estado"
             style={{ flex: '1 1 170px', padding: '0.48rem 0.7rem', fontSize: '0.88rem' }}
           >
-            <option value="">Escolhe o teu distrito…</option>
+            <option value="">Escolha seu estado…</option>
             {DISTRICTS_BY_REGION.map((grp) => (
               <optgroup key={grp.id} label={`${grp.emoji} ${grp.name}`}>
                 {grp.items.map((d) => (
@@ -183,7 +184,7 @@ export default function DistrictBattleCard({
             disabled={submitting || !selectedDistrict}
           >
             {submitting
-              ? 'A somar…'
+              ? 'Somando…'
               : votedDistrict === selectedDistrict && votedDistrict
                 ? `✓ ${totalKm} km somados`
                 : `Somar ${totalKm} km`}
@@ -215,7 +216,7 @@ export default function DistrictBattleCard({
               <strong>{myDistrictMeta.name}</strong>
               {myTodayStats
                 ? ` está em #${myTodayRankIdx + 1} hoje (${myTodayStats.km} km · ${myTodayStats.players} ${myTodayStats.players === 1 ? 'jogador' : 'jogadores'})`
-                : ' recebeu os teus km!'}
+                : ' recebeu seus km!'}
             </span>
             <a
               className="btn btn-whatsapp btn-sm"
@@ -225,7 +226,7 @@ export default function DistrictBattleCard({
               rel="noopener noreferrer"
             >
               <MessageCircle size={13} />
-              Chamar malta do distrito
+              Chamar galera do estado
             </a>
           </div>
         )}
@@ -282,9 +283,9 @@ export default function DistrictBattleCard({
     <div className="card stack-md">
       <div className="row-between" style={{ gap: '0.6rem', flexWrap: 'wrap' }}>
         <div>
-          <h2 style={{ fontSize: '1.35rem' }}>🗺️ Batalha dos Distritos</h2>
+          <h2 style={{ fontSize: '1.35rem' }}>🗺️ Batalha dos Estados</h2>
           <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-            Norte vs Centro vs Lisboa & Sul vs Ilhas — que distrito sabe mais sobre Portugal? Os km de cada jogador somam ao vivo!
+            Norte vs Nordeste vs Centro-Oeste vs Sudeste vs Sul — qual estado sabe mais sobre o Brasil? Os km de cada jogador somam ao vivo!
           </p>
         </div>
         <a
@@ -294,17 +295,17 @@ export default function DistrictBattleCard({
           rel="noopener noreferrer"
         >
           <MessageCircle size={15} />
-          Desafiar o teu distrito
+          Desafiar seu estado
         </a>
       </div>
 
-      {/* 1-click District Selector directly inside Ranking → Distritos */}
+      {/* 1-click State Selector directly inside Ranking → Estados */}
       <div className="card-subtle stack-sm">
         <div style={{ fontSize: '0.88rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
           <MapPin size={15} color="var(--terracotta)" />
           {votedDistrict && myDistrictMeta
-            ? `A representar ${myDistrictMeta.name} hoje!`
-            : 'Escolhe o teu distrito para somar os teus km de hoje:'}
+            ? `Representando ${myDistrictMeta.name} hoje!`
+            : 'Escolha seu estado para somar seus km de hoje:'}
         </div>
         <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
           <select
@@ -312,10 +313,10 @@ export default function DistrictBattleCard({
             className="select"
             value={selectedDistrict}
             onChange={(e) => setSelectedDistrict(e.target.value)}
-            aria-label="Escolhe o teu distrito"
+            aria-label="Escolha seu estado"
             style={{ flex: '1 1 180px', padding: '0.48rem 0.7rem', fontSize: '0.88rem' }}
           >
-            <option value="">Escolhe o teu distrito…</option>
+            <option value="">Escolha seu estado…</option>
             {DISTRICTS_BY_REGION.map((grp) => (
               <optgroup key={grp.id} label={`${grp.emoji} ${grp.name}`}>
                 {grp.items.map((d) => (
@@ -334,13 +335,13 @@ export default function DistrictBattleCard({
             disabled={submitting || !selectedDistrict}
           >
             {submitting ? (
-              'A registar…'
+              'Registrando…'
             ) : votedDistrict && votedDistrict === selectedDistrict ? (
               <>
-                <Check size={14} /> Registado!
+                <Check size={14} /> Registrado!
               </>
             ) : (
-              'Somar os meus km'
+              'Somar meus km'
             )}
           </button>
         </div>
@@ -392,7 +393,7 @@ export default function DistrictBattleCard({
       <div className="card-subtle stack-sm">
         <strong style={{ fontSize: '0.9rem' }}>
           <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.35rem', color: 'var(--ochre)' }} />
-          Norte vs Centro vs Lisboa & Sul vs Ilhas
+          Norte vs Nordeste vs Centro-Oeste vs Sudeste vs Sul
         </strong>
         <div style={{ display: 'grid', gap: '0.5rem' }}>
           {activeRegions.map((reg, idx) => {
@@ -428,12 +429,12 @@ export default function DistrictBattleCard({
         </div>
       </div>
 
-      {/* Full Districts Table */}
+      {/* Full States Table */}
       {loading ? (
-        <p style={{ color: 'var(--ink-muted)' }}>A carregar a Batalha dos Distritos…</p>
+        <p style={{ color: 'var(--ink-muted)' }}>Carregando a Batalha dos Estados…</p>
       ) : sortedDistricts.length === 0 ? (
         <p style={{ color: 'var(--ink-muted)' }}>
-          Ainda nenhum distrito pontuou {scope === 'today' ? 'hoje' : ''} — termina a Voltinha de hoje e escolhe o teu distrito acima para inaugurar o mapa!
+          Ainda nenhum estado pontuou {scope === 'today' ? 'hoje' : ''} — termine a Voltinha de hoje e escolha seu estado acima para inaugurar o mapa!
         </p>
       ) : (
         <div className="table-wrap">
@@ -441,7 +442,7 @@ export default function DistrictBattleCard({
             <thead>
               <tr>
                 <th>#</th>
-                <th>Distrito / Região</th>
+                <th>Estado / Região</th>
                 <th>Total km</th>
                 <th className="hide-mobile-col">Média</th>
                 <th className="hide-mobile-col">Jogadores</th>
@@ -456,7 +457,7 @@ export default function DistrictBattleCard({
                     <td style={{ fontWeight: 800, color: 'var(--ink-muted)' }}>{medal}</td>
                     <td style={{ fontWeight: isMine ? 800 : 600 }}>
                       {d.name}
-                      {isMine ? ' (o teu)' : ''}
+                      {isMine ? ' (o seu)' : ''}
                     </td>
                     <td style={{ fontWeight: 800, color: 'var(--azulejo)', whiteSpace: 'nowrap' }}>{d.km} km</td>
                     <td className="hide-mobile-col" style={{ fontWeight: 700, color: 'var(--ink-muted)' }}>{d.avgKm} km</td>

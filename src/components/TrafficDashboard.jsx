@@ -56,7 +56,7 @@ function formatShortAt(iso) {
   if (!iso) return '—';
   try {
     const d = new Date(iso);
-    return d.toLocaleString('pt-PT', {
+    return d.toLocaleString('pt-BR', {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
@@ -117,7 +117,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
       const purged = (res?.purgedSessions || 0) + (res?.purgedEvents || 0);
       setExcludeNotice(
         purged > 0
-          ? `Este dispositivo está ignorado (${purged} registos antigos removidos).`
+          ? `Este dispositivo está ignorado (${purged} registros antigos removidos).`
           : 'Este dispositivo está ignorado no tráfego e GA4.'
       );
       await loadTraffic(false);
@@ -230,7 +230,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
         }
       }
     } catch (err) {
-      setGa4Status(err.message || 'Erro ao guardar GA4.');
+      setGa4Status(err.message || 'Erro ao salvar GA4.');
     } finally {
       setGa4Saving(false);
     }
@@ -307,14 +307,14 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               disabled={loading}
             >
               <RefreshCw size={15} />
-              {loading ? 'A atualizar…' : 'Atualizar'}
+              {loading ? 'Atualizando…' : 'Atualizar'}
             </button>
             <button
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={handleExcludeThisDevice}
               disabled={excludeBusy}
-              title="Exclui este telemóvel/browser dos dados de tráfego e apaga o histórico antigo deste dispositivo"
+              title="Exclui este celular/navegador dos dados de tráfego e apaga o histórico antigo deste dispositivo"
             >
               {excludeBusy
                 ? 'A limpar…'
@@ -428,7 +428,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                   ))}
                 </div>
                 <span style={{ fontSize: '0.76rem', color: 'var(--ink-soft)' }}>
-                  Atualizado: {new Date(data.generatedAt).toLocaleTimeString('pt-PT')}
+                  Atualizado: {new Date(data.generatedAt).toLocaleTimeString('pt-BR')}
                 </span>
               </div>
 
@@ -530,9 +530,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               <div className="card-subtle stack-sm">
                 <strong style={{ fontSize: '0.9rem' }}>🚀 Funil de Viralidade (últimos 7 dias)</strong>
                 <div className="traffic-window-stats" style={{ fontSize: '0.86rem' }}>
-                  <div>💬 Partilhas WhatsApp: <strong>{funnel.whatsappShares7d ?? 0}</strong> (24h: <strong>{funnel.whatsappShares24h ?? 0}</strong>)</div>
+                  <div>💬 Compartilhamentos WhatsApp: <strong>{funnel.whatsappShares7d ?? 0}</strong> (24h: <strong>{funnel.whatsappShares24h ?? 0}</strong>)</div>
                   <div>📋 Cópias de resultado/link: <strong>{funnel.copyShares7d ?? 0}</strong></div>
-                  <div>📣 Taxa de partilha: <strong>{funnel.shareRate7d ?? 0}%</strong> dos jogos concluídos</div>
+                  <div>📣 Taxa de compartilhamento: <strong>{funnel.shareRate7d ?? 0}%</strong> dos jogos concluídos</div>
                   <div>✅ Taxa de conclusão: <strong>{funnel.completionRate7d ?? 0}%</strong> dos jogos iniciados</div>
                 </div>
               </div>
@@ -786,7 +786,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                       disabled={busy}
                       onClick={() => handleResolveMissed(item, 'approve', 100)}
                     >
-                      +100 km (Lince)
+                      +100 km (Onça-pintada)
                     </button>
                     <button
                       type="button"
@@ -858,7 +858,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                           <strong>{SOURCE_LABELS[r.source] || `🏷️ ${r.source}`}</strong>
                         </span>
                         <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-                          <strong>{r.visitors}</strong> únicos ({pct}%) · 🏁 <strong>{r.completed || 0}</strong> concluídos · 💬 <strong>{r.whatsappShares || 0}</strong> partilhas
+                          <strong>{r.visitors}</strong> únicos ({pct}%) · 🏁 <strong>{r.completed || 0}</strong> concluídos · 💬 <strong>{r.whatsappShares || 0}</strong> compartilhamentos
                         </span>
                       </div>
                       <div className="timer-bar-outer" style={{ height: '7px' }}>
@@ -967,7 +967,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               Ligação Google Analytics 4 (GA4)
             </h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Cola aqui o teu ID do Google Analytics 4 (G-XXXXXXXXXX) ou Google Tag Manager (GTM-XXXXXXXX) para ativar relatórios completos em tempo real sem precisar de novo deploy.
+              Cole aqui seu ID do Google Analytics 4 (G-XXXXXXXXXX) ou Google Tag Manager (GTM-XXXXXXXX) para ativar relatórios completos em tempo real sem precisar de novo deploy.
             </p>
           </div>
           <span
@@ -993,7 +993,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           />
           <button type="submit" className="btn btn-primary" disabled={ga4Saving}>
             <Check size={16} />
-            {ga4Saving ? 'A guardar…' : 'Guardar GA4'}
+            {ga4Saving ? 'Salvando…' : 'Salvar GA4'}
           </button>
           <a
             className="btn btn-secondary"
@@ -1022,7 +1022,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               Lembretes Diários (Push FCM & Canal de WhatsApp)
             </h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Cola o link do teu Canal de WhatsApp e a Web Push VAPID key do Firebase para ativar lembretes diários sem precisar de novo deploy.
+              Cole o link do seu Canal do WhatsApp e a Web Push VAPID key do Firebase para ativar lembretes diários sem precisar de novo deploy.
             </p>
           </div>
           <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
@@ -1047,10 +1047,10 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               });
               if (res?.config) {
                 onConfigSaved?.(res.config);
-                setRemStatus('✅ Definições de lembretes guardadas e ativas!');
+                setRemStatus('✅ Configurações de lembretes salvas e ativas!');
               }
             } catch (err) {
-              setRemStatus(err.message || 'Erro ao guardar lembretes.');
+              setRemStatus(err.message || 'Erro ao salvar lembretes.');
             } finally {
               setRemSaving(false);
             }
@@ -1079,11 +1079,11 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <button type="submit" className="btn btn-primary btn-sm" disabled={remSaving}>
               <Check size={15} />
-              {remSaving ? 'A guardar…' : 'Guardar Lembretes'}
+              {remSaving ? 'Salvando…' : 'Salvar Lembretes'}
             </button>
             <a
               className="btn btn-secondary btn-sm"
-              href="https://console.firebase.google.com/project/terriola-pt-game/settings/cloudmessaging"
+              href="https://console.firebase.google.com/project/voltinha-br-game/settings/cloudmessaging"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -1140,7 +1140,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <div className="row">
             <button type="submit" className="btn btn-terracotta btn-sm" disabled={pushSending || pushCount === 0}>
               <Send size={14} />
-              {pushSending ? 'A enviar…' : `Enviar Push (${pushCount})`}
+              {pushSending ? 'Enviando…' : `Enviar Push (${pushCount})`}
             </button>
           </div>
           {pushSendResult && (

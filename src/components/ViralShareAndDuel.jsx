@@ -14,9 +14,10 @@ import { ANIMAL_BY_ID, NO_MATCH_ANIMAL } from '../data/animals.js';
 import { apiFetch } from '../firebase.js';
 import { generatePostalCard, shareOrDownloadPostal } from '../utils/shareCard.js';
 import { trackEvent } from '../utils/analytics.js';
+import { getPublicOrigin } from '../config/brand.js';
 
 export const VOLTINHA_SHARE_SLOGAN =
-  'Quanto mais rara a resposta, mais longe viajas por Portugal! 🧭';
+  'Quanto mais rara a resposta, mais longe você viaja pelo Brasil! 🧭';
 
 export function buildEmojiString(answers = []) {
   if (!Array.isArray(answers) || answers.length === 0) return '';
@@ -66,14 +67,14 @@ export function ChallengeIntroBanner({ challenge, onAccept, onDismiss }) {
         <div>
           <h2 style={{ fontSize: '1.38rem', lineHeight: 1.2 }}>
             <strong>{challenge.challengerName}</strong> fez{' '}
-            <span style={{ color: 'var(--terracotta)' }}>{challenge.totalKm} km</span> hoje — consegues bater?
+            <span style={{ color: 'var(--terracotta)' }}>{challenge.totalKm} km</span> hoje — você consegue bater?
           </h2>
           <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
-            {challenge.theme} · {challenge.animalEmojis || '🇵🇹'}
+            {challenge.theme} · {challenge.animalEmojis || '🇧🇷'}
             {challenge.timerOff ? ' (sem temporizador)' : ''}
           </p>
           <p style={{ fontSize: '0.82rem', color: 'var(--ink-soft)', marginTop: '0.2rem' }}>
-            As respostas de {challenge.challengerName} só são reveladas quando terminares as 7 perguntas.
+            As respostas de {challenge.challengerName} só são reveladas quando você terminar as 7 perguntas.
           </p>
         </div>
 
@@ -132,7 +133,7 @@ export function DuelComparisonCard({ challenge, myAnswers = [], myTotalKm = 0, j
   let verdictTitle = 'Empate épico!';
   let verdictTone = 'tie';
   if (diff > 0) {
-    verdictTitle = `Venceste por +${diff} km!`;
+    verdictTitle = `Você venceu por +${diff} km!`;
     verdictTone = 'win';
   } else if (diff < 0) {
     verdictTitle = `${ch.challengerName} venceu por +${Math.abs(diff)} km`;
@@ -141,10 +142,10 @@ export function DuelComparisonCard({ challenge, myAnswers = [], myTotalKm = 0, j
 
   const replyText =
     diff > 0
-      ? `🏆 Bati o teu desafio na Voltinha #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km (+${diff} km)\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
+      ? `🏆 Venci seu desafio na Voltinha Brasil #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km (+${diff} km)\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
       : diff === 0
-        ? `🤝 Empatámos na Voltinha #${numStr} com ${myTotalKm} km cada!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
-        : `⚔️ Aceitei o teu desafio na Voltinha #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km — desforra amanhã!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`;
+        ? `🤝 Empatamos na Voltinha Brasil #${numStr} com ${myTotalKm} km cada!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
+        : `⚔️ Aceitei seu desafio na Voltinha Brasil #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km — revanche amanhã!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`;
 
   function handleCopyReply() {
     navigator.clipboard?.writeText(replyText).then(() => {
@@ -311,15 +312,10 @@ export function ViralSharePanel({
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const hits = answers.filter((a) => a?.matched).length;
   const totalQ = journey?.questions?.length || answers.length || 7;
-  const shareUrl =
-    typeof window !== 'undefined' && window.location.hostname.includes('voltinha.pt')
-      ? 'https://voltinha.pt'
-      : typeof window !== 'undefined'
-        ? window.location.origin
-        : 'https://voltinha.pt';
+  const shareUrl = getPublicOrigin();
   const titleLine = journey?.isSpecial
-    ? `🇵🇹 Voltinha · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
-    : `🇵🇹 Voltinha #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
+    ? `🇧🇷 Voltinha Brasil · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
+    : `🇧🇷 Voltinha Brasil #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
   const trimmedNote = customNote.trim();
   const faunaLine = buildEmojiString(answers);
   const baseShareText = faunaLine
@@ -395,11 +391,11 @@ export function ViralSharePanel({
       shareUrl,
     });
     if (result === 'shared') {
-      setPostalNotice(card.isAnimated ? 'Postal GIF partilhado!' : 'Postal partilhado!');
+      setPostalNotice(card.isAnimated ? 'Postal GIF compartilhado!' : 'Postal compartilhado!');
     } else if (result === 'downloaded') {
       setPostalNotice(
         card.isAnimated
-          ? 'Postal GIF guardado! Pronto para partilhar animado no WhatsApp.'
+          ? 'Postal GIF salvo! Pronto para compartilhar animado no WhatsApp.'
           : 'Postal guardado em PNG! Pronto para publicar nas Stories ou no WhatsApp.'
       );
     }
@@ -418,7 +414,7 @@ export function ViralSharePanel({
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    setPostalNotice('Postal PNG (alta definição) descarregado!');
+    setPostalNotice('Postal PNG (alta definição) baixado!');
   }
 
   async function handleCreateChallenge(e) {
@@ -455,11 +451,11 @@ export function ViralSharePanel({
   }
 
   const challengeWhatsAppText = createdChallenge
-    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha #${numStr}!\n${faunaLine ? `${faunaLine}\n` : ''}${VOLTINHA_SHARE_SLOGAN}\nConsegues bater o meu resultado?\n${createdChallenge.url}`
+    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha Brasil #${numStr}!\n${faunaLine ? `${faunaLine}\n` : ''}${VOLTINHA_SHARE_SLOGAN}\nVocê consegue bater meu resultado?\n${createdChallenge.url}`
     : '';
 
   const quickNoteChips = [
-    'Quem consegue bater isto? 🔥',
+    'Quem consegue bater isso? 🔥',
     'Hoje foi difícil! 😅',
     'Feliz Natal! 🎄',
   ];
@@ -467,15 +463,15 @@ export function ViralSharePanel({
   return (
     <div className="viral-share-wrap viral-share-clean">
       <div className="viral-share-compact-row">
-        <span className="viral-share-label">Partilhar</span>
+        <span className="viral-share-label">Compartilhar</span>
         <a
           id="whatsapp-share-btn"
           className="btn-whatsapp viral-whatsapp-round"
           href={getWhatsAppHref(shareText.replace(shareUrl, `${shareUrl}/?src=wa`))}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Partilhar no WhatsApp"
-          title="Partilhar no WhatsApp"
+          aria-label="Compartilhar no WhatsApp"
+          title="Compartilhar no WhatsApp"
           onClick={() => trackEvent('whatsapp_share', { mode: shareMode, label: journey?.id })}
         >
           <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -490,7 +486,7 @@ export function ViralSharePanel({
           onClick={handleOpenPostal}
           disabled={generatingPostal}
         >
-          {generatingPostal ? 'A gerar…' : 'Postal'}
+          {generatingPostal ? 'Gerando…' : 'Postal'}
         </button>
       </div>
 
@@ -498,9 +494,9 @@ export function ViralSharePanel({
         <div className="duel-creator-box stack-sm" id="duel-creator-box">
           <div className="row-between">
             <div>
-              <strong style={{ fontSize: '0.98rem' }}>Desafia um amigo para a Voltinha #{numStr}</strong>
+              <strong style={{ fontSize: '0.98rem' }}>Desafie um amigo para a Voltinha #{numStr}</strong>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                O teu amigo joga as mesmas 7 perguntas sem spoilers — no fim veem quem ganhou etapa a etapa!
+                Seu amigo joga as mesmas 7 perguntas sem spoilers — no final vocês veem quem ganhou etapa por etapa!
               </p>
             </div>
             <button
@@ -519,7 +515,7 @@ export function ViralSharePanel({
                 id="challenger-name-input"
                 className="input"
                 maxLength={28}
-                placeholder="O teu nome ou alcunha (ex: Nuno)"
+                placeholder="Seu nome ou apelido (ex: Lucas)"
                 value={challengerName}
                 onChange={(e) => setChallengerName(e.target.value)}
                 style={{ flex: '1 1 200px' }}
@@ -531,7 +527,7 @@ export function ViralSharePanel({
                 disabled={creatingChallenge}
               >
                 <Swords size={16} />
-                {creatingChallenge ? 'A criar link…' : 'Criar link de desafio'}
+                {creatingChallenge ? 'Criando link…' : 'Criar link de desafio'}
               </button>
             </form>
           ) : (
@@ -651,7 +647,7 @@ export function ViralSharePanel({
                 onClick={handleSharePostalFile}
               >
                 <Share2 size={16} />
-                {postal?.isAnimated ? 'Partilhar GIF (WhatsApp)' : 'Partilhar Postal'}
+                {postal?.isAnimated ? 'Compartilhar GIF (WhatsApp)' : 'Compartilhar Postal'}
               </button>
               <button
                 id="download-postal-btn"
@@ -661,7 +657,7 @@ export function ViralSharePanel({
                 onClick={handleDownloadPostalOnly}
               >
                 <Download size={16} />
-                Guardar PNG (Stories)
+                Salvar PNG (Stories)
               </button>
             </div>
           </div>

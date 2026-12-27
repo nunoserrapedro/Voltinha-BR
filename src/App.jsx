@@ -36,6 +36,7 @@ import GarageModal from './components/GarageModal.jsx';
 import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
 import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
+import { getDisplayDomain } from './config/brand.js';
 import { FaunaIcon, MinimalistBombIcon, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
 import {
   VISUAL_THEMES,
@@ -130,7 +131,7 @@ export default function App() {
     const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
     if (path === '/privacidade') setTab('privacy');
     else if (path === '/termos') setTab('terms');
-    else if (path === '/contacto') setTab('contact');
+    else if (path === '/contacto' || path === '/contato') setTab('contact');
 
     const params = new URLSearchParams(window.location.search);
     const liga = params.get('liga');
@@ -239,7 +240,7 @@ export default function App() {
                 clearSyncedGuestRuns(res.syncedIds);
                 if (res.syncedCount > 0) {
                   setGuestSyncNotice(
-                    `Sincronizámos ${res.syncedCount} ${res.syncedCount === 1 ? 'jornada que jogaste' : 'jornadas que jogaste'} como convidado para a tua conta Google!`
+                    `Sincronizamos ${res.syncedCount} ${res.syncedCount === 1 ? 'jornada que você jogou' : 'jornadas que você jogou'} como convidado para sua conta Google!`
                   );
                 }
                 fetchGameData();
@@ -354,7 +355,7 @@ export default function App() {
           'O início de sessão com Google requer uma janela de navegador dedicada (não bloqueada por pop-ups).'
         );
       } else {
-        setAuthPopupError(err?.message || 'Não foi possível iniciar sessão.');
+        setAuthPopupError(err?.message || 'Não foi possível entrar.');
       }
       return null;
     }
@@ -485,7 +486,7 @@ export default function App() {
             {user && (profile?.streak || 0) > 0 && (
               <span
                 className="streak-chip streak-chip-discrete"
-                title={`Melhor série: ${profile?.bestStreak || profile.streak} dias · Folgas guardadas: ${profile?.restDaysBanked || 0}/2`}
+                title={`Melhor sequência: ${profile?.bestStreak || profile.streak} dias · Folgas salvas: ${profile?.restDaysBanked || 0}/2`}
               >
                 <img
                   src="/images/sprites/ico_streak.png"
@@ -537,7 +538,7 @@ export default function App() {
               rel="noopener noreferrer"
             >
               <ExternalLink size={14} />
-              Open in Browser to Sign In
+              Abrir no navegador para entrar
             </a>
           </div>
         )}
@@ -545,9 +546,9 @@ export default function App() {
         {approvedAppeals.length > 0 && (
           <div className="banner banner-gold" style={{ marginBottom: '1rem' }}>
             <div>
-              <strong>Boas notícias!</strong> A tua resposta{' '}
+              <strong>Boas notícias!</strong> Sua resposta{' '}
               {approvedAppeals.map((a) => `"${a.submittedText}" (+${a.awardedKm} km)`).join(', ')} foi
-              adicionada à lista e os teus quilómetros foram atualizados!
+              adicionada à lista e seus quilômetros foram atualizados!
             </div>
             <button className="btn btn-secondary btn-sm" onClick={dismissApprovedAppeals}>
               Fantástico!
@@ -559,7 +560,7 @@ export default function App() {
           <div className="banner banner-gold nudge-inbox-banner" style={{ marginBottom: '1rem' }} role="status">
             <div className="nudge-inbox-content">
               <strong>
-                {nudges.length === 1 ? 'Recebeste uma reação no ranking!' : `Recebeste ${nudges.length} reações no ranking!`}
+                {nudges.length === 1 ? 'Você recebeu uma reação no ranking!' : `Você recebeu ${nudges.length} reações no ranking!`}
               </strong>
               <div className="nudge-inbox-list">
                 {nudges.slice(0, 5).map((n) => (
@@ -711,17 +712,17 @@ export default function App() {
                 navigateTab('terms');
               }}
             >
-              Termos de Utilização
+              Termos de Uso
             </a>
             <span>·</span>
             <a
-              href="/contacto"
+              href="/contato"
               onClick={(e) => {
                 e.preventDefault();
                 navigateTab('contact');
               }}
             >
-              Contacto
+              Contato
             </a>
             <span>·</span>
             <a
@@ -735,7 +736,7 @@ export default function App() {
             </a>
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
-            © {new Date().getFullYear()} Voltinha · voltinha.pt · Feito em Portugal
+            © {new Date().getFullYear()} Voltinha Brasil · {getDisplayDomain()} · Feito para o Brasil
           </div>
         </footer>
         )}
@@ -841,12 +842,12 @@ export default function App() {
           className="voltinha-menu-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Menu Voltinha"
+          aria-label="Menu Voltinha Brasil"
           onClick={() => setMenuOpen(false)}
         >
           <div className="voltinha-menu-drawer" onClick={(e) => e.stopPropagation()}>
             <div className="row-between" style={{ paddingBottom: '0.65rem', borderBottom: '1px solid var(--border)' }}>
-              <strong style={{ fontSize: '1.08rem', fontFamily: 'var(--font-display)' }}>Menu · Voltinha</strong>
+              <strong style={{ fontSize: '1.08rem', fontFamily: 'var(--font-display)' }}>Menu · Voltinha Brasil</strong>
               <button
                 type="button"
                 className="duel-dismiss-btn"
@@ -860,9 +861,9 @@ export default function App() {
             <div className="stack-sm">
               <div className="menu-section-label">Como jogar</div>
               <div className="menu-howto-card">
-                <p><strong>1.</strong> 7 perguntas diárias sobre Portugal ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
-                <p><strong>2.</strong> <strong>Evita o óbvio:</strong> respostas raras valem até <strong>100 km</strong> (Lince-ibérico)!</p>
-                <p><strong>3.</strong> Soma até <strong>700 km</strong> e compara no Ranking.</p>
+                <p><strong>1.</strong> 7 perguntas diárias sobre o Brasil ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
+                <p><strong>2.</strong> <strong>Evite o óbvio:</strong> respostas raras valem até <strong>100 km</strong>!</p>
+                <p><strong>3.</strong> Some até <strong>700 km</strong> e compare no Ranking.</p>
                 <div className="menu-fauna-strip" aria-label="Escala dos 6 animais">
                   {ANIMALS.filter((a) => a.id !== 'espertinho').map((a) => (
                     <div key={a.id} className="menu-fauna-pill" title={`${a.name} · ${a.km} km`}>
@@ -939,7 +940,7 @@ export default function App() {
                   navigateTab('more');
                 }}
               >
-                <span>Guia completo e Definições</span>
+                <span>Guia completo e Configurações</span>
                 <span className="menu-row-sub">Abrir</span>
               </button>
             </div>

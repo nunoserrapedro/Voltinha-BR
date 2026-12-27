@@ -1,6 +1,6 @@
 /**
  * Real-time AI Selfie -> 16-bit Pixel-Art Cartoon Character ("Boneco") generator
- * for Voltinha's 100 km Iberian Lynx Collector Card.
+ * for Voltinha Brasil's 100 km Collector Card.
  *
  * Uses Vertex AI Gemini 2.5 Flash Image (global) via Cloud Run's built-in service account.
  * Privacy: images are processed strictly in memory and never stored to disk, Firestore, or logs.
@@ -8,7 +8,7 @@
 
 import { GoogleAuth } from 'google-auth-library';
 
-const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'terriola-pt-game';
+const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'voltinha-br-game';
 const VERTEX_LOCATION = 'global';
 const VERTEX_IMAGE_MODEL = 'gemini-2.5-flash-image';
 
@@ -28,8 +28,8 @@ async function getVertexAccessToken() {
 const AVATAR_PROMPT = [
   'Turn the person in this selfie into a charming 16-bit retro pixel-art cartoon character portrait (head and shoulders, facing forward, warm friendly smile).',
   'Keep their recognizable likeness: hairstyle, hair color, facial hair/beard if any, glasses if any, skin tone, eyebrows, and shirt/clothing style.',
-  'Style: classic 16-bit SNES/GBA video game character portrait matching Portuguese retro pixel art — bold chunky dark ink outlines (#16161D), clean flat vibrant color blocks, crisp visible pixel grid, zero photorealism.',
-  'Background: clean solid bright Portuguese azulejo sky blue (#2296E6) with no clutter from the original room/street.',
+  'Style: classic 16-bit SNES/GBA video game character portrait matching Voltinha Brasil retro pixel art — bold chunky dark ink outlines (#16161D), clean flat vibrant color blocks, crisp visible pixel grid, zero photorealism.',
+  'Background: clean solid bright tropical Brazilian sky blue (#2296E6) with no clutter from the original room/street.',
   'Composition: centered 1:1 square portrait with breathing room above the head so it fits cleanly inside a circular medallion badge.',
   'STRICT: NO text, NO borders, NO frames, NO watermarks.',
 ].join(' ');
