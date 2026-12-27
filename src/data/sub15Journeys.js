@@ -1,5 +1,5 @@
 /**
- * Voltinha Brasil Jovem / Sub-15 — 10 Voltinhas completas (70 perguntas)
+ * Voltinha Brasil Júnior / Sub-15 — 10 Voltinhas completas (70 perguntas)
  * 100% Brasil, pensado para crianças e jovens (8–15 anos), zero temas adultos.
  * Roda diariamente pelo calendário de São Paulo e no Modo Família.
  */
@@ -11,12 +11,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-01',
     number: 1,
-    badgeLabel: '🎒 Jovem #01',
+    badgeLabel: '🎒 Júnior #01',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-18',
     routeId: 'estrada_real',
-    theme: 'Rota dos Aventureiros (Jovem)',
+    theme: 'Rota dos Aventureiros (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -281,12 +281,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-02',
     number: 2,
-    badgeLabel: '🎒 Jovem #02',
+    badgeLabel: '🎒 Júnior #02',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-19',
     routeId: 'rio_santos',
-    theme: 'Praias & Craques (Jovem)',
+    theme: 'Praias & Craques (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -541,12 +541,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-03',
     number: 3,
-    badgeLabel: '🎒 Jovem #03',
+    badgeLabel: '🎒 Júnior #03',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-20',
     routeId: 'litoral_nordestino',
-    theme: 'Sol & Música no Nordeste (Jovem)',
+    theme: 'Sol & Música no Nordeste (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -785,12 +785,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-04',
     number: 4,
-    badgeLabel: '🎒 Jovem #04',
+    badgeLabel: '🎒 Júnior #04',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-21',
     routeId: 'serra_gaucha',
-    theme: 'Estádios & Aventura (Jovem)',
+    theme: 'Estádios & Aventura (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -1021,12 +1021,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-05',
     number: 5,
-    badgeLabel: '🎒 Jovem #05',
+    badgeLabel: '🎒 Júnior #05',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-22',
     routeId: 'pantanal',
-    theme: 'Ídolos do Pantanal (Jovem)',
+    theme: 'Ídolos do Pantanal (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -1272,12 +1272,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-06',
     number: 6,
-    badgeLabel: '🎒 Jovem #06',
+    badgeLabel: '🎒 Júnior #06',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-23',
     routeId: 'amazonia',
-    theme: 'Cinema & Amazônia (Jovem)',
+    theme: 'Cinema & Amazônia (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -1522,12 +1522,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-07',
     number: 7,
-    badgeLabel: '🎒 Jovem #07',
+    badgeLabel: '🎒 Júnior #07',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-24',
     routeId: 'chapada_diamantina',
-    theme: 'Regras do Jogo & Folclore (Jovem)',
+    theme: 'Regras do Jogo & Folclore (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -1743,12 +1743,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-08',
     number: 8,
-    badgeLabel: '🎒 Jovem #08',
+    badgeLabel: '🎒 Júnior #08',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-25',
     routeId: 'rio_santos',
-    theme: 'Pop, Games & Super-Heróis (Jovem)',
+    theme: 'Pop, Games & Super-Heróis (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -1995,12 +1995,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-09',
     number: 9,
-    badgeLabel: '🎒 Jovem #09',
+    badgeLabel: '🎒 Júnior #09',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-26',
     routeId: 'litoral_nordestino',
-    theme: 'Festivais, Moda & Fantasia (Jovem)',
+    theme: 'Festivais, Moda & Fantasia (Júnior)',
     isAbroad: false,
     questions: [
       {
@@ -2241,12 +2241,12 @@ export const SUB15_JOURNEYS = [
   {
     id: 'sub15-10',
     number: 10,
-    badgeLabel: '🎒 Jovem #10',
+    badgeLabel: '🎒 Júnior #10',
     isSpecial: false,
     isSub15: true,
     dateStr: '2026-12-27',
     routeId: 'estrada_real',
-    theme: 'Internet, Tech & Futebol Mundial (Jovem)',
+    theme: 'Internet, Tech & Futebol Mundial (Júnior)',
     isAbroad: false,
     questions: [
       {

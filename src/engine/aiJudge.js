@@ -101,7 +101,7 @@ export async function judgeAnswerWithAI({
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Brasil Clássico'}`,
+    `Modo: ${isSub15 ? 'Voltinha Júnior (Sub-15)' : 'Voltinha Brasil Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
@@ -206,7 +206,7 @@ export async function judgeBombAnswerFast({
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Jovem' : 'Clássico'}`,
+    `Modo: ${isSub15 ? 'Júnior' : 'Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
@@ -315,7 +315,7 @@ export async function judgeDailyAnswerLive({
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Jovem (Sub-15)' : 'Voltinha Brasil Clássico'}`,
+    `Modo: ${isSub15 ? 'Voltinha Júnior (Sub-15)' : 'Voltinha Brasil Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',

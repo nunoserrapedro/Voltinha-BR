@@ -764,10 +764,10 @@ export default function PlayView({
         <section className="home-hero-flat">
           <div className="home-hero-head">
             <span className="category-tag" style={{ display: 'inline-block', marginBottom: '0.3rem' }}>
-              {journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`} · {journey.route?.dayLabel || 'Hoje'}
+              {(journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`).replace(/Jovem/gi, 'Júnior')} · {journey.route?.dayLabel || 'Hoje'}
             </span>
             <h1 className="home-hero-title">
-              {journey.theme || journey.route?.name}
+              {String(journey.theme || journey.route?.name || '').replace(/\(Jovem\)/gi, '(Júnior)')}
             </h1>
           </div>
 
@@ -799,7 +799,7 @@ export default function PlayView({
                   className={`mode-toggle-btn sub15 ${gameMode === 'sub15' ? 'active' : ''}`}
                   onClick={() => onChangeGameMode('sub15')}
                 >
-                  <SheepJovemIcon size={20} /> Jovem
+                  <SheepJovemIcon size={20} /> Júnior
                 </button>
               </div>
             )}
@@ -833,7 +833,7 @@ export default function PlayView({
                   {matchingChallenge
                     ? 'Aceitar desafio'
                     : isSub15
-                      ? 'Jogar Voltinha Jovem'
+                      ? 'Jogar Voltinha Júnior'
                       : journey.isSpecial
                         ? `Jogar ${journey.badgeLabel || 'Especial'}`
                         : 'Jogar hoje'}
@@ -1411,7 +1411,7 @@ export default function PlayView({
             {guestRankSaved ? (
               <div className="row-between" style={{ gap: '0.5rem' }}>
                 <span>
-                  No <strong>{isSub15 ? 'Ranking Jovem' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
+                  No <strong>{isSub15 ? 'Ranking Júnior' : 'Ranking Geral'}</strong> como <strong>{guestRankSaved.nickname}</strong> ({guestRankSaved.todayKm} km)!
                 </span>
                 {onOpenRanking && (
                   <button type="button" className="btn btn-primary btn-sm" onClick={onOpenRanking}>
@@ -1422,7 +1422,7 @@ export default function PlayView({
             ) : (
               <form onSubmit={handleGuestRankSubmit} className="stack-sm">
                 <div>
-                  <strong>{isSub15 ? 'Entre no Ranking Jovem (sem login)' : 'Entre no Ranking Geral (sem login)'}</strong>
+                  <strong>{isSub15 ? 'Entre no Ranking Júnior (sem login)' : 'Entre no Ranking Geral (sem login)'}</strong>
                 </div>
                 <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
                   <input

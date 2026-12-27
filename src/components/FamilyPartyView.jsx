@@ -110,14 +110,14 @@ export default function FamilyPartyView({
     });
     map.set('sub15-08', {
       id: 'sub15-08',
-      title: '🎒 Voltinha Jovem · Pop, Games & Super-Heróis',
+      title: '🎒 Voltinha Júnior · Pop, Games & Super-Heróis',
       subtitle: 'Música, Tênis, Games, Bebidas, Parques e Super-Heróis',
-      badge: 'Jovem',
+      badge: 'Júnior',
     });
     for (const j of journeys || []) {
       if (!j?.id || map.has(j.id)) continue;
       const numStr = j.isSub15
-        ? (j.badgeLabel || `Jovem #${j.number}`)
+        ? (j.badgeLabel || `Júnior #${j.number}`)
         : j.number
           ? `#${String(j.number).padStart(3, '0')}`
           : j.badgeLabel || '';
@@ -125,7 +125,7 @@ export default function FamilyPartyView({
         id: j.id,
         title: `${j.isSub15 ? '🎒 ' : j.isToday ? '🧭 Hoje · ' : ''}${j.theme || j.routeName || j.id}`,
         subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
-        badge: j.isSub15 ? 'Jovem' : j.isToday ? 'Hoje' : 'Arquivo',
+        badge: j.isSub15 ? 'Júnior' : j.isToday ? 'Hoje' : 'Arquivo',
       });
     }
     return Array.from(map.values());

@@ -22,7 +22,7 @@ import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
   today: '🧭 Clássico',
-  sub15: '🎒 Voltinha Jovem',
+  sub15: '🎒 Voltinha Júnior',
   family: '👥 Grupo (Mesmo Tel.)',
   group_room: '📱 Sala de Grupo 24h',
   natal: '✨ Especial Natal',
@@ -433,7 +433,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                             </strong>
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.4rem' }}>
-                            <span>Clássico · Jovem</span>
+                            <span>Clássico · Júnior</span>
                             <strong>
                               {w.classicCompleted ?? 0} · {w.sub15Completed ?? 0}
                             </strong>
@@ -510,7 +510,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                     <div
                       key={i}
                       className="traffic-bar-col"
-                      title={`${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Jovem ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`}
+                      title={`${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Júnior ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`}
                     >
                       <span className="traffic-bar-val">{val > 0 ? val : ''}</span>
                       <div
@@ -546,7 +546,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 </div>
 
                 <div className="traffic-window-card">
-                  <div className="traffic-window-label">Voltinha Jovem (Sub-15)</div>
+                  <div className="traffic-window-label">Voltinha Júnior (Sub-15)</div>
                   <div className="traffic-window-main">
                     <strong style={{ color: 'var(--azulejo)' }}>{divSum.sub15?.uniquePlayers ?? 0}</strong>
                     <span>contas</span>
@@ -951,7 +951,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               {[
                 ['all', 'Todos'],
                 ['classic', '🧭 Clássico'],
-                ['sub15', '🎒 Jovem'],
+                ['sub15', '🎒 Júnior'],
                 ['special', '✨ Especiais'],
               ].map(([k, lbl]) => (
                 <button

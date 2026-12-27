@@ -108,11 +108,11 @@ export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, o
           const rawPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
           const editionPrefix = String(rawPrefix)
             .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-            .replace(/Sub-?15/gi, 'Jovem')
+            .replace(/Sub-?15|Jovem/gi, 'Júnior')
             .trim();
           const cleanTitle = String(j.theme || j.routeName || '')
-            .replace(/\s*\(Sub-?15\)/gi, '')
-            .replace(/Sub-?15/gi, 'Jovem')
+            .replace(/\s*\((Sub-?15|Jovem)\)/gi, ' (Júnior)')
+            .replace(/Sub-?15|Jovem/gi, 'Júnior')
             .trim();
           return (
             <div
