@@ -473,13 +473,6 @@ export default function App() {
               Arquivo
             </button>
             <button
-              className={`nav-btn ${tab === 'live' ? 'active' : ''}`}
-              onClick={() => navigateTab('live')}
-            >
-              <Radio size={16} />
-              Ao Vivo
-            </button>
-            <button
               className={`nav-btn ${tab === 'more' ? 'active' : ''}`}
               onClick={() => setMenuOpen(true)}
             >
