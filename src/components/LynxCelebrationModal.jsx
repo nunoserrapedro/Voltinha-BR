@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Download, Share2, Sparkles, Trash2, X } from 'lucide-react';
+import { Camera, Check, Download, Share2, Sparkles, Trash2, X } from 'lucide-react';
 import { apiFetch } from '../firebase.js';
+import { getPersistentGuestId } from '../utils/guestStorage.js';
 import {
   generateLynxCard,
   loadImageFromDataUrl,
@@ -9,6 +10,37 @@ import {
 } from '../utils/shareCard.js';
 import { trackEvent } from '../utils/analytics.js';
 import { getWhatsAppHref } from './ViralShareAndDuel.jsx';
+
+const DAILY_AVATAR_CACHE_KEY = 'voltinha_lynx_ai_avatar_v1';
+
+function getLisbonDayKey() {
+  try {
+    return new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' });
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+function loadCachedDailyAvatar() {
+  try {
+    const raw = localStorage.getItem(DAILY_AVATAR_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed?.date === getLisbonDayKey() && typeof parsed?.dataUrl === 'string') {
+      return parsed.dataUrl;
+    }
+  } catch {}
+  return null;
+}
+
+function saveCachedDailyAvatar(dataUrl) {
+  try {
+    localStorage.setItem(
+      DAILY_AVATAR_CACHE_KEY,
+      JSON.stringify({ date: getLisbonDayKey(), dataUrl })
+    );
+  } catch {}
+}
 
 export default function LynxCelebrationModal({
   open,
@@ -22,12 +54,22 @@ export default function LynxCelebrationModal({
   const [loading, setLoading] = useState(false);
   const [generatingAvatar, setGeneratingAvatar] = useState(false);
   const [aiAvatarImg, setAiAvatarImg] = useState(null);
+  const [usedToday, setUsedToday] = useState(() => Boolean(loadCachedDailyAvatar()));
   const [selfieError, setSelfieError] = useState('');
   const [shareStatus, setShareStatus] = useState('');
   const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
+    const cachedUrl = loadCachedDailyAvatar();
+    if (cachedUrl) {
+      setUsedToday(true);
+      if (!aiAvatarImg) {
+        loadImageFromDataUrl(cachedUrl)
+          .then((img) => setAiAvatarImg(img))
+          .catch(() => {});
+      }
+    }
     const onKey = (e) => {
       if (e.key === 'Escape') onClose?.();
     };
@@ -68,25 +110,31 @@ export default function LynxCelebrationModal({
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || usedToday) return;
     setSelfieError('');
     setGeneratingAvatar(true);
     try {
       const { imageBase64, mimeType } = await prepareSelfieBase64(file, 512);
       const res = await apiFetch('/api/lynx-avatar', {
         method: 'POST',
-        body: JSON.stringify({ imageBase64, mimeType }),
+        body: JSON.stringify({
+          imageBase64,
+          mimeType,
+          guestId: getPersistentGuestId(),
+        }),
       });
       if (!res?.dataUrl) {
         throw new Error('Sem resposta de imagem.');
       }
+      saveCachedDailyAvatar(res.dataUrl);
+      setUsedToday(true);
       const img = await loadImageFromDataUrl(res.dataUrl);
       setAiAvatarImg(img);
       trackEvent('lynx_card_ai_avatar_created', { journey_id: journey?.id });
     } catch (err) {
-      setSelfieError(
-        err?.message || 'Não foi possível criar o boneco agora. Tenta outra foto.'
-      );
+      const msg = err?.message || 'Não foi possível criar o boneco agora. Tenta outra foto.';
+      if (msg.includes('Já criaste')) setUsedToday(true);
+      setSelfieError(msg);
     } finally {
       setGeneratingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -147,12 +195,12 @@ export default function LynxCelebrationModal({
         </button>
 
         <div className="lynx-modal-head">
-          <span className="lynx-kicker">+100 KM · AVISTAMENTO RARÍSSIMO</span>
+          <span className="lynx-kicker">+100 KM · PRIMEIRO LINCE DO DIA</span>
           <h2 id="lynx-modal-title" className="lynx-modal-title">
             Apanhaste o Lince-ibérico!
           </h2>
           <p className="lynx-modal-sub">
-            Sem spoilers da resposta — partilha no WhatsApp ou cria o teu boneco 16-bit com uma selfie.
+            Sem spoilers da resposta — partilha no WhatsApp ou cria o teu boneco 16-bit (1 por dia).
           </p>
         </div>
 
@@ -187,30 +235,36 @@ export default function LynxCelebrationModal({
           <button
             type="button"
             className="btn btn-secondary lynx-selfie-btn"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={generatingAvatar}
+            onClick={() => !usedToday && fileInputRef.current?.click()}
+            disabled={generatingAvatar || usedToday}
           >
-            {generatingAvatar ? <Sparkles size={17} /> : <Camera size={17} />}
+            {generatingAvatar ? (
+              <Sparkles size={17} />
+            ) : usedToday ? (
+              <Check size={17} />
+            ) : (
+              <Camera size={17} />
+            )}
             {generatingAvatar
               ? 'A criar o teu boneco…'
-              : aiAvatarImg
-                ? 'Criar novo boneco com outra foto'
-                : 'Criar o meu boneco 16-bit (selfie)'}
+              : usedToday
+                ? 'Boneco 16-bit de hoje criado ✓ (1/dia)'
+                : 'Criar o meu boneco 16-bit (1/dia)'}
           </button>
           {aiAvatarImg && !generatingAvatar && (
             <button
               type="button"
               className="lynx-remove-photo-btn"
               onClick={() => setAiAvatarImg(null)}
-              title="Voltar ao veículo"
-              aria-label="Voltar ao veículo"
+              title="Mostrar veículo em vez do boneco"
+              aria-label="Mostrar veículo em vez do boneco"
             >
               <Trash2 size={16} />
             </button>
           )}
         </div>
         <p className="lynx-privacy-note">
-          A foto não é guardada — é usada só na hora para desenhar o boneco e apagada de imediato.
+          1 boneco por dia no primeiro Lince · a foto nunca é guardada no servidor.
         </p>
         {selfieError && <p className="lynx-error-note">{selfieError}</p>}
 

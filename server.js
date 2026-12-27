@@ -7925,7 +7925,8 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
 });
 
 // ── AI 16-bit Cartoon Avatar for Lince 100 km Collector Card ──────────────────
-const lynxAvatarRateMap = new Map(); // ip -> { count, resetAt }
+// Strictly limited to 1 generation per player per Lisbon day (first Lince of the day).
+const lynxAvatarDailyCache = new Set(); // `${dateStr}_${actorHash}` fast in-memory guard
 
 app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
   try {
@@ -7936,21 +7937,32 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
       });
     }
 
+    const todayStr = getLisbonDateStr();
+    const rawGuestId = String(req.body?.guestId || '').trim();
     const ip =
       String(req.headers['x-forwarded-for'] || req.ip || 'unknown')
         .split(',')[0]
         .trim() || 'unknown';
-    const now = Date.now();
-    const bucket = lynxAvatarRateMap.get(ip);
-    if (bucket && bucket.resetAt > now) {
-      if (bucket.count >= 8) {
-        return res.status(429).json({
-          error: 'Já criaste vários bonecos nesta hora. Tenta novamente daqui a pouco.',
-        });
-      }
-      bucket.count += 1;
-    } else {
-      lynxAvatarRateMap.set(ip, { count: 1, resetAt: now + 60 * 60 * 1000 });
+    const rawActor = req.user?.uid
+      ? `uid:${req.user.uid}`
+      : /^vg_[a-zA-Z0-9_-]{8,48}$/.test(rawGuestId)
+        ? `guest:${rawGuestId}`
+        : `ip:${ip}`;
+    const actorHash = crypto.createHash('sha256').update(rawActor).digest('hex').slice(0, 24);
+    const usageDocId = `${todayStr}_${actorHash}`;
+
+    const limitMsg =
+      'Já criaste o teu boneco 16-bit do Lince hoje! Amanhã tens direito a um novo no teu primeiro Lince do dia.';
+
+    if (lynxAvatarDailyCache.has(usageDocId)) {
+      return res.status(429).json({ error: limitMsg, dailyLimitReached: true });
+    }
+
+    const usageRef = db.collection('lynxAvatarDailyUsage').doc(usageDocId);
+    const usageSnap = await usageRef.get();
+    if (usageSnap.exists) {
+      lynxAvatarDailyCache.add(usageDocId);
+      return res.status(429).json({ error: limitMsg, dailyLimitReached: true });
     }
 
     const rawBase64 = String(req.body?.imageBase64 || '').trim();
@@ -7966,6 +7978,17 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
       imageBase64: rawBase64,
       mimeType,
     });
+
+    // Record daily usage only after successful generation
+    lynxAvatarDailyCache.add(usageDocId);
+    await usageRef
+      .set({
+        dateStr: todayStr,
+        actorHash,
+        createdAt: new Date().toISOString(),
+      })
+      .catch(() => {});
+
     res.set('Cache-Control', 'no-store');
     return res.json({
       dataUrl: `data:${avatar.mimeType};base64,${avatar.dataBase64}`,

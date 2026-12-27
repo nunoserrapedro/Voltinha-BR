@@ -426,10 +426,21 @@ export default function PlayView({
         setLastRejectedText('');
         setPhase('reveal_q');
         if (res.km >= 100) {
-          const cat = currentQuestion.category;
-          setTimeout(() => {
-            setLynxModalData({ category: cat });
-          }, 550);
+          const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Lisbon' });
+          let alreadyPoppedToday = false;
+          try {
+            alreadyPoppedToday = localStorage.getItem('voltinha_first_lynx_date_v1') === todayKey;
+          } catch {}
+          const alreadyHadLynxInRun = answers.some((a) => a?.matched && a.km >= 100);
+          if (!alreadyPoppedToday && !alreadyHadLynxInRun) {
+            try {
+              localStorage.setItem('voltinha_first_lynx_date_v1', todayKey);
+            } catch {}
+            const cat = currentQuestion.category;
+            setTimeout(() => {
+              setLynxModalData({ category: cat });
+            }, 550);
+          }
         }
       } else if (res.status === 'did_you_mean') {
         playSoftReject(soundEnabled);
