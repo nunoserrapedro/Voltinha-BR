@@ -1,11 +1,43 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import {
+  initializeAppCheck,
+  ReCaptchaEnterpriseProvider,
+  getToken as getAppCheckToken,
+} from 'firebase/app-check';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
+
+const APP_CHECK_SITE_KEY = '6Lf-PlIuAAAAAIKyc1xXlB52Q5QDfHz7YzsvtKUp';
+let appCheckInstance = null;
+
+if (typeof window !== 'undefined') {
+  try {
+    appCheckInstance = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (err) {
+    console.warn('[AppCheck] init skipped:', err?.message || err);
+  }
+}
+
+async function getSafeAppCheckToken() {
+  if (!appCheckInstance) return '';
+  try {
+    const res = await Promise.race([
+      getAppCheckToken(appCheckInstance, false),
+      new Promise((resolve) => setTimeout(() => resolve(null), 1800)),
+    ]);
+    return res?.token || '';
+  } catch {
+    return '';
+  }
+}
 
 export const OperationType = {
   CREATE: 'create',
@@ -83,6 +115,21 @@ export async function apiFetch(url, options = {}) {
   if (auth.currentUser) {
     const token = await auth.currentUser.getIdToken();
     headers.Authorization = `Bearer ${token}`;
+  }
+
+  // Silently attach Firebase App Check token on AI-backed endpoints
+  if (
+    appCheckInstance &&
+    typeof url === 'string' &&
+    (url.includes('/api/lynx-avatar') ||
+      url.includes('/check') ||
+      url.includes('/api/appeals') ||
+      url.includes('/api/bomb/'))
+  ) {
+    const acToken = await getSafeAppCheckToken();
+    if (acToken) {
+      headers['X-Firebase-AppCheck'] = acToken;
+    }
   }
 
   const controller = new AbortController();

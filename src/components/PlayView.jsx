@@ -355,6 +355,13 @@ export default function PlayView({
     setPhase('playing');
   }
 
+  function upsertAnswerRecord(prev, record) {
+    const filtered = (Array.isArray(prev) ? prev : []).filter(
+      (a) => a?.questionIndex !== record.questionIndex
+    );
+    return [...filtered, record].sort((a, b) => a.questionIndex - b.questionIndex);
+  }
+
   function handleTimeout() {
     if (phase !== 'playing') return;
     playSoftReject(soundEnabled);
@@ -368,8 +375,7 @@ export default function PlayView({
       animalId: 'nenhum',
       matched: false,
     };
-    const nextAnswers = [...answers, missRecord];
-    setAnswers(nextAnswers);
+    setAnswers((prev) => upsertAnswerRecord(prev, missRecord));
     setCurrentReveal({
       matched: false,
       animal: NO_MATCH_ANIMAL,
@@ -406,7 +412,7 @@ export default function PlayView({
           animalId: res.animal.id,
           matched: true,
         };
-        setAnswers((prev) => [...prev, record]);
+        setAnswers((prev) => upsertAnswerRecord(prev, record));
         setCurrentReveal({
           matched: true,
           animal: res.animal,

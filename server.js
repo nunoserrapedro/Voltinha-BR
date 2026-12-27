@@ -8,6 +8,7 @@ import { initializeApp, applicationDefault, getApps } from 'firebase-admin/app';
 import { getAuth as getAdminAuth } from 'firebase-admin/auth';
 import { getFirestore as getAdminFirestore } from 'firebase-admin/firestore';
 import { getMessaging as getAdminMessaging } from 'firebase-admin/messaging';
+import { getAppCheck as getAdminAppCheck } from 'firebase-admin/app-check';
 
 import { SEED_JOURNEYS } from './src/data/journeys.js';
 import { getAnimalForKm } from './src/data/animals.js';
@@ -43,7 +44,19 @@ const adminApp = getApps().length
     });
 
 const adminAuth = getAdminAuth(adminApp);
+const adminAppCheck = getAdminAppCheck(adminApp);
 const db = getAdminFirestore(adminApp, firebaseConfig.firestoreDatabaseId);
+
+async function verifyAppCheckRequest(req) {
+  const token = String(req.headers['x-firebase-appcheck'] || '').trim();
+  if (!token) return { ok: false, reason: 'missing' };
+  try {
+    const claims = await adminAppCheck.verifyToken(token);
+    return { ok: true, appId: claims?.appId || '' };
+  } catch (err) {
+    return { ok: false, reason: err?.code || 'invalid' };
+  }
+}
 
 const ADMIN_EMAILS = new Set(['nunoserrapedro@gmail.com', 'pedropalmafelix@gmail.com']);
 const TODAY_JOURNEY_ID = '008';
@@ -778,7 +791,7 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
 });
 
 // Validate a single answer server-side
-app.post('/api/journeys/:id/check', async (req, res) => {
+app.post('/api/journeys/:id/check', optionalAuth, async (req, res) => {
   try {
     const todayLisbonStr = getLisbonDateStr();
     await ensureSeeded();
@@ -841,16 +854,19 @@ app.post('/api/journeys/:id/check', async (req, res) => {
         !/^\d+$/.test(key) &&
         !/(.)\1{3,}/.test(key);
 
-      // 1. Live AI Judge fallback (~450-800ms, cached) so valid rare answers or minor preposition/spelling variants count immediately
+      // 1. Live AI Judge fallback (~450-800ms, cached) — protected by Firebase App Check (or signed-in Firebase Auth)
       if (isLiveAiCandidate) {
-        const aiRes = await judgeDailyAnswerLive({
-          prompt: question.prompt,
-          ruleNote: question.ruleNote || '',
-          category: question.category || '',
-          existingSample: (question.answers || []).slice(0, 10).map((a) => a.name),
-          submittedText: normInvalid,
-          isSub15: Boolean(journey.isSub15),
-        });
+        const appCheck = req.user ? { ok: true } : await verifyAppCheckRequest(req);
+        const aiRes = appCheck.ok
+          ? await judgeDailyAnswerLive({
+              prompt: question.prompt,
+              ruleNote: question.ruleNote || '',
+              category: question.category || '',
+              existingSample: (question.answers || []).slice(0, 10).map((a) => a.name),
+              submittedText: normInvalid,
+              isSub15: Boolean(journey.isSub15),
+            })
+          : { evaluated: false, valid: false };
 
         if (aiRes?.evaluated && aiRes?.valid && aiRes.canonicalName) {
           const canonical = aiRes.canonicalName;
@@ -1360,8 +1376,20 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
       return res.json({ run: existingRun.data(), alreadyCompleted: true });
     }
 
-    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 14) : [];
     const timerOff = Boolean(req.body?.timerOff);
+
+    // Map answers by explicit questionIndex (preferring matched entries if duplicates ever occur)
+    const byQIdx = new Map();
+    for (const item of rawAnswers) {
+      const qi = Number(item?.questionIndex);
+      if (Number.isInteger(qi) && qi >= 0 && qi < journey.questions.length) {
+        const prevItem = byQIdx.get(qi);
+        if (!prevItem || (item?.matched && !prevItem?.matched)) {
+          byQIdx.set(qi, item);
+        }
+      }
+    }
 
     // Re-validate every answer server-side to guarantee fair scoring
     const verifiedAnswers = [];
@@ -1370,9 +1398,13 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
 
     for (let i = 0; i < journey.questions.length; i++) {
       const q = journey.questions[i];
-      const submitted = rawAnswers[i];
+      const submitted = byQIdx.get(i) ?? rawAnswers[i];
       const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
-      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
+      const canonFallback = typeof submitted?.canonicalName === 'string' ? submitted.canonicalName : '';
+      let matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
+      if (matched.status !== 'matched' && canonFallback) {
+        matched = matchAnswer(q, canonFallback, { relaxedSpelling: Boolean(journey.isSub15) });
+      }
 
       if (matched.status === 'matched') {
         const qMap = { ...(updatedAnswerCounts[String(i)] || {}) };
@@ -1750,14 +1782,28 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
       return res.status(400).json({ error: 'Só a Voltinha de hoje conta para o Ranking Geral.' });
     }
 
-    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
+    const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 14) : [];
+    const byQIdx = new Map();
+    for (const item of rawAnswers) {
+      const qi = Number(item?.questionIndex);
+      if (Number.isInteger(qi) && qi >= 0 && qi < (journey.questions || []).length) {
+        const prevItem = byQIdx.get(qi);
+        if (!prevItem || (item?.matched && !prevItem?.matched)) {
+          byQIdx.set(qi, item);
+        }
+      }
+    }
     const answerCounts = journey.answerCounts || {};
     let totalKm = 0;
     for (let i = 0; i < (journey.questions || []).length; i++) {
       const q = journey.questions[i];
-      const submitted = rawAnswers[i];
+      const submitted = byQIdx.get(i) ?? rawAnswers[i];
       const text = typeof submitted?.answerText === 'string' ? submitted.answerText : '';
-      const matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
+      const canonFallback = typeof submitted?.canonicalName === 'string' ? submitted.canonicalName : '';
+      let matched = text ? matchAnswer(q, text, { relaxedSpelling: Boolean(journey.isSub15) }) : { status: 'no_match' };
+      if (matched.status !== 'matched' && canonFallback) {
+        matched = matchAnswer(q, canonFallback, { relaxedSpelling: Boolean(journey.isSub15) });
+      }
       if (matched.status === 'matched') {
         const qMap = answerCounts[String(i)] || {};
         totalKm += resolveVerifiedKm({
@@ -4419,6 +4465,28 @@ app.post('/api/curator/appeals/:appealId/review', requireAuth, requireAdmin, asy
         const pSnap = await profileRef.get();
         if (pSnap.exists) {
           await profileRef.update({ totalKm: (pSnap.data().totalKm || 0) + delta });
+        }
+
+        if (run.isDaily && !run.timerOff) {
+          const lbRef = db.collection('leaderboardEntries').doc(appeal.ownerId);
+          const lbSnap = await lbRef.get();
+          if (lbSnap.exists) {
+            const lb = lbSnap.data();
+            const lbPatch = {
+              allTimeKm: (lb.allTimeKm || 0) + delta,
+              updatedAt: new Date().toISOString(),
+            };
+            if (lb.todayDate && lb.todayDate === run.dateStr) {
+              lbPatch.todayKm = (lb.todayKm || 0) + delta;
+            }
+            if (lb.weekKey && run.dateStr && lb.weekKey === getWeekKey(run.dateStr)) {
+              lbPatch.weekKm = (lb.weekKm || 0) + delta;
+            }
+            if (lb.monthKey && run.dateStr && lb.monthKey === getMonthKey(run.dateStr)) {
+              lbPatch.monthKm = (lb.monthKm || 0) + delta;
+            }
+            await lbRef.update(lbPatch).catch(() => {});
+          }
         }
 
         const memSnap = await db.collection('leagueMembers').where('ownerId', '==', appeal.ownerId).get();
@@ -7859,8 +7927,15 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
 // ── AI 16-bit Cartoon Avatar for Lince 100 km Collector Card ──────────────────
 const lynxAvatarRateMap = new Map(); // ip -> { count, resetAt }
 
-app.post('/api/lynx-avatar', async (req, res) => {
+app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
   try {
+    const appCheck = await verifyAppCheckRequest(req);
+    if (!appCheck.ok && !req.user) {
+      return res.status(401).json({
+        error: 'Verificação de segurança necessária. Recarrega a página e tenta novamente.',
+      });
+    }
+
     const ip =
       String(req.headers['x-forwarded-for'] || req.ip || 'unknown')
         .split(',')[0]
