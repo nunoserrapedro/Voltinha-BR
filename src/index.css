@@ -9019,22 +9019,59 @@ button:focus:not(:focus-visible) {
 .header-user-discrete {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 6px !important;
-  min-height: 34px !important;
-  padding: 4px 10px 4px 6px !important;
+  gap: 7px !important;
+  min-height: 36px !important;
+  padding: 3px 12px 3px 4px !important;
   border-radius: 999px !important;
-  border: 1px solid var(--border) !important;
+  border: 1px solid rgba(18, 103, 126, 0.2) !important;
   background: var(--surface) !important;
   color: var(--ink) !important;
-  font-size: 0.84rem !important;
+  font-size: 0.85rem !important;
   font-weight: 700 !important;
   cursor: pointer;
+  box-shadow: 0 1px 3px rgba(22, 22, 29, 0.05);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.12s ease;
+}
+
+.header-user-discrete:hover {
+  border-color: rgba(18, 103, 126, 0.42) !important;
+  box-shadow: 0 2px 8px rgba(18, 103, 126, 0.14);
+}
+
+.header-user-avatar-chip {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(18, 103, 126, 0.09);
+  border: 1px solid rgba(18, 103, 126, 0.18);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.header-user-vehicle-img {
+  width: 24px !important;
+  height: 24px !important;
+  object-fit: contain !important;
+  image-rendering: auto !important;
 }
 
 [data-theme='dark'] .header-user-discrete {
-  background: #1d1d31 !important;
-  border-color: #343452 !important;
-  color: #f8f4ec !important;
+  background: #15262e !important;
+  border-color: rgba(45, 212, 191, 0.24) !important;
+  color: #f7f4ec !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.24);
+}
+
+[data-theme='dark'] .header-user-discrete:hover {
+  border-color: rgba(45, 212, 191, 0.48) !important;
+}
+
+[data-theme='dark'] .header-user-avatar-chip {
+  background: rgba(45, 212, 191, 0.14);
+  border-color: rgba(45, 212, 191, 0.28);
 }
 
 /* Home: flat hero, exactly 24px above title, edge-to-edge scene without frame or border-radius */
@@ -10214,7 +10251,7 @@ button:focus:not(:focus-visible) {
 /* Boreen-style Results percentile headline + prominent Share CTA + Banter challenge (Voltinha BR palette) */
 .summary-percentile-headline {
   font-size: 0.98rem;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
   margin-top: 0.15rem;
   line-height: 1.35;
@@ -10229,13 +10266,26 @@ button:focus:not(:focus-visible) {
   color: #2dd4bf;
 }
 
+.summary-hero-head .summary-rank-line {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  margin-top: 0.1rem;
+}
+
 .viral-share-hero-row {
   display: flex;
   align-items: stretch;
   gap: 0.55rem;
   width: 100%;
   max-width: 440px;
-  margin: 0.25rem auto 0.15rem;
+  margin: 0.35rem auto 0.5rem;
+}
+
+@media (max-width: 719px) {
+  .bomb-fab-wrap {
+    display: none !important;
+  }
 }
 
 .viral-share-hero-btn {
