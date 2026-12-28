@@ -5,15 +5,9 @@ import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
 import { SUB15_JOURNEYS } from './sub15Journeys.js';
 import { SUB15_PACKS } from './sub15Packs.js';
 
-export const CATEGORIES = [
-  'Vida Brasileira',
-  'Geografia',
-  'Música & Entretenimento',
-  'História',
-  'Esporte',
-  'Cultura & Língua',
-  'Cultura Geral',
-];
+import { CATEGORIES } from './categories.js';
+
+export { CATEGORIES };
 
 const DAILY_JOURNEYS_001_008 = [
   // =========================================================================

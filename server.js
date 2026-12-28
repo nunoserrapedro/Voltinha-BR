@@ -105,10 +105,41 @@ function getMsUntilLisbonMidnight(now = new Date()) {
   return Math.max(1000, (86400 - elapsedSec) * 1000);
 }
 
-async function getAllJourneys() {
+const JOURNEYS_CACHE_TTL_MS = 60 * 1000;
+let journeysCacheData = null;
+let journeysCacheAt = 0;
+let journeysCacheInFlight = null;
+
+function invalidateJourneysCache() {
+  journeysCacheData = null;
+  journeysCacheAt = 0;
+}
+
+async function getAllJourneys(forceRefresh = false) {
   await ensureSeeded();
-  const snap = await db.collection('journeys').get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  const now = Date.now();
+  if (!forceRefresh && journeysCacheData && now - journeysCacheAt < JOURNEYS_CACHE_TTL_MS) {
+    return journeysCacheData;
+  }
+  if (!forceRefresh && journeysCacheInFlight) {
+    return journeysCacheInFlight;
+  }
+  const reqPromise = db
+    .collection('journeys')
+    .get()
+    .then((snap) => {
+      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      journeysCacheData = list;
+      journeysCacheAt = Date.now();
+      return list;
+    })
+    .finally(() => {
+      if (journeysCacheInFlight === reqPromise) {
+        journeysCacheInFlight = null;
+      }
+    });
+  journeysCacheInFlight = reqPromise;
+  return reqPromise;
 }
 
 const AUTOPILOT_CORE_CATEGORIES = [
@@ -260,6 +291,7 @@ async function ensureTodayJourneyAutopilot(allJourneys, todayLisbonStr) {
       };
 
       await db.collection('journeys').doc(nextId).set(newJourney);
+      invalidateJourneysCache();
       console.log(`Autopilot created curated daily Voltinha #${nextId} for ${todayLisbonStr} (route=${routeId}).`);
       return newJourney;
     } catch (err) {
@@ -1394,6 +1426,7 @@ app.post('/api/journeys/:id/record-guest', async (req, res) => {
         guestTotalKm += resolveVerifiedKm({
           journeyId: journey.id,
           qIdx: i,
+          question: q,
           matchedAnswer: matched.answer,
           submitted,
           qCounts: journey.answerCounts?.[String(i)] || {},
@@ -1481,6 +1514,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
         const km = resolveVerifiedKm({
           journeyId: journey.id,
           qIdx: i,
+          question: q,
           matchedAnswer: matched.answer,
           submitted,
           qCounts: qMap,
@@ -1878,6 +1912,7 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
         totalKm += resolveVerifiedKm({
           journeyId: journey.id,
           qIdx: i,
+          question: q,
           matchedAnswer: matched.answer,
           submitted,
           qCounts: qMap,
@@ -6330,6 +6365,7 @@ app.post('/api/curator/journeys', requireAuth, requireAdmin, async (req, res) =>
     };
 
     await db.collection('journeys').doc(id).set(newJourney);
+    invalidateJourneysCache();
 
     // Mark any promoted community UGC suggestions as 'scheduled'
     const promotedIds = Array.from(
@@ -6650,7 +6686,7 @@ app.post('/api/live-rooms/:code/answer', async (req, res) => {
 // =========================================================================
 // 1v1 CHALLENGES ("Desafia um Amigo" · ?desafio=XXXX)
 // =========================================================================
-const VALID_KM_TIERS = new Set([0, 10, 25, 40, 55, 75, 100]);
+const VALID_KM_TIERS = new Set([0, 10, 15, 25, 40, 55, 75, 100]);
 
 function escapeHtmlAttr(str) {
   return String(str || '')
@@ -6711,20 +6747,25 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
       let km = 0;
 
       if (a.matched && candidate) {
-        const hit = (q.answers || []).find(
+        let hitAnswer = (q.answers || []).find(
           (opt) => normalizePt(opt.name) === normalizePt(candidate)
         );
-        if (hit) {
+        if (!hitAnswer) {
+          const m = matchAnswer(q, candidate, { relaxedSpelling: Boolean(journey.isSub15) });
+          if (m.status === 'matched') hitAnswer = m.answer;
+        }
+        if (hitAnswer) {
           matched = true;
-          canonicalName = hit.name;
-          km = Number(hit.km) || 0;
-        } else {
-          const m = matchAnswer(q, candidate);
-          if (m.status === 'matched') {
-            matched = true;
-            canonicalName = m.answer.name;
-            km = Number(m.answer.km) || 0;
-          }
+          canonicalName = hitAnswer.name;
+          km = resolveVerifiedKm({
+            journeyId: journey.id,
+            qIdx: idx,
+            question: q,
+            matchedAnswer: hitAnswer,
+            submitted: a,
+            qCounts: journey.answerCounts?.[String(idx)] || {},
+            excludeSelf: true,
+          });
         }
       }
 
@@ -6897,29 +6938,46 @@ app.post('/api/sync-guest-runs', requireAuth, async (req, res) => {
         continue;
       }
 
-      // Server-validate each guest answer against canonical answers (anti-tamper)
+      // Server-validate each guest answer using resolveVerifiedKm (honoring signed kmSeal from /check)
+      const byQIdx = new Map();
+      for (const item of r.answers || []) {
+        const qi = Number(item?.questionIndex);
+        if (Number.isInteger(qi) && qi >= 0 && qi < (journey.questions || []).length) {
+          const prevItem = byQIdx.get(qi);
+          if (!prevItem || (item?.matched && !prevItem?.matched)) {
+            byQIdx.set(qi, item);
+          }
+        }
+      }
+      const answerCounts = journey.answerCounts || {};
+
       const validatedAnswers = journey.questions.map((q, idx) => {
-        const a = r.answers[idx] || {};
+        const a = byQIdx.get(idx) ?? r.answers[idx] ?? {};
         const candidate = String(a.canonicalName || a.answerText || '').trim();
         let matched = false;
         let canonicalName = null;
         let km = 0;
 
         if (a.matched && candidate) {
-          const hit = (q.answers || []).find(
+          let hitAnswer = (q.answers || []).find(
             (opt) => normalizePt(opt.name) === normalizePt(candidate)
           );
-          if (hit) {
+          if (!hitAnswer) {
+            const m = matchAnswer(q, candidate, { relaxedSpelling: Boolean(journey.isSub15) });
+            if (m.status === 'matched') hitAnswer = m.answer;
+          }
+          if (hitAnswer) {
             matched = true;
-            canonicalName = hit.name;
-            km = Number(hit.km) || 0;
-          } else {
-            const m = matchAnswer(q, candidate);
-            if (m.status === 'matched') {
-              matched = true;
-              canonicalName = m.answer.name;
-              km = Number(m.answer.km) || 0;
-            }
+            canonicalName = hitAnswer.name;
+            km = resolveVerifiedKm({
+              journeyId: journey.id,
+              qIdx: idx,
+              question: q,
+              matchedAnswer: hitAnswer,
+              submitted: a,
+              qCounts: answerCounts[String(idx)] || {},
+              excludeSelf: true,
+            });
           }
         }
         if (!VALID_KM_TIERS.has(km)) km = 0;
