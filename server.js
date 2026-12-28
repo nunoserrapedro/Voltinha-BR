@@ -19,7 +19,7 @@ import { BOMB_TEEN_QUESTIONS } from './src/data/bombTeenDeck.js';
 import { levenshtein, matchAnswer, normalizePt, singularizePhrasePt } from './src/engine/matcher.js';
 import { judgeAnswerWithAI, judgeBombAnswerFast, judgeDailyAnswerLive } from './src/engine/aiJudge.js';
 import { generatePixelCartoonAvatar } from './src/engine/aiAvatar.js';
-import { PUBLIC_SITE_URL } from './src/config/brand.js';
+import { PUBLIC_SITE_DOMAIN, PUBLIC_SITE_URL } from './src/config/brand.js';
 import {
   DEFAULT_COOLDOWN_DAYS,
   addDaysToDateStr,
@@ -108,38 +108,58 @@ function getMsUntilLisbonMidnight(now = new Date()) {
 const JOURNEYS_CACHE_TTL_MS = 60 * 1000;
 let journeysCacheData = null;
 let journeysCacheAt = 0;
+let journeysCacheDateStr = '';
 let journeysCacheInFlight = null;
 
 function invalidateJourneysCache() {
   journeysCacheData = null;
   journeysCacheAt = 0;
+  journeysCacheDateStr = '';
 }
 
 async function getAllJourneys(forceRefresh = false) {
   await ensureSeeded();
   const now = Date.now();
-  if (!forceRefresh && journeysCacheData && now - journeysCacheAt < JOURNEYS_CACHE_TTL_MS) {
+  const todayDateStr = getLisbonDateStr();
+  const hasSameDayCache =
+    !forceRefresh &&
+    journeysCacheData &&
+    journeysCacheDateStr === todayDateStr;
+
+  if (hasSameDayCache && now - journeysCacheAt < JOURNEYS_CACHE_TTL_MS) {
     return journeysCacheData;
   }
-  if (!forceRefresh && journeysCacheInFlight) {
-    return journeysCacheInFlight;
+
+  const startFetch = () => {
+    if (journeysCacheInFlight) return journeysCacheInFlight;
+    const reqPromise = db
+      .collection('journeys')
+      .get()
+      .then((snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        journeysCacheData = list;
+        journeysCacheAt = Date.now();
+        journeysCacheDateStr = getLisbonDateStr();
+        return list;
+      })
+      .finally(() => {
+        if (journeysCacheInFlight === reqPromise) {
+          journeysCacheInFlight = null;
+        }
+      });
+    journeysCacheInFlight = reqPromise;
+    return reqPromise;
+  };
+
+  // Stale-while-revalidate on the same local date: serve warm cache immediately (0 ms) and refresh in background
+  if (hasSameDayCache) {
+    startFetch().catch((err) =>
+      console.warn('[JourneysCache] background refresh failed:', err?.message || err)
+    );
+    return journeysCacheData;
   }
-  const reqPromise = db
-    .collection('journeys')
-    .get()
-    .then((snap) => {
-      const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-      journeysCacheData = list;
-      journeysCacheAt = Date.now();
-      return list;
-    })
-    .finally(() => {
-      if (journeysCacheInFlight === reqPromise) {
-        journeysCacheInFlight = null;
-      }
-    });
-  journeysCacheInFlight = reqPromise;
-  return reqPromise;
+
+  return startFetch();
 }
 
 const PUBLIC_CONFIG_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -738,6 +758,33 @@ function buildPublicRoomState(room, journey) {
 }
 
 const app = express();
+
+const CANONICAL_APEX_HOST = String(PUBLIC_SITE_DOMAIN || 'partiu-br.cloud.run')
+  .replace(/^https?:\/\//i, '')
+  .replace(/^www\./i, '')
+  .replace(/\/.*$/, '')
+  .toLowerCase();
+
+// Canonical www -> apex 301 redirect for non-API GET/HEAD requests so Service Workers, Notification permissions, and guestIds stay unified on one origin
+app.use((req, res, next) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') && !req.path.startsWith('/api/')) {
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '')
+      .split(',')[0]
+      .trim()
+      .toLowerCase()
+      .replace(/:\d+$/, '');
+    if (
+      rawHost === `www.${CANONICAL_APEX_HOST}` ||
+      rawHost === 'www.voltinha.com.br' ||
+      rawHost === 'www.partiuquiz.com.br'
+    ) {
+      const targetApex = rawHost.slice(4);
+      return res.redirect(301, `https://${targetApex}${req.originalUrl}`);
+    }
+  }
+  return next();
+});
+
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
@@ -1430,11 +1477,18 @@ app.post('/api/journeys/:id/record-guest', async (req, res) => {
     if (!/^[a-zA-Z0-9_-]{8,64}$/.test(rawSid)) {
       return res.status(400).json({ error: 'Invalid sessionId' });
     }
+    const rawGuestId = String(req.body?.guestId || '').trim();
+    const validGuestId = /^vg_[a-zA-Z0-9_-]{8,48}$/.test(rawGuestId) ? rawGuestId : '';
+
     const dedupeKey = `${rawSid}:${req.params.id}`;
+    const journeyRef = db.collection('journeys').doc(req.params.id);
+
     if (RECORDED_GUEST_RUNS.has(dedupeKey)) {
+      if (validGuestId) {
+        await journeyRef.update({ [`playedGuests.${validGuestId}`]: true }).catch(() => {});
+      }
       return res.json({ ok: true, alreadyRecorded: true });
     }
-    const journeyRef = db.collection('journeys').doc(req.params.id);
     const journeySnap = await journeyRef.get();
     if (!journeySnap.exists) {
       return res.status(404).json({ error: 'Jornada não encontrada.' });
@@ -1442,6 +1496,9 @@ app.post('/api/journeys/:id/record-guest', async (req, res) => {
     const journey = { id: journeySnap.id, ...journeySnap.data() };
     if (journey.guestScores && typeof journey.guestScores[rawSid] === 'number') {
       RECORDED_GUEST_RUNS.add(dedupeKey);
+      if (validGuestId && !journey.playedGuests?.[validGuestId]) {
+        await journeyRef.update({ [`playedGuests.${validGuestId}`]: true }).catch(() => {});
+      }
       return res.json({ ok: true, alreadyRecorded: true });
     }
     const rawAnswers = Array.isArray(req.body?.answers) ? req.body.answers.slice(0, 7) : [];
@@ -1481,7 +1538,12 @@ app.post('/api/journeys/:id/record-guest', async (req, res) => {
       if (guestTotalKm > 0) {
         updatePatch[`guestScores.${rawSid}`] = guestTotalKm;
       }
+      if (validGuestId) {
+        updatePatch[`playedGuests.${validGuestId}`] = true;
+      }
       await journeyRef.update(updatePatch);
+    } else if (validGuestId) {
+      await journeyRef.update({ [`playedGuests.${validGuestId}`]: true }).catch(() => {});
     }
     return res.json({ ok: true });
   } catch (err) {
@@ -4745,25 +4807,30 @@ app.post('/api/reminders/subscribe', optionalAuth, async (req, res) => {
     if (!token || token.length < 20 || token.length > 512) {
       return res.status(400).json({ error: 'Token de notificação inválido.' });
     }
-    const preferredHour = [9, 13, 20].includes(Number(req.body?.preferredHour))
-      ? Number(req.body.preferredHour)
-      : 20;
+    const rawGuestId = String(req.body?.guestId || '').trim();
+    const validGuestId = /^vg_[a-zA-Z0-9_-]{8,48}$/.test(rawGuestId) ? rawGuestId : '';
     const tokenId = crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
 
-    await db
-      .collection('pushSubscribers')
-      .doc(tokenId)
-      .set(
-        {
-          token,
-          ownerId: req.user?.uid || null,
-          preferredHour,
-          timezone: 'America/Sao_Paulo',
-          active: true,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
+    const patch = {
+      token,
+      timezone: 'America/Sao_Paulo',
+      active: true,
+      updatedAt: new Date().toISOString(),
+    };
+    // Preserve existing ownerId if a signed-out silent sync runs on the same device
+    if (req.user?.uid) {
+      patch.ownerId = req.user.uid;
+    }
+    if (validGuestId) {
+      patch.guestId = validGuestId;
+    }
+    if ([9, 13, 20].includes(Number(req.body?.preferredHour))) {
+      patch.preferredHour = Number(req.body.preferredHour);
+    } else if (!req.body?.silentSync) {
+      patch.preferredHour = 20;
+    }
+
+    await db.collection('pushSubscribers').doc(tokenId).set(patch, { merge: true });
 
     return res.json({ ok: true });
   } catch (err) {
@@ -4771,6 +4838,71 @@ app.post('/api/reminders/subscribe', optionalAuth, async (req, res) => {
     return res.status(500).json({ error: 'Erro ao salvar assinatura de notificações.' });
   }
 });
+
+// Shared helper to load everyone who already played today (both signed-in users and guests)
+async function loadTodayPlayedSets(todayJourneyId, todayDateStr) {
+  const playedUids = new Set();
+  const playedGuestIds = new Set();
+
+  const tasks = [
+    db
+      .collection('leaderboardEntries')
+      .where('todayDate', '==', todayDateStr)
+      .get()
+      .catch(() => null),
+    db
+      .collection('leaderboardEntries')
+      .where('sub15TodayDate', '==', todayDateStr)
+      .get()
+      .catch(() => null),
+  ];
+
+  if (todayJourneyId) {
+    tasks.push(
+      db
+        .collection('journeyRuns')
+        .where('journeyId', '==', todayJourneyId)
+        .get()
+        .catch(() => null),
+      db
+        .collection('journeys')
+        .doc(todayJourneyId)
+        .get()
+        .catch(() => null)
+    );
+  }
+
+  const [lbClassicSnap, lbSub15Snap, runsSnap, freshJourneySnap] = await Promise.all(tasks);
+
+  for (const snap of [lbClassicSnap, lbSub15Snap]) {
+    if (!snap) continue;
+    for (const d of snap.docs) {
+      const data = d.data() || {};
+      if (d.id.startsWith('guest_')) {
+        playedGuestIds.add(d.id.slice(6));
+      } else {
+        playedUids.add(d.id);
+        if (data.ownerId) playedUids.add(data.ownerId);
+      }
+    }
+  }
+
+  if (runsSnap) {
+    for (const d of runsSnap.docs) {
+      const uid = d.data()?.ownerId;
+      if (uid) playedUids.add(uid);
+    }
+  }
+
+  if (freshJourneySnap?.exists) {
+    const playedGuests = freshJourneySnap.data()?.playedGuests || {};
+    for (const [gid, val] of Object.entries(playedGuests)) {
+      if (val) playedGuestIds.add(gid);
+    }
+  }
+
+  return { playedUids, playedGuestIds };
+}
 
 // Admin: push subscriber count
 app.get('/api/curator/reminders/stats', requireAuth, requireAdmin, async (_req, res) => {
@@ -4786,7 +4918,7 @@ app.get('/api/curator/reminders/stats', requireAuth, requireAdmin, async (_req, 
 // Admin: send daily FCM push reminder to active subscribers who haven't played today yet
 app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, res) => {
   try {
-    const { todayJourney } = await getLisbonPartition();
+    const { todayLisbonStr, todayJourney } = await getLisbonPartition();
     const numStr = String(todayJourney?.number || 1).padStart(3, '0');
     const title =
       String(req.body?.title || '').trim().slice(0, 80) ||
@@ -4800,24 +4932,20 @@ app.post('/api/curator/reminders/send', requireAuth, requireAdmin, async (req, r
       return res.json({ sent: 0, failed: 0, skippedAlreadyPlayed: 0, totalActive: 0 });
     }
 
-    // Check which signed-in users already finished today's journey
-    const playedUids = new Set();
-    if (todayJourney?.id) {
-      const runsSnap = await db
-        .collection('journeyRuns')
-        .where('journeyId', '==', todayJourney.id)
-        .get();
-      for (const d of runsSnap.docs) {
-        const uid = d.data()?.ownerId;
-        if (uid) playedUids.add(uid);
-      }
-    }
+    // Check which signed-in users and guests already finished today's journey
+    const { playedUids, playedGuestIds } = await loadTodayPlayedSets(
+      todayJourney?.id,
+      todayLisbonStr
+    );
 
     const targets = [];
     let skippedAlreadyPlayed = 0;
     for (const docSnap of subSnap.docs) {
       const sub = docSnap.data();
-      if (sub.ownerId && playedUids.has(sub.ownerId)) {
+      if (
+        (sub.ownerId && playedUids.has(sub.ownerId)) ||
+        (sub.guestId && playedGuestIds.has(sub.guestId))
+      ) {
         skippedAlreadyPlayed += 1;
         continue;
       }
@@ -4919,19 +5047,15 @@ app.post('/api/cron/reminders', async (req, res) => {
       return res.json({ ok: true, type, date: todayLisbonStr, sent: 0, totalActive: 0 });
     }
 
-    // Find all signed-in players who already finished today's journey
-    const playedUids = new Set();
-    const runsSnap = await db
-      .collection('journeyRuns')
-      .where('journeyId', '==', todayJourney.id)
-      .get();
-    for (const d of runsSnap.docs) {
-      const uid = d.data()?.ownerId;
-      if (uid) playedUids.add(uid);
-    }
+    // Find all signed-in users and guests who already finished today's journey
+    const { playedUids, playedGuestIds } = await loadTodayPlayedSets(
+      todayJourney.id,
+      todayLisbonStr
+    );
 
-    // For streak_rescue, load user streaks for unplayed signed-in subscribers
+    // For streak_rescue, load user streaks (userProfiles) and guest streaks (leaderboardEntries/guest_<id>)
     const userStreakMap = new Map();
+    const guestStreakMap = new Map();
     if (type === 'streak_rescue') {
       const ownerIds = Array.from(
         new Set(
@@ -4940,16 +5064,31 @@ app.post('/api/cron/reminders', async (req, res) => {
             .filter((uid) => uid && !playedUids.has(uid))
         )
       );
-      await Promise.all(
-        ownerIds.map(async (uid) => {
+      const guestIds = Array.from(
+        new Set(
+          subSnap.docs
+            .map((d) => d.data()?.guestId)
+            .filter((gid) => gid && !playedGuestIds.has(gid))
+        )
+      );
+      await Promise.all([
+        ...ownerIds.map(async (uid) => {
           try {
-            const uSnap = await db.collection('users').doc(uid).get();
+            const uSnap = await db.collection('userProfiles').doc(uid).get();
             if (uSnap.exists) {
               userStreakMap.set(uid, Number(uSnap.data()?.streak || 0));
             }
           } catch {}
-        })
-      );
+        }),
+        ...guestIds.map(async (gid) => {
+          try {
+            const gSnap = await db.collection('leaderboardEntries').doc(`guest_${gid}`).get();
+            if (gSnap.exists) {
+              guestStreakMap.set(gid, Number(gSnap.data()?.streak || 0));
+            }
+          } catch {}
+        }),
+      ]);
     }
 
     const sentDateField = type === 'morning' ? 'lastMorningDate' : 'lastRescueDate';
@@ -4961,7 +5100,10 @@ app.post('/api/cron/reminders', async (req, res) => {
     for (const docSnap of subSnap.docs) {
       const sub = docSnap.data();
       if (!sub?.token) continue;
-      if (sub.ownerId && playedUids.has(sub.ownerId)) {
+      if (
+        (sub.ownerId && playedUids.has(sub.ownerId)) ||
+        (sub.guestId && playedGuestIds.has(sub.guestId))
+      ) {
         skippedAlreadyPlayed += 1;
         continue;
       }
@@ -4978,7 +5120,9 @@ app.post('/api/cron/reminders', async (req, res) => {
           ? `${routeName} (${routeSpan}). 7 perguntas sobre o Brasil em 3 minutos!`
           : `${todayJourney.theme || routeName} — 7 perguntas sobre o Brasil em 3 minutos!`;
       } else {
-        const streak = sub.ownerId ? userStreakMap.get(sub.ownerId) || 0 : 0;
+        const userStreak = sub.ownerId ? userStreakMap.get(sub.ownerId) || 0 : 0;
+        const guestStreak = sub.guestId ? guestStreakMap.get(sub.guestId) || 0 : 0;
+        const streak = Math.max(userStreak, guestStreak);
         if (streak >= 2) {
           title = `⚡ Não perca sua sequência de ${streak} dias!`;
           body = `Faltam 3 horas para a meia-noite — jogue a Voltinha #${numStr} (${routeName}) antes de fechar!`;

@@ -158,3 +158,85 @@ export function saveGameMode(mode) {
     // ignore storage errors
   }
 }
+
+const AUTH_HINT_KEY = 'voltinha_auth_hint_v1';
+const USER_COMPLETED_RUNS_KEY = 'voltinha_completed_runs_v1';
+const MAX_CACHED_USER_RUNS = 6;
+
+export function loadAuthSessionHint() {
+  try {
+    return localStorage.getItem(AUTH_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function saveAuthSessionHint(isSignedIn) {
+  try {
+    if (isSignedIn) {
+      localStorage.setItem(AUTH_HINT_KEY, '1');
+    } else {
+      localStorage.removeItem(AUTH_HINT_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function loadCachedUserRuns() {
+  try {
+    const raw = localStorage.getItem(USER_COMPLETED_RUNS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveCachedUserRun(journeyId, run, uid = '') {
+  if (!journeyId || !run || !Array.isArray(run.answers) || run.answers.length === 0) return;
+  try {
+    const current = loadCachedUserRuns();
+    current[journeyId] = {
+      ...run,
+      journeyId,
+      ownerId: uid || run.ownerId || '',
+      isGuestLocalRun: false,
+      cachedAt: Date.now(),
+    };
+
+    const entries = Object.entries(current).sort(
+      (a, b) => Number(b[1]?.cachedAt || 0) - Number(a[1]?.cachedAt || 0)
+    );
+    const trimmed = Object.fromEntries(entries.slice(0, MAX_CACHED_USER_RUNS));
+    localStorage.setItem(USER_COMPLETED_RUNS_KEY, JSON.stringify(trimmed));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearCachedUserRuns() {
+  try {
+    localStorage.removeItem(USER_COMPLETED_RUNS_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadLocalCompletedRun(journeyId, { allowUserCache = true } = {}) {
+  if (!journeyId) return null;
+  if (allowUserCache) {
+    const userRuns = loadCachedUserRuns();
+    const uRun = userRuns[journeyId];
+    if (uRun && Array.isArray(uRun.answers) && uRun.answers.length > 0) {
+      return { ...uRun, isGuestLocalRun: false };
+    }
+  }
+  const guestRuns = loadGuestRuns();
+  const gRun = guestRuns[journeyId];
+  if (gRun && Array.isArray(gRun.answers) && gRun.answers.length > 0) {
+    return { ...gRun, isGuestLocalRun: true };
+  }
+  return null;
+}

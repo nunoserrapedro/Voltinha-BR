@@ -1,7 +1,33 @@
-import { app, apiFetch } from '../firebase.js';
+import { app, apiFetch, auth } from '../firebase.js';
 import { getDisplayDomain, getPublicOrigin } from '../config/brand.js';
+import { getPersistentGuestId } from './guestStorage.js';
 
 const PUSH_SUB_KEY = 'voltinha_push_subscribed_v1';
+const PUSH_SYNC_META_KEY = 'voltinha_push_sync_meta_v1';
+const PUSH_SYNC_TTL_MS = 24 * 60 * 60 * 1000;
+
+function readPushSyncMeta() {
+  try {
+    const raw = window.localStorage.getItem(PUSH_SYNC_META_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePushSyncMeta(userUid = '') {
+  try {
+    window.localStorage.setItem(PUSH_SUB_KEY, '1');
+    window.localStorage.setItem(
+      PUSH_SYNC_META_KEY,
+      JSON.stringify({ syncedAt: Date.now(), userUid: userUid || '' })
+    );
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export function isPushSubscribedLocally() {
   try {
@@ -127,14 +153,71 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
     body: JSON.stringify({
       token,
       preferredHour,
+      guestId: getPersistentGuestId(),
     }),
   });
 
-  try {
-    window.localStorage.setItem(PUSH_SUB_KEY, '1');
-  } catch {
-    // ignore storage errors
-  }
+  writePushSyncMeta(auth.currentUser?.uid || '');
 
   return { ok: true, token };
+}
+
+/**
+ * Silently refreshes an already-granted FCM push subscription (never prompts),
+ * throttled to once per 24h or immediately when the signed-in userUid changes.
+ */
+export async function syncExistingPushSubscription({ vapidKey = '', userUid = '' } = {}) {
+  try {
+    const cleanVapid = String(vapidKey || '').trim();
+    if (
+      typeof window === 'undefined' ||
+      !cleanVapid ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted' ||
+      isIosNonStandalone() ||
+      !('serviceWorker' in navigator)
+    ) {
+      return { skipped: true };
+    }
+
+    const normalizedUid = String(userUid || '');
+    const meta = readPushSyncMeta();
+    if (
+      meta &&
+      meta.userUid === normalizedUid &&
+      Date.now() - Number(meta.syncedAt || 0) < PUSH_SYNC_TTL_MS
+    ) {
+      return { skipped: true, reason: 'throttled' };
+    }
+
+    const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
+    const supported = await isSupported().catch(() => false);
+    if (!supported) return { skipped: true };
+
+    const registration =
+      (await navigator.serviceWorker.getRegistration('/firebase-messaging-sw.js')) ||
+      (await navigator.serviceWorker.register('/firebase-messaging-sw.js'));
+    await navigator.serviceWorker.ready;
+
+    const messaging = getMessaging(app);
+    const token = await getToken(messaging, {
+      vapidKey: cleanVapid,
+      serviceWorkerRegistration: registration,
+    });
+    if (!token) return { skipped: true };
+
+    await apiFetch('/api/reminders/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({
+        token,
+        guestId: getPersistentGuestId(),
+        silentSync: true,
+      }),
+    });
+
+    writePushSyncMeta(normalizedUid);
+    return { ok: true };
+  } catch {
+    return { skipped: true };
+  }
 }
