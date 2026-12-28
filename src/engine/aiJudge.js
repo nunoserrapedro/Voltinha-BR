@@ -96,7 +96,7 @@ export async function judgeAnswerWithAI({
     '1. Só aprove (valid: true) se tiver certeza factual absoluta de que a resposta atende à pergunta E à nota de regra.',
     '2. Rejeite (valid: false) respostas vagas/genéricas demais (ex.: "Arroz" quando se pede um prato típico específico, "Dom Pedro" sem especificar I ou II), categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
     '3. Se for válida, devolva o nome canônico bem escrito em Português do Brasil (pt-BR) em canonicalName.',
-    '4. Atribua km de raridade com rigor: 55 (conhecida/comum), 75 (rara/boa resposta — padrão na dúvida) ou 100 APENAS se for verdadeiramente obscura ou de especialista (Onça-pintada).',
+    '4. Atribua km de raridade com rigor extremo: 55 (conhecida/comum), 75 (rara / ótima resposta de especialista — Arara-azul, PADRÃO para respostas difíceis como "Paranapiacaba" ou "Tuna Luso"), ou 100 EXCLUSIVAMENTE para respostas lendárias de "1 em 200 pessoas no Brasil em 30 segundos" (Onça-pintada — ex.: um município brasileiro <2.000 hab., um clube histórico esquecido ou fato histórico muito obscuro). Na dúvida, devolva SEMPRE 75.',
     '5. Responda APENAS em JSON válido com os campos: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string (curto, pt-BR)}.',
   ].join('\n');
 
@@ -310,7 +310,7 @@ export async function judgeDailyAnswerLive({
     '1. Aprove (valid: true) se for factualmente correta e atender à pergunta E à regra, mesmo sendo rara/obscura (ex.: cidade mineira "Tiradentes", prato regional "Maniçoba", clube tradicional "Bangu", gíria brasileira "Massa").',
     '2. Aceite pequenos deslizes de preposição, acento ou ortografia (ex.: "Sao Jose do Rio Preto" -> canonicalName "São José do Rio Preto").',
     '3. Rejeite (valid: false) respostas vagas/genéricas demais, categorias erradas, nomes inventados, insultos ou frases irrelevantes.',
-    '4. Devolva canonicalName bem escrito em Português do Brasil (pt-BR) e km de raridade com rigor: 55 (conhecida/comum), 75 (rara/boa resposta — padrão na dúvida) ou 100 APENAS se for verdadeiramente obscura ou de especialista (Onça-pintada).',
+    '4. Devolva canonicalName bem escrito em Português do Brasil (pt-BR) e km de raridade com rigor extremo: 55 (conhecida/comum), 75 (rara / ótima resposta de especialista — Arara-azul, PADRÃO para respostas difíceis como "Paranapiacaba" ou "Tuna Luso"), ou 100 EXCLUSIVAMENTE para respostas lendárias de "1 em 200 pessoas no Brasil em 30 segundos" (Onça-pintada — ex.: um município brasileiro <2.000 hab., um clube histórico esquecido ou fato histórico muito obscuro). Na dúvida, devolva SEMPRE 75.',
     '5. Responda APENAS JSON válido: {"valid": boolean, "canonicalName": string, "km": 55|75|100, "reason": string}.',
   ].join('\n');
 
