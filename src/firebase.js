@@ -1,36 +1,67 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
-import { getFirestore } from 'firebase/firestore';
-import {
-  initializeAppCheck,
-  ReCaptchaEnterpriseProvider,
-  getToken as getAppCheckToken,
-} from 'firebase/app-check';
 import firebaseConfig from '../firebase-applet-config.json';
 
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 
+let firestoreClientPromise = null;
+export function loadFirestore() {
+  if (!firestoreClientPromise) {
+    firestoreClientPromise = import('firebase/firestore').then((mod) => ({
+      ...mod,
+      db: mod.getFirestore(app, firebaseConfig.firestoreDatabaseId),
+    }));
+  }
+  return firestoreClientPromise;
+}
+
 const APP_CHECK_SITE_KEY = '6LfXF1IuAAAAAPFOLfuP3KsjnC7r1BPh_JUXvZtQ';
-let appCheckInstance = null;
+let appCheckInitPromise = null;
+
+function ensureAppCheck() {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (!appCheckInitPromise) {
+    appCheckInitPromise = import('firebase/app-check')
+      .then(({ initializeAppCheck, ReCaptchaEnterpriseProvider, getToken }) => {
+        const instance = initializeAppCheck(app, {
+          provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
+          isTokenAutoRefreshEnabled: true,
+        });
+        return { instance, getToken };
+      })
+      .catch((err) => {
+        console.warn('[AppCheck] init skipped:', err?.message || err);
+        return null;
+      });
+  }
+  return appCheckInitPromise;
+}
 
 if (typeof window !== 'undefined') {
-  try {
-    appCheckInstance = initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),
-      isTokenAutoRefreshEnabled: true,
-    });
-  } catch (err) {
-    console.warn('[AppCheck] init skipped:', err?.message || err);
-  }
+  setTimeout(() => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(
+        () => {
+          ensureAppCheck().catch(() => {});
+        },
+        { timeout: 3000 }
+      );
+    } else {
+      ensureAppCheck().catch(() => {});
+    }
+  }, 2200);
 }
 
 async function getSafeAppCheckToken() {
-  if (!appCheckInstance) return '';
   try {
+    const ac = await Promise.race([
+      ensureAppCheck(),
+      new Promise((resolve) => setTimeout(() => resolve(null), 1800)),
+    ]);
+    if (!ac?.instance || !ac?.getToken) return '';
     const res = await Promise.race([
-      getAppCheckToken(appCheckInstance, false),
+      ac.getToken(ac.instance, false),
       new Promise((resolve) => setTimeout(() => resolve(null), 1800)),
     ]);
     return res?.token || '';
@@ -117,9 +148,8 @@ export async function apiFetch(url, options = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  // Silently attach Firebase App Check token on AI-backed endpoints
+  // Silently attach Firebase App Check token on AI-backed endpoints (lazy-loaded on demand)
   if (
-    appCheckInstance &&
     typeof url === 'string' &&
     (url.includes('/api/lynx-avatar') ||
       url.includes('/check') ||

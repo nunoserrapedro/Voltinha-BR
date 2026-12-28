@@ -1,45 +1,28 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
-import { collection, doc, onSnapshot, query, setDoc, where } from 'firebase/firestore';
 import {
-  Archive,
-  BookOpen,
-  Compass,
   ExternalLink,
-  Menu,
   Moon,
-  Radio,
-  Sparkles,
   Sun,
-  Trophy,
-  User,
   X,
-  Zap,
 } from 'lucide-react';
 import {
   OperationType,
   apiFetch,
   auth,
-  db,
   getStandaloneBrowserUrl,
   handleFirestoreError,
   isEmbeddedPreview,
+  loadFirestore,
   signInWithGoogle,
   signOutUser,
 } from './firebase.js';
 import PlayView from './components/PlayView.jsx';
-import LeaguesView from './components/LeaguesView.jsx';
-import LiveRoomView from './components/LiveRoomView.jsx';
-import BombPartyView from './components/BombPartyView.jsx';
 import BombFabOverlay from './components/BombFabOverlay.jsx';
-import GarageModal from './components/GarageModal.jsx';
-import { ArchiveView, MoreView } from './components/ArchiveAndGuideView.jsx';
-import LegalPages from './components/LegalPages.jsx';
 import { ANIMALS } from './data/animals.js';
 import { getDisplayDomain } from './config/brand.js';
 import { FaunaIcon, GarageVehicleSvg, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
 import {
-  VISUAL_THEMES,
   clearSyncedGuestRuns,
   getPersistentGuestId,
   loadGameMode,
@@ -51,7 +34,38 @@ import {
 import { initGA4, sendTelemetryPing, trackPageView } from './utils/analytics.js';
 import { updateFaviconForTheme } from './utils/favicon.js';
 
+const LeaguesView = React.lazy(() => import('./components/LeaguesView.jsx'));
+const LiveRoomView = React.lazy(() => import('./components/LiveRoomView.jsx'));
+const BombPartyView = React.lazy(() => import('./components/BombPartyView.jsx'));
+const GarageModal = React.lazy(() => import('./components/GarageModal.jsx'));
+const LegalPages = React.lazy(() => import('./components/LegalPages.jsx'));
+const ArchiveView = React.lazy(() =>
+  import('./components/ArchiveAndGuideView.jsx').then((m) => ({ default: m.ArchiveView }))
+);
+const MoreView = React.lazy(() =>
+  import('./components/ArchiveAndGuideView.jsx').then((m) => ({ default: m.MoreView }))
+);
+
+function readBootstrap() {
+  if (typeof window === 'undefined') return null;
+  const b = window.__VOLTINHA_BOOTSTRAP__;
+  return b && typeof b === 'object' ? b : null;
+}
+
+function pickBootstrappedJourney(bootstrap, mode) {
+  if (!bootstrap) return null;
+  return mode === 'sub15'
+    ? bootstrap.sub15Journey || bootstrap.classicJourney || null
+    : bootstrap.classicJourney || null;
+}
+
 export default function App() {
+  const bootstrapRef = useRef(readBootstrap());
+  const todayReqGenRef = useRef(0);
+  const archiveLoadedRef = useRef(false);
+  const archiveInFlightRef = useRef(false);
+  const fetchedPublicTodayOnMountRef = useRef(false);
+
   const [tab, setTab] = useState('today'); // 'today' | 'archive' | 'leagues' | 'live' | 'more' | 'privacy' | 'terms' | 'contact'
   const [user, setUser] = useState(null);
   const [authReady, setAuthReady] = useState(false);
@@ -64,12 +78,16 @@ export default function App() {
     soundEnabled: true,
   });
   const [myRunsCount, setMyRunsCount] = useState(0);
-  const [appConfig, setAppConfig] = useState({});
+  const [appConfig, setAppConfig] = useState(() => bootstrapRef.current?.appConfig || {});
 
-  // Journey state
-  const [todayJourney, setTodayJourney] = useState(null);
+  // Journey state (synchronously hydrated from HTML bootstrap when present)
+  const [todayJourney, setTodayJourney] = useState(() =>
+    pickBootstrappedJourney(bootstrapRef.current, gameMode)
+  );
   const [todayRun, setTodayRun] = useState(null);
-  const [msUntilMidnight, setMsUntilMidnight] = useState(null);
+  const [msUntilMidnight, setMsUntilMidnight] = useState(
+    () => bootstrapRef.current?.msUntilMidnight ?? null
+  );
   const [isAdmin, setIsAdmin] = useState(false);
   const [approvedAppeals, setApprovedAppeals] = useState([]);
   const [nudges, setNudges] = useState([]);
@@ -225,11 +243,85 @@ export default function App() {
     document.documentElement.setAttribute('data-text-size', profile?.textSize || 'standard');
   }, [profile?.textSize]);
 
+  async function fetchTodayJourney(modeOverride) {
+    const reqGen = ++todayReqGenRef.current;
+    try {
+      const activeMode = modeOverride || gameMode || 'classic';
+      const todayUrl = activeMode === 'sub15' ? '/api/journeys/today?mode=sub15' : '/api/journeys/today';
+      const todayRes = await apiFetch(todayUrl);
+      if (reqGen !== todayReqGenRef.current) return;
+      setTodayJourney(todayRes.journey);
+      setTodayRun(todayRes.existingRun || null);
+      setMsUntilMidnight(todayRes.msUntilLisbonMidnight ?? null);
+      setIsAdmin(Boolean(todayRes.isAdmin));
+      setApprovedAppeals(todayRes.newlyApprovedAppeals || []);
+    } catch (err) {
+      console.error('Failed loading Voltinha today journey:', err);
+    }
+  }
+
+  function fetchSecondaryData({ includeConfig = false, activeUser } = {}) {
+    const currentUser = activeUser !== undefined ? activeUser : auth.currentUser;
+    const guestId = getPersistentGuestId();
+    const inboxUrl = currentUser
+      ? '/api/nudges/inbox'
+      : `/api/nudges/inbox?guestId=${encodeURIComponent(guestId)}`;
+    const garageUrl = currentUser
+      ? '/api/garage/me'
+      : `/api/garage/me?guestId=${encodeURIComponent(guestId)}`;
+
+    if (includeConfig) {
+      apiFetch('/api/config')
+        .then((cfgRes) => {
+          if (cfgRes && typeof cfgRes === 'object') setAppConfig(cfgRes);
+        })
+        .catch(() => {});
+    }
+
+    apiFetch(inboxUrl)
+      .then((nudgeRes) => {
+        setNudges(Array.isArray(nudgeRes?.nudges) ? nudgeRes.nudges : []);
+      })
+      .catch(() => {});
+
+    apiFetch(garageUrl)
+      .then((garageRes) => {
+        if (garageRes && garageRes.avatarId) {
+          setGarage(garageRes);
+        }
+      })
+      .catch(() => {});
+  }
+
+  async function fetchArchiveList() {
+    if (archiveInFlightRef.current) return;
+    archiveInFlightRef.current = true;
+    try {
+      const listRes = await apiFetch('/api/journeys');
+      setArchiveList(listRes.journeys || []);
+      archiveLoadedRef.current = true;
+    } catch (err) {
+      console.error('Failed loading archive list:', err);
+    } finally {
+      archiveInFlightRef.current = false;
+    }
+  }
+
+  function fetchGameData(modeOverride) {
+    fetchTodayJourney(modeOverride || gameMode);
+    fetchSecondaryData();
+    if (archiveLoadedRef.current) {
+      fetchArchiveList();
+    }
+  }
+
   useEffect(() => {
+    let authGen = 0;
     let unsubProfile = null;
     let unsubRuns = null;
 
     const unsubAuth = onAuthStateChanged(auth, (u) => {
+      const gen = ++authGen;
       unsubProfile?.();
       unsubRuns?.();
       unsubProfile = null;
@@ -261,31 +353,39 @@ export default function App() {
             .catch(() => {});
         }
 
-        const profileRef = doc(db, 'userProfiles', u.uid);
-        unsubProfile = onSnapshot(
-          profileRef,
-          (snap) => {
-            if (snap.exists()) {
-              setProfile((prev) => ({ ...prev, ...snap.data() }));
-            } else {
-              setProfile((prev) => ({
-                ...prev,
-                ownerId: u.uid,
-                nickname: u.displayName || u.email?.split('@')[0] || 'Viajante',
-              }));
-            }
-          },
-          (err) => handleFirestoreError(err, OperationType.GET, `userProfiles/${u.uid}`)
-        );
+        // Dynamically load firebase/firestore only when a Google user is signed in
+        const uid = u.uid;
+        loadFirestore()
+          .then(({ db, collection, doc, onSnapshot, query, where }) => {
+            if (gen !== authGen) return;
 
-        const runsQ = query(collection(db, 'journeyRuns'), where('ownerId', '==', u.uid));
-        unsubRuns = onSnapshot(
-          runsQ,
-          (snap) => {
-            setMyRunsCount(snap.size);
-          },
-          (err) => handleFirestoreError(err, OperationType.LIST, 'journeyRuns')
-        );
+            const profileRef = doc(db, 'userProfiles', uid);
+            unsubProfile = onSnapshot(
+              profileRef,
+              (snap) => {
+                if (snap.exists()) {
+                  setProfile((prev) => ({ ...prev, ...snap.data() }));
+                } else {
+                  setProfile((prev) => ({
+                    ...prev,
+                    ownerId: uid,
+                    nickname: u.displayName || u.email?.split('@')[0] || 'Viajante',
+                  }));
+                }
+              },
+              (err) => handleFirestoreError(err, OperationType.GET, `userProfiles/${uid}`)
+            );
+
+            const runsQ = query(collection(db, 'journeyRuns'), where('ownerId', '==', uid));
+            unsubRuns = onSnapshot(
+              runsQ,
+              (snap) => {
+                setMyRunsCount(snap.size);
+              },
+              (err) => handleFirestoreError(err, OperationType.LIST, 'journeyRuns')
+            );
+          })
+          .catch((err) => console.warn('Firestore lazy load failed:', err?.message || err));
       } else {
         setIsAdmin(false);
         setTodayRun(null);
@@ -295,45 +395,43 @@ export default function App() {
     });
 
     return () => {
+      authGen += 1;
       unsubAuth();
       unsubProfile?.();
       unsubRuns?.();
     };
   }, []);
 
-  async function fetchGameData(modeOverride) {
-    try {
-      const activeMode = modeOverride || gameMode || 'classic';
-      const guestId = getPersistentGuestId();
-      const inboxUrl = user
-        ? '/api/nudges/inbox'
-        : `/api/nudges/inbox?guestId=${encodeURIComponent(guestId)}`;
-      const garageUrl = user
-        ? '/api/garage/me'
-        : `/api/garage/me?guestId=${encodeURIComponent(guestId)}`;
-      const todayUrl = activeMode === 'sub15' ? '/api/journeys/today?mode=sub15' : '/api/journeys/today';
-      const [todayRes, listRes, cfgRes, nudgeRes, garageRes] = await Promise.all([
-        apiFetch(todayUrl),
-        apiFetch('/api/journeys'),
-        apiFetch('/api/config').catch(() => ({})),
-        apiFetch(inboxUrl).catch(() => ({ nudges: [] })),
-        apiFetch(garageUrl).catch(() => null),
-      ]);
-      setTodayJourney(todayRes.journey);
-      setTodayRun(todayRes.existingRun || null);
-      setMsUntilMidnight(todayRes.msUntilLisbonMidnight ?? null);
-      setIsAdmin(Boolean(todayRes.isAdmin));
-      setApprovedAppeals(todayRes.newlyApprovedAppeals || []);
-      setNudges(Array.isArray(nudgeRes?.nudges) ? nudgeRes.nudges : []);
-      if (garageRes && garageRes.avatarId) {
-        setGarage(garageRes);
-      }
-      setArchiveList(listRes.journeys || []);
-      setAppConfig(cfgRes || {});
-    } catch (err) {
-      console.error('Failed loading Terriola journeys:', err);
+  // If HTML bootstrap is absent (e.g., Vite dev server or timeout fallback), fetch today's journey immediately without waiting for authReady
+  useEffect(() => {
+    if (!pickBootstrappedJourney(bootstrapRef.current, gameMode)) {
+      fetchedPublicTodayOnMountRef.current = true;
+      fetchTodayJourney(gameMode);
     }
-  }
+  }, []);
+
+  // Once authReady resolves, hydrate signed-in today state (or missing bootstrap) and fire secondary slices independently in the background
+  useEffect(() => {
+    if (!authReady) return;
+    const hasBootJourney = Boolean(pickBootstrappedJourney(bootstrapRef.current, gameMode));
+    if (user || (!hasBootJourney && !fetchedPublicTodayOnMountRef.current)) {
+      fetchTodayJourney(gameMode);
+    }
+    fetchSecondaryData({
+      includeConfig: !bootstrapRef.current?.appConfig,
+      activeUser: user,
+    });
+    if (archiveLoadedRef.current) {
+      fetchArchiveList();
+    }
+  }, [authReady, user?.uid]);
+
+  // Lazily fetch /api/journeys only when the user opens Archive or Live tab
+  useEffect(() => {
+    if ((tab === 'archive' || tab === 'live') && !archiveLoadedRef.current) {
+      fetchArchiveList();
+    }
+  }, [tab]);
 
   function handleChangeGameMode(nextMode) {
     const clean = nextMode === 'sub15' ? 'sub15' : 'classic';
@@ -341,13 +439,13 @@ export default function App() {
     saveGameMode(clean);
     setActiveArchiveJourney(null);
     setActiveArchiveRun(null);
-    fetchGameData(clean);
+    const bootJourney = pickBootstrappedJourney(bootstrapRef.current, clean);
+    if (bootJourney) {
+      setTodayJourney(bootJourney);
+      setTodayRun(null);
+    }
+    fetchTodayJourney(clean);
   }
-
-  useEffect(() => {
-    if (!authReady) return;
-    fetchGameData(gameMode);
-  }, [authReady, user?.uid]);
 
   async function handleSignIn() {
     setAuthPopupError('');
@@ -378,8 +476,9 @@ export default function App() {
     setProfile(next);
 
     if (user) {
-      const profileRef = doc(db, 'userProfiles', user.uid);
       try {
+        const { db, doc, setDoc } = await loadFirestore();
+        const profileRef = doc(db, 'userProfiles', user.uid);
         await setDoc(
           profileRef,
           {
@@ -690,64 +789,72 @@ export default function App() {
           />
         )}
 
-        {tab === 'family' && (
-          <BombPartyView initialCode={initialBombCode} profile={profile} />
-        )}
+        <Suspense
+          fallback={
+            <div className="card" style={{ padding: '1.25rem', color: 'var(--ink-muted)' }}>
+              Carregando…
+            </div>
+          }
+        >
+          {tab === 'family' && (
+            <BombPartyView initialCode={initialBombCode} profile={profile} />
+          )}
 
-        {tab === 'archive' && (
-          <ArchiveView
-            journeys={archiveList}
-            user={user}
-            appConfig={appConfig}
-            onRequireSignIn={handleSignIn}
-            onPlayArchive={handleOpenArchivePlay}
-          />
-        )}
+          {tab === 'archive' && (
+            <ArchiveView
+              journeys={archiveList}
+              user={user}
+              appConfig={appConfig}
+              onRequireSignIn={handleSignIn}
+              onPlayArchive={handleOpenArchivePlay}
+            />
+          )}
 
-        {tab === 'leagues' && (
-          <LeaguesView
-            user={user}
-            profile={profile}
-            garage={garage}
-            onGarageUpdate={setGarage}
-            gameMode={gameMode}
-            initialInviteCode={initialLeagueCode}
-            onRequireSignIn={handleSignIn}
-            onProfileRefresh={fetchGameData}
-            onPlaySpecialJourney={handleOpenArchivePlay}
-          />
-        )}
+          {tab === 'leagues' && (
+            <LeaguesView
+              user={user}
+              profile={profile}
+              garage={garage}
+              onGarageUpdate={setGarage}
+              gameMode={gameMode}
+              initialInviteCode={initialLeagueCode}
+              onRequireSignIn={handleSignIn}
+              onProfileRefresh={fetchGameData}
+              onPlaySpecialJourney={handleOpenArchivePlay}
+            />
+          )}
 
-        {tab === 'live' && (
-          <LiveRoomView
-            user={user}
-            journeys={archiveList}
-            onRequireSignIn={handleSignIn}
-          />
-        )}
+          {tab === 'live' && (
+            <LiveRoomView
+              user={user}
+              journeys={archiveList}
+              onRequireSignIn={handleSignIn}
+            />
+          )}
 
-        {tab === 'more' && (
-          <MoreView
-            user={user}
-            profile={{ ...profile, journeysCompleted: profile?.journeysCompleted || myRunsCount }}
-            isAdmin={isAdmin}
-            appConfig={appConfig}
-            visualTheme={visualTheme}
-            onChangeVisualTheme={setVisualTheme}
-            onConfigSaved={(nextCfg) => setAppConfig((prev) => ({ ...prev, ...nextCfg }))}
-            onJourneyScheduled={fetchGameData}
-            onRequireSignIn={handleSignIn}
-            onSignOut={signOutUser}
-            onSaveSettings={handleSaveSettings}
-          />
-        )}
-        {(tab === 'privacy' || tab === 'terms' || tab === 'contact') && (
-          <LegalPages
-            page={tab}
-            onBack={() => navigateTab('today')}
-            onOpenSuggest={() => navigateTab('more')}
-          />
-        )}
+          {tab === 'more' && (
+            <MoreView
+              user={user}
+              profile={{ ...profile, journeysCompleted: profile?.journeysCompleted || myRunsCount }}
+              isAdmin={isAdmin}
+              appConfig={appConfig}
+              visualTheme={visualTheme}
+              onChangeVisualTheme={setVisualTheme}
+              onConfigSaved={(nextCfg) => setAppConfig((prev) => ({ ...prev, ...nextCfg }))}
+              onJourneyScheduled={fetchGameData}
+              onRequireSignIn={handleSignIn}
+              onSignOut={signOutUser}
+              onSaveSettings={handleSaveSettings}
+            />
+          )}
+          {(tab === 'privacy' || tab === 'terms' || tab === 'contact') && (
+            <LegalPages
+              page={tab}
+              onBack={() => navigateTab('today')}
+              onOpenSuggest={() => navigateTab('more')}
+            />
+          )}
+        </Suspense>
 
         {tab !== 'family' && (
         <footer className="site-footer" aria-label="Informações legais">
@@ -1020,13 +1127,17 @@ export default function App() {
         </div>
       )}
 
-      <GarageModal
-        open={garageModalOpen}
-        user={user}
-        garage={garage}
-        onGarageUpdate={setGarage}
-        onClose={() => setGarageModalOpen(false)}
-      />
+      {garageModalOpen && (
+        <Suspense fallback={null}>
+          <GarageModal
+            open
+            user={user}
+            garage={garage}
+            onGarageUpdate={setGarage}
+            onClose={() => setGarageModalOpen(false)}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

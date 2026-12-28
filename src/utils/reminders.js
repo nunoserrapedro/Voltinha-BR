@@ -1,4 +1,3 @@
-import { getMessaging, getToken, isSupported } from 'firebase/messaging';
 import { app, apiFetch } from '../firebase.js';
 import { getDisplayDomain, getPublicOrigin } from '../config/brand.js';
 
@@ -92,6 +91,7 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
     throw new Error('Permissão de notificações recusada. Você pode ativar nas configurações do navegador ou usar o Calendário.');
   }
 
+  const { getMessaging, getToken, isSupported } = await import('firebase/messaging');
   const supported = await isSupported().catch(() => false);
   if (!supported || !('serviceWorker' in navigator)) {
     throw new Error('Notificações em segundo plano não são suportadas neste dispositivo. Use o Lembrete no Calendário!');
