@@ -5473,6 +5473,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
     const device = req.body?.device === 'mobile' ? 'mobile' : 'desktop';
     const eventType = ALLOWED_TELEMETRY_EVENTS.has(req.body?.event) ? req.body.event : null;
     const isSignedIn = Boolean(req.user);
+    const isNewVisitor = req.body?.isNewVisitor === true;
     const tz = String(req.body?.tz || '').trim().slice(0, 64);
     const rawSource = String(req.body?.source || '').trim().toLowerCase();
     const source = /^[a-z0-9_-]{2,24}$/.test(rawSource) ? rawSource : 'direct';
@@ -5496,6 +5497,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
       device,
       source,
       isSignedIn,
+      isNewVisitor,
       updatedAt: new Date(nowMs).toISOString(),
     };
     if (geo) {
@@ -5513,6 +5515,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
         device,
         source,
         isSignedIn,
+        isNewVisitor,
         atMs: nowMs,
       });
     }
@@ -5739,6 +5742,81 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     }
     const hourly24h = hourly48h.slice(-24);
 
+    // 1b) Calendar-aligned 72h (3-day) 3-hour buckets in America/Sao_Paulo (24 fixed slots)
+    const spHourFmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit',
+      hour12: false,
+    });
+    const getLocalHourForMs = (ms) => {
+      try {
+        const h = Number(spHourFmt.format(new Date(ms)));
+        return Number.isFinite(h) ? h % 24 : 0;
+      } catch {
+        return 0;
+      }
+    };
+    const currentLocalHour = getLocalHourForMs(nowMs);
+    const buckets3hMap = new Map();
+    const buckets3h72h = [];
+    for (const dayOffset of [-2, -1, 0]) {
+      const dateStr = addDaysToDateStr(todayStr, dayOffset);
+      const dayLabel = `${dateStr.slice(8, 10)}/${dateStr.slice(5, 7)}`;
+      const dayTag = dayOffset === 0 ? 'Hoje' : dayOffset === -1 ? 'Ontem' : dayLabel;
+      const isToday = dayOffset === 0;
+      for (let startHour = 0; startHour < 24; startHour += 3) {
+        const label = `${String(startHour).padStart(2, '0')}h`;
+        const endLabel = `${String(startHour + 3).padStart(2, '0')}h`;
+        const key = `${dateStr}_${startHour}`;
+        const bucket = {
+          key,
+          date: dateStr,
+          dayLabel,
+          dayTag,
+          startHour,
+          label,
+          rangeLabel: `${dayTag} (${dayLabel}) ${label}–${endLabel}`,
+          isDayStart: startHour === 0,
+          isToday,
+          isCurrent: isToday && currentLocalHour >= startHour && currentLocalHour < startHour + 3,
+          isFuture: isToday && startHour > currentLocalHour,
+          visitors: 0,
+          completed: 0,
+          classicCompleted: 0,
+          sub15Completed: 0,
+          whatsappShares: 0,
+          events: 0,
+        };
+        buckets3hMap.set(key, bucket);
+        buckets3h72h.push(bucket);
+      }
+    }
+    const cutoff80h = nowMs - 80 * MS_1H;
+    for (const s of sessions) {
+      const ts = s.lastSeenMs || 0;
+      if (ts < cutoff80h) continue;
+      const dStr = getLisbonDateForMs(ts);
+      const slotHour = Math.floor(getLocalHourForMs(ts) / 3) * 3;
+      const b = buckets3hMap.get(`${dStr}_${slotHour}`);
+      if (b) b.visitors += 1;
+    }
+    for (const e of events) {
+      const ts = e.atMs || 0;
+      if (ts < cutoff80h) continue;
+      const dStr = getLisbonDateForMs(ts);
+      const slotHour = Math.floor(getLocalHourForMs(ts) / 3) * 3;
+      const b = buckets3hMap.get(`${dStr}_${slotHour}`);
+      if (!b) continue;
+      b.events += 1;
+      if (e.type === 'journey_completed') {
+        b.completed += 1;
+        if (e.mode === 'sub15') b.sub15Completed += 1;
+        else b.classicCompleted += 1;
+      } else if (e.type === 'whatsapp_share') {
+        b.whatsappShares += 1;
+      }
+    }
+
     // 2) 14-day daily buckets (oldest -> newest, Lisbon dates)
     const dailyMap = new Map();
     const daily14d = [];
@@ -5946,10 +6024,19 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     recentItems.sort((a, b) => b.atMs - a.atMs);
     const recentPlayers = recentItems.slice(0, 30).map(({ atMs: _drop, ...rest }) => rest);
 
-    const aggregateTrafficSources = (windowMs) => {
+    const aggregateTrafficSources = (windowMs, { newOnly = false } = {}) => {
       const since = nowMs - windowMs;
-      const winSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= since);
-      const winEvents = events.filter((e) => (e.atMs || 0) >= since);
+      const winSessions = sessions.filter(
+        (s) => (s.lastSeenMs || 0) >= since && (!newOnly || s.isNewVisitor === true)
+      );
+      const newSessionIds = newOnly
+        ? new Set(winSessions.map((s) => s.sessionId).filter(Boolean))
+        : null;
+      const winEvents = events.filter(
+        (e) =>
+          (e.atMs || 0) >= since &&
+          (!newOnly || e.isNewVisitor === true || (e.sessionId && newSessionIds.has(e.sessionId)))
+      );
       const sessionSourceById = new Map();
       const map = new Map();
       const ensure = (src) => {
@@ -5979,6 +6066,12 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       h24: aggregateTrafficSources(MS_24H),
       d7: aggregateTrafficSources(MS_7D),
       d28: aggregateTrafficSources(MS_28D),
+    };
+
+    const trafficSourcesNew = {
+      h24: aggregateTrafficSources(MS_24H, { newOnly: true }),
+      d7: aggregateTrafficSources(MS_7D, { newOnly: true }),
+      d28: aggregateTrafficSources(MS_28D, { newOnly: true }),
     };
 
     // 6) Automated Industry Benchmarks & Top 3 "So What?" Report
@@ -6157,11 +6250,13 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       deviceBreakdown24h,
       hourly24h,
       hourly48h,
+      buckets3h72h,
       daily14d,
       weekly4w,
       divisionSummary,
       viralFunnel,
       trafficSources,
+      trafficSourcesNew,
       benchmarkReport,
       recentPlayers,
       geoMap: {
@@ -7682,8 +7777,8 @@ function computeBombTimeoutState(room, now) {
     playerName: victimName,
     message:
       victim && victim.lives === 0
-        ? `💀 ${victimName} ficou sem pastéis de nata e saiu do jogo!`
-        : `💥 ${victimName} ficou sem tempo (-1 🥧)!`,
+        ? `💀 ${victimName} ficou sem pães de queijo e saiu do jogo!`
+        : `💥 ${victimName} ficou sem tempo (-1 🧀)!`,
     at: now,
   };
 
@@ -8079,7 +8174,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
       if (aiRes?.evaluated && aiRes?.valid && aiRes.canonicalName) {
         evalRes = {
           status: 'matched',
-          answer: { name: aiRes.canonicalName, km: aiRes.km || 75 },
+          answer: { name: aiRes.canonicalName, km: aiRes.km || 55 },
         };
         aiVerified = true;
       }
@@ -8110,7 +8205,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
         });
         return {
           httpStatus: 200,
-          body: { status: 'timed_out', message: '💥 O tempo acabou mesmo a tempo!', room: serializeBombRoom(timedOut) },
+          body: { status: 'timed_out', message: '💥 O tempo acabou bem na hora!', room: serializeBombRoom(timedOut) },
         };
       }
 
@@ -8118,7 +8213,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
         return { httpStatus: 200, body: { status: 'round_ended', room: serializeBombRoom(room) } };
       }
       if (room.activePlayerId !== playerId) {
-        return { httpStatus: 409, body: { error: 'Ainda não é a tua vez com a Bomba!' } };
+        return { httpStatus: 409, body: { error: 'Ainda não é a sua vez com a Bomba!' } };
       }
 
       if (evalRes.status !== 'matched') {
@@ -8129,8 +8224,8 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
             message:
               evalRes.message ||
               (evalRes.status === 'did_you_mean'
-                ? `Quiseste dizer ${(evalRes.suggestions || [])[0]}?`
-                : `"${rawAnswer}" não conta — tenta outra rápido!`),
+                ? `Você quis dizer ${(evalRes.suggestions || [])[0]}?`
+                : `"${rawAnswer}" não conta — tente outra rápido!`),
             suggestions: evalRes.suggestions || [],
           },
         };
@@ -8143,19 +8238,22 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
           httpStatus: 200,
           body: {
             status: 'already_used',
-            message: `⚠️ "${canonical}" já foi dito! Tenta outra rápido!`,
+            message: `⚠️ "${canonical}" já foi dito! Tente outra rápido!`,
           },
         };
       }
 
-      const km = evalRes.answer.km || 25;
-      const isRare = km >= 75;
+      const km = aiVerified
+        ? evalRes.answer.km || 55
+        : getCalibratedCuratedKm(q, evalRes.answer);
+      const isTopTier = km >= 100;
+      const isRare = isTopTier;
       const players = (room.players || []).map((p) => ({ ...p }));
       const me = players.find((p) => p.id === playerId);
       let healed = false;
       if (me) {
         me.totalPasses = (me.totalPasses || 0) + 1;
-        if (isRare) {
+        if (isTopTier) {
           me.rareSaves = (me.rareSaves || 0) + 1;
           if (me.lives < (room.startingLives || 3)) {
             me.lives += 1;
@@ -8177,12 +8275,14 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
         playerName: me?.name || 'Jogador',
         message: aiVerified
           ? healed
-            ? `🤖✨ IA aceitou! ${me?.name} disse "${canonical}" e recuperou +1 🥧!`
-            : `🤖✨ IA aceitou! ${me?.name} passou com "${canonical}"!`
+            ? `🐆 ONÇA-PINTADA (IA)! ${me?.name} disse "${canonical}" (100 km) e recuperou +1 🧀!`
+            : isTopTier
+              ? `🐆 ONÇA-PINTADA (IA)! ${me?.name} passou com "${canonical}" (100 km)!`
+              : `🤖✨ IA aceitou! ${me?.name} passou com "${canonical}"!`
           : healed
-            ? `⚡ RARA! ${me?.name} disse "${canonical}" (${km} km) e recuperou +1 🥧!`
-            : isRare
-              ? `⚡ RARA! ${me?.name} passou a bomba com "${canonical}" (${km} km)!`
+            ? `🐆 ONÇA-PINTADA! ${me?.name} disse "${canonical}" (100 km) e recuperou +1 🧀!`
+            : isTopTier
+              ? `🐆 ONÇA-PINTADA! ${me?.name} passou a bomba com "${canonical}" (100 km)!`
               : `✅ ${me?.name} passou a bomba com "${canonical}"!`,
         at: now,
       };
@@ -8227,7 +8327,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
     // Self-learning: add AI-verified answer into runtime/Firestore deck for 2ms future matches
     if (aiVerified && txOutcome.httpStatus === 200 && txOutcome.body?.status === 'matched') {
       const learnedName = txOutcome.body.canonical;
-      const learnedKm = txOutcome.body.km || 75;
+      const learnedKm = txOutcome.body.km || 55;
       const learnedNorm = normalizePt(learnedName);
       if (deckItem.teenDeckId) {
         const already = (q.answers || []).some((a) => normalizePt(a.name) === learnedNorm);

@@ -182,23 +182,23 @@ function BombExplosionOverlay({ blast }) {
 const BOMB_RULES = [
   {
     kind: 'nata',
-    title: '3 Pastéis de Nata · Último sobrevivente',
-    text: 'Cada jogador começa com 3 pastéis de nata (vidas). Não há número fixo de rondas — se o tempo acabar contigo, perdes 1 vida (0 = eliminado).',
+    title: '3 Pães de Queijo · Último sobrevivente',
+    text: 'Cada jogador começa com 3 pães de queijo (vidas). Não há número fixo de rodadas — se o tempo acabar na sua vez, você perde 1 vida (0 = eliminado).',
   },
   {
     kind: 'bomb',
-    title: '20 segundos · Passa sem repetir',
+    title: '20 segundos · Passe sem repetir',
     text: 'Digite uma resposta válida para passar a bomba. Cada passe encurta o tempo (-0,5s até 8s) e você não pode repetir respostas.',
   },
   {
     kind: 'streak',
-    title: 'Resposta rara recupera +1 nata',
-    text: 'Acertar numa resposta rara (75–100 km) devolve-te 1 Pastel de Nata (até ao máximo de 3).',
+    title: 'Só Onça-pintada (100 km) recupera +1 vida',
+    text: 'Respostas normais passam a bomba mas não recuperam vidas — apenas uma resposta raríssima de 100 km (Onça-pintada) devolve +1 Pão de Queijo (até o máximo de 3).',
   },
   {
     kind: 'round',
     title: 'Nova pergunta após cada explosão',
-    text: 'Sempre que a bomba explode, muda a categoria e a bomba passa ao próximo jogador vivo.',
+    text: 'Sempre que a bomba explode, muda a categoria e a bomba passa para o próximo jogador vivo.',
   },
 ];
 
@@ -1066,7 +1066,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               <span className="bomb-chip-name">{p.name}</span>
               <span
                 className="bomb-chip-hearts"
-                aria-label={`${p.lives} pastéis de nata`}
+                aria-label={`${p.lives} pães de queijo`}
                 style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}
               >
                 {p.alive

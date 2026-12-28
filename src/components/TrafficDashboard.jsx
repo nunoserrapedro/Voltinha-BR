@@ -82,7 +82,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   // Interactive chart, traffic sources & recent players filter state
   const [chartPeriod, setChartPeriod] = useState('hourly'); // 'hourly' | 'daily' | 'weekly'
   const [chartMetric, setChartMetric] = useState('visitors'); // 'visitors' | 'completed' | 'whatsappShares'
+  const [selectedSlotHour, setSelectedSlotHour] = useState(null);
   const [sourceWindow, setSourceWindow] = useState('d7'); // 'h24' | 'd7' | 'd28'
+  const [sourceAudience, setSourceAudience] = useState('all'); // 'all' | 'new'
   const [recentFilter, setRecentFilter] = useState('all'); // 'all' | 'classic' | 'sub15' | 'special'
 
   const [ga4Input, setGa4Input] = useState(appConfig.ga4MeasurementId || '');
@@ -237,6 +239,9 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
   }
 
   const hourly3h = (() => {
+    if (Array.isArray(data?.buckets3h72h) && data.buckets3h72h.length > 0) {
+      return data.buckets3h72h;
+    }
     const raw = data?.hourly48h || data?.hourly24h || [];
     const grouped = [];
     for (let i = 0; i < raw.length; i += 3) {
@@ -446,7 +451,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               );
             })()}
 
-            {/* Interactive Chart: 3h (48h) | Diário (14d) | Semanal (4s) + Metric Toggle */}
+            {/* Interactive Chart: 3h (72h) | Diário (14d) | Semanal (4s) + Metric Toggle */}
             <div className="stack-sm">
               <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
                 <strong style={{ fontSize: '0.94rem' }}>
@@ -455,7 +460,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 </strong>
                 <div className="subtabs" style={{ margin: 0 }}>
                   {[
-                    ['hourly', '3h (48h)'],
+                    ['hourly', '3h (72h)'],
                     ['daily', 'Diário (14d)'],
                     ['weekly', 'Semanal (4s)'],
                   ].map(([k, lbl]) => (
@@ -493,6 +498,25 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 </span>
               </div>
 
+              {chartPeriod === 'hourly' && activeSeries.length === 24 && (
+                <div className="traffic-day-headers" aria-label="Dias comparados">
+                  {[activeSeries[0], activeSeries[8], activeSeries[16]].map((dayFirst, idx) => {
+                    const headerText =
+                      dayFirst?.dayTag && dayFirst.dayTag !== dayFirst.dayLabel
+                        ? `${dayFirst.dayTag} (${dayFirst.dayLabel})`
+                        : dayFirst?.dayLabel || '';
+                    return (
+                      <div
+                        key={dayFirst?.date || idx}
+                        className={`traffic-day-header${dayFirst?.isToday ? ' is-today' : ''}`}
+                      >
+                        {headerText}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               <div
                 className="traffic-chart-wrap"
                 aria-label="Gráfico de atividade"
@@ -502,23 +526,55 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               >
                 {activeSeries.map((b, i) => {
                   const val = getMetricVal(b);
-                  const pct = Math.max(val > 0 ? 10 : 3, Math.round((val / maxChartVal) * 100));
+                  const isFuture = Boolean(b.isFuture);
+                  const isCurrent = Boolean(b.isCurrent);
+                  const isDayDivider = chartPeriod === 'hourly' && Boolean(b.isDayStart) && i > 0;
+                  const canSelectSlot = chartPeriod === 'hourly' && typeof b.startHour === 'number';
+                  const isSelectedSlot = canSelectSlot && selectedSlotHour !== null && b.startHour === selectedSlotHour;
+                  const isDimmed = canSelectSlot && selectedSlotHour !== null && b.startHour !== selectedSlotHour && !isFuture;
+                  const pct = isFuture
+                    ? 3
+                    : Math.max(val > 0 ? 10 : 3, Math.round((val / maxChartVal) * 76));
                   const showLabel =
                     chartPeriod === 'weekly' ||
-                    ((chartPeriod === 'hourly' || chartPeriod === 'daily') && (i % 2 === 0 || i === activeSeries.length - 1));
+                    (chartPeriod === 'hourly'
+                      ? typeof b.startHour === 'number'
+                        ? b.startHour % 6 === 0
+                        : i % 2 === 0 || i === activeSeries.length - 1
+                      : i % 2 === 0 || i === activeSeries.length - 1);
+                  const tooltip = isFuture
+                    ? `${b.rangeLabel || b.label}: (ainda por decorrer)`
+                    : `${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Júnior ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`;
                   return (
                     <div
-                      key={i}
-                      className="traffic-bar-col"
-                      title={`${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Júnior ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`}
+                      key={b.key || i}
+                      className={`traffic-bar-col${isDayDivider ? ' is-day-divider' : ''}${isCurrent ? ' is-current' : ''}${isFuture ? ' is-future' : ''}${canSelectSlot ? ' is-clickable' : ''}${isSelectedSlot ? ' is-selected-slot' : ''}${isDimmed ? ' is-dimmed' : ''}`}
+                      title={tooltip}
+                      role={canSelectSlot ? 'button' : undefined}
+                      tabIndex={canSelectSlot ? 0 : undefined}
+                      onClick={
+                        canSelectSlot
+                          ? () => setSelectedSlotHour((prev) => (prev === b.startHour ? null : b.startHour))
+                          : undefined
+                      }
+                      onKeyDown={
+                        canSelectSlot
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedSlotHour((prev) => (prev === b.startHour ? null : b.startHour));
+                              }
+                            }
+                          : undefined
+                      }
                     >
-                      <span className="traffic-bar-val">{val > 0 ? val : ''}</span>
+                      <span className="traffic-bar-val">{!isFuture && val > 0 ? val : ''}</span>
                       <div
                         className="traffic-bar-fill"
                         style={{
                           height: `${pct}%`,
                           background: chartColor,
-                          maxWidth: chartPeriod === 'weekly' ? '44px' : chartPeriod === 'hourly' ? '18px' : '20px',
+                          maxWidth: chartPeriod === 'weekly' ? '44px' : chartPeriod === 'hourly' ? '14px' : '20px',
                         }}
                       />
                       <span className="traffic-bar-label">{showLabel ? b.label : ''}</span>
@@ -526,6 +582,46 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                   );
                 })}
               </div>
+
+              {chartPeriod === 'hourly' && activeSeries.length === 24 && (() => {
+                const currentSlot = activeSeries.find((b) => b.isCurrent) || activeSeries[activeSeries.length - 1];
+                const compareHour = selectedSlotHour !== null ? selectedSlotHour : currentSlot?.startHour;
+                if (typeof compareHour !== 'number') return null;
+                const matching = activeSeries.filter((b) => b.startHour === compareHour);
+                if (matching.length !== 3) return null;
+                const startLbl = `${String(compareHour).padStart(2, '0')}h`;
+                const endLbl = `${String(compareHour + 3).padStart(2, '0')}h`;
+                const prefix = selectedSlotHour !== null ? `Faixa ${startLbl}–${endLbl}` : `Agora (${startLbl}–${endLbl})`;
+                const [day2, yesterday, today] = matching;
+                return (
+                  <div className="traffic-slot-compare">
+                    <strong>{prefix}:</strong>
+                    <div className="traffic-slot-compare-items">
+                      <span>
+                        {day2.dayLabel}: <strong>{getMetricVal(day2)}</strong>
+                      </span>
+                      <span>·</span>
+                      <span>
+                        Ontem: <strong>{getMetricVal(yesterday)}</strong>
+                      </span>
+                      <span>·</span>
+                      <span className="traffic-slot-compare-today">
+                        Hoje: {today.isFuture ? '—' : getMetricVal(today)}
+                      </span>
+                      {selectedSlotHour !== null && (
+                        <button
+                          type="button"
+                          className="bomb-rules-link"
+                          style={{ marginLeft: '0.25rem', fontSize: '0.72rem' }}
+                          onClick={() => setSelectedSlotHour(null)}
+                        >
+                          Limpar
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
 
             {/* Division Breakdown: Signed-in Google Accounts & Game Modes */}
@@ -867,7 +963,10 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
 
       {/* Traffic Sources / Referrers / UTM Card */}
       {data && (() => {
-        const rows = data.trafficSources?.[sourceWindow] || [];
+        const isNewOnly = sourceAudience === 'new';
+        const rows = isNewOnly
+          ? data.trafficSourcesNew?.[sourceWindow] || []
+          : data.trafficSources?.[sourceWindow] || [];
         const totalVis = Math.max(1, rows.reduce((s, r) => s + (r.visitors || 0), 0));
         return (
           <div className="card stack-md">
@@ -875,30 +974,49 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               <div>
                 <h2 style={{ fontSize: '1.2rem' }}>🧭 Origem do Tráfego (Referrers & Links Virais)</h2>
                 <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
-                  De onde vêm os jogadores: WhatsApp (<code>?src=wa</code>), Salas de Grupo (<code>?grupo=</code>), Duelos (<code>?desafio=</code>), Ligas (<code>?liga=</code>), Reddit, Google ou acesso direto.
+                  De onde vêm os jogadores: WhatsApp (<code>?src=wa</code>), Salas de Grupo (<code>?grupo=</code>), Duelos (<code>?desafio=</code>), Ligas (<code>?liga=</code>), Reddit, LinkedIn, Google ou acesso direto.
                 </p>
               </div>
-              <div className="subtabs" style={{ margin: 0 }}>
-                {[
-                  ['h24', '24h'],
-                  ['d7', '7 dias'],
-                  ['d28', '28 dias'],
-                ].map(([k, lbl]) => (
-                  <button
-                    key={k}
-                    type="button"
-                    className={`subtab ${sourceWindow === k ? 'active' : ''}`}
-                    onClick={() => setSourceWindow(k)}
-                  >
-                    {lbl}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                <div className="subtabs" style={{ margin: 0 }}>
+                  {[
+                    ['all', 'Todas'],
+                    ['new', 'Apenas Novos'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`subtab ${sourceAudience === k ? 'active' : ''}`}
+                      onClick={() => setSourceAudience(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
+                <div className="subtabs" style={{ margin: 0 }}>
+                  {[
+                    ['h24', '24h'],
+                    ['d7', '7 dias'],
+                    ['d28', '28 dias'],
+                  ].map(([k, lbl]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      className={`subtab ${sourceWindow === k ? 'active' : ''}`}
+                      onClick={() => setSourceWindow(k)}
+                    >
+                      {lbl}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
 
             {rows.length === 0 ? (
               <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
-                Sem dados de origem neste período ainda.
+                {isNewOnly
+                  ? 'Sem dados de novos visitantes neste período ainda.'
+                  : 'Sem dados de origem neste período ainda.'}
               </p>
             ) : (
               <div className="stack-sm">
@@ -907,11 +1025,13 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                   const barColor =
                     r.source === 'whatsapp'
                       ? '#16a34a'
-                      : r.source === 'grupo' || r.source === 'desafio' || r.source === 'liga'
-                        ? 'var(--terracotta)'
-                        : r.source === 'reddit'
-                          ? '#ea580c'
-                          : 'var(--azulejo)';
+                      : r.source === 'linkedin'
+                        ? '#0A66C2'
+                        : r.source === 'grupo' || r.source === 'desafio' || r.source === 'liga'
+                          ? 'var(--terracotta)'
+                          : r.source === 'reddit'
+                            ? '#ea580c'
+                            : 'var(--azulejo)';
                   return (
                     <div key={r.source} className="stack-sm" style={{ gap: '0.24rem' }}>
                       <div className="row-between" style={{ fontSize: '0.86rem', gap: '0.5rem', flexWrap: 'wrap' }}>
@@ -919,7 +1039,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                           <strong>{SOURCE_LABELS[r.source] || `🏷️ ${r.source}`}</strong>
                         </span>
                         <span style={{ color: 'var(--ink-muted)', fontSize: '0.82rem' }}>
-                          <strong>{r.visitors}</strong> únicos ({pct}%) · 🏁 <strong>{r.completed || 0}</strong> concluídos · 💬 <strong>{r.whatsappShares || 0}</strong> compartilhamentos
+                          <strong>{r.visitors}</strong> {isNewOnly ? 'novos' : 'únicos'} ({pct}%) · 🏁 <strong>{r.completed || 0}</strong> concluídos · 💬 <strong>{r.whatsappShares || 0}</strong> compartilhamentos
                         </span>
                       </div>
                       <div className="timer-bar-outer" style={{ height: '7px' }}>
