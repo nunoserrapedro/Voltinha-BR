@@ -10815,10 +10815,183 @@ button:focus:not(:focus-visible) {
   color: #4ade80;
 }
 
+/* Persistent Bomb Party Tables ("Suas Mesas da Bomba") & Cumulative Scoreboard */
+.bomb-saved-tables-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface, #ffffff);
+}
 
+[data-theme='dark'] .bomb-saved-tables-card {
+  background: rgba(21, 38, 46, 0.72);
+  border-color: rgba(45, 212, 191, 0.18);
+}
 
+.bomb-saved-tables-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
 
+.bomb-saved-table-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.48rem 0;
+  border-top: 1px solid var(--border);
+}
 
+.bomb-saved-table-row:first-of-type {
+  border-top: none;
+  padding-top: 0.15rem;
+}
 
+.bomb-saved-table-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
 
+.bomb-saved-table-top {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
 
+.bomb-saved-table-code {
+  font-weight: 800;
+  font-size: 0.88rem;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.bomb-saved-table-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  background: rgba(18, 103, 126, 0.1);
+  color: var(--br-primary);
+  white-space: nowrap;
+}
+
+[data-theme='dark'] .bomb-saved-table-pill {
+  background: rgba(45, 212, 191, 0.16);
+  color: #2dd4bf;
+}
+
+.bomb-saved-table-meta {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bomb-saved-table-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+.bomb-saved-rejoin-btn {
+  padding: 0.32rem 0.68rem;
+  border-radius: 999px;
+  border: 1px solid rgba(18, 103, 126, 0.25);
+  background: rgba(18, 103, 126, 0.1);
+  color: var(--br-primary);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  min-height: 32px;
+}
+
+.bomb-saved-rejoin-btn:hover:not(:disabled) {
+  background: rgba(18, 103, 126, 0.18);
+}
+
+[data-theme='dark'] .bomb-saved-rejoin-btn {
+  border-color: rgba(45, 212, 191, 0.3);
+  background: rgba(45, 212, 191, 0.14);
+  color: #2dd4bf;
+}
+
+.bomb-saved-remove-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bomb-saved-remove-btn:hover {
+  color: var(--danger);
+  background: rgba(220, 38, 38, 0.08);
+}
+
+.bomb-scoreboard-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.bomb-history-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.bomb-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.2rem 0.52rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle, rgba(18, 103, 126, 0.06));
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink);
+  max-width: 100%;
+}
+
+[data-theme='dark'] .bomb-history-pill {
+  background: rgba(21, 38, 46, 0.85);
+  border-color: rgba(45, 212, 191, 0.2);
+}
+
+.bomb-history-round {
+  color: var(--ink-muted);
+  font-weight: 700;
+}

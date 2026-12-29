@@ -72,12 +72,14 @@ export default function LeaguesView({
   onGarageUpdate,
   gameMode = 'classic',
   initialInviteCode = '',
+  forcedSubtab = null,
   onRequireSignIn,
   onProfileRefresh,
   onPlaySpecialJourney,
 }) {
   const [subtab, setSubtab] = useState(() => {
     if (initialInviteCode) return 'mine';
+    if (forcedSubtab) return forcedSubtab;
     try {
       const saved = window.sessionStorage.getItem(SUBTAB_KEY);
       if (saved === 'mine' || saved === 'players' || saved === 'league_of_leagues') return saved;
@@ -86,6 +88,13 @@ export default function LeaguesView({
     }
     return 'players';
   });
+
+  useEffect(() => {
+    if (forcedSubtab) {
+      setSubtab(forcedSubtab);
+    }
+  }, [forcedSubtab]);
+
   const [myLeagues, setMyLeagues] = useState([]);
   const [globalData, setGlobalData] = useState({ players: [], sub15Players: [], leagueOfLeagues: [] });
   const [rankingDivision, setRankingDivision] = useState(gameMode === 'sub15' ? 'sub15' : 'classic');
@@ -513,10 +522,17 @@ export default function LeaguesView({
   const myGlobalIndex = sortedGlobal.findIndex((p) => p.id === myRankingId);
   const myGlobalEntry = myGlobalIndex >= 0 ? sortedGlobal[myGlobalIndex] : null;
 
+  const isRankingOnly = forcedSubtab === 'players';
+  const isLeaguesOnly = forcedSubtab === 'mine';
+  const pageTitle = isLeaguesOnly ? 'Ligas Privadas' : 'Ranking';
+  const bannerSubtitle = isLeaguesOnly
+    ? 'Ligas Privadas com Amigos & Família'
+    : 'Ranking Nacional · Brasil';
+
   return (
     <div className="stack-md">
       <div className="ranking-top-header" style={{ paddingTop: '0.2rem' }}>
-        <h1 className="ranking-main-title">Ranking</h1>
+        <h1 className="ranking-main-title">{pageTitle}</h1>
         {subtab === 'players' && (
           <div className="ranking-div-toggle" role="tablist" aria-label="Divisão do Ranking">
             <button
@@ -543,22 +559,26 @@ export default function LeaguesView({
         )}
       </div>
 
-      <DouroRankingScene subtitle="Ranking Diário & Semanal · Brasil" />
+      <DouroRankingScene subtitle={bannerSubtitle} />
 
-      <div className="subtabs">
-        <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
-          <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Geral
-        </button>
-        <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
-          <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Ligas {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
-        </button>
-        <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => selectSubtab('league_of_leagues')}>
-          <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
-          Liga das Ligas
-        </button>
-      </div>
+      {!isRankingOnly && (
+        <div className="subtabs">
+          {!isLeaguesOnly && (
+            <button className={`subtab ${subtab === 'players' ? 'active' : ''}`} onClick={() => selectSubtab('players')}>
+              <Globe size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+              Geral
+            </button>
+          )}
+          <button className={`subtab ${subtab === 'mine' ? 'active' : ''}`} onClick={() => selectSubtab('mine')}>
+            <Users size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+            {isLeaguesOnly ? 'Minhas Ligas' : 'Ligas'} {myLeagues.length > 0 ? `(${myLeagues.length})` : ''}
+          </button>
+          <button className={`subtab ${subtab === 'league_of_leagues' ? 'active' : ''}`} onClick={() => selectSubtab('league_of_leagues')}>
+            <Trophy size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
+            Liga das Ligas
+          </button>
+        </div>
+      )}
 
       {error && <div className="feedback-box error">{error}</div>}
 

@@ -287,6 +287,67 @@ function saveBombSession(data) {
 }
 
 const BOMB_CLIENT_KEY = 'voltinha_bomb_client_id_v1';
+const SAVED_TABLES_KEY = 'voltinha_bomb_tables_v1';
+
+function loadSavedBombTables() {
+  try {
+    const raw = localStorage.getItem(SAVED_TABLES_KEY);
+    const parsed = JSON.parse(raw || '[]');
+    if (!Array.isArray(parsed)) return [];
+    const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    return parsed
+      .filter((t) => t && typeof t.code === 'string' && t.code.length >= 4 && (!t.updatedAt || t.updatedAt > cutoff))
+      .slice(0, 5);
+  } catch {
+    return [];
+  }
+}
+
+function upsertSavedBombTable(roomObj, myPlayerId, myNickname) {
+  if (!roomObj?.code) return loadSavedBombTables();
+  try {
+    const prev = loadSavedBombTables();
+    const players = Array.isArray(roomObj.players) ? roomObj.players : [];
+    const sortedByWins = [...players].sort((a, b) => (b.wins || 0) - (a.wins || 0));
+    const winnersWithScore = sortedByWins.filter((p) => (p.wins || 0) > 0);
+    const topWinsSummary = winnersWithScore.length > 0
+      ? winnersWithScore
+          .slice(0, 3)
+          .map((p) => `${p.name} ${p.wins}`)
+          .join(' · ')
+      : players
+          .slice(0, 3)
+          .map((p) => p.name)
+          .join(' · ');
+
+    const me = players.find((p) => p.id === myPlayerId);
+    const entry = {
+      code: roomObj.code,
+      division: roomObj.division || 'sub15',
+      totalGames: roomObj.totalGames || 0,
+      playerCount: players.length,
+      topWinsSummary,
+      playerId: myPlayerId || '',
+      nickname: me?.name || myNickname || '',
+      updatedAt: Date.now(),
+    };
+    const next = [entry, ...prev.filter((t) => t.code !== roomObj.code)].slice(0, 5);
+    localStorage.setItem(SAVED_TABLES_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return loadSavedBombTables();
+  }
+}
+
+function removeSavedBombTable(code) {
+  try {
+    const next = loadSavedBombTables().filter((t) => t.code !== code);
+    localStorage.setItem(SAVED_TABLES_KEY, JSON.stringify(next));
+    return next;
+  } catch {
+    return [];
+  }
+}
 
 function getBombClientId() {
   try {
@@ -308,6 +369,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const [roomCode, setRoomCode] = useState(canResumeSaved ? saved.code : '');
   const [playerId, setPlayerId] = useState(canResumeSaved ? saved.playerId : '');
   const [room, setRoom] = useState(null);
+  const [savedTables, setSavedTables] = useState(() => loadSavedBombTables());
 
   // Create / Join form state
   const [nickname, setNickname] = useState(() =>
@@ -316,7 +378,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   const nicknameTouchedRef = useRef(false);
   const [avatar, setAvatar] = useState(() => loadSavedAvatar());
   const [joinCode, setJoinCode] = useState(normInitial || '');
-  const [division, setDivision] = useState('sub15'); // Default Jovem Sub-15 for instant teen/family energy!
+  const [division, setDivision] = useState('sub15'); // Default Júnior for instant teen/family energy!
   const [baseSeconds] = useState(20);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -478,6 +540,49 @@ export default function BombPartyView({ initialCode = '', profile }) {
       recordRecentBombPrompt(room.currentQuestion.prompt);
     }
   }, [room?.currentQuestion?.prompt]);
+
+  // Persist up to 5 recent Bomb tables locally whenever room state updates
+  useEffect(() => {
+    if (!room?.code) return;
+    const next = upsertSavedBombTable(room, playerId, nickname);
+    setSavedTables(next);
+  }, [room, playerId, nickname]);
+
+  async function handleQuickRejoin(table) {
+    if (!table?.code || busy) return;
+    const clean = (nickname || table.nickname || '').replace(/\s+/g, ' ').trim().slice(0, 12);
+    if (clean.length < 2) {
+      setError('Digite seu apelido acima para voltar à mesa.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      saveGuestNickname(clean);
+      saveAvatar(avatar);
+      const res = await apiFetch(`/api/bomb/${encodeURIComponent(table.code)}/join`, {
+        method: 'POST',
+        body: JSON.stringify({ nickname: clean, avatar, clientId: getBombClientId() }),
+      });
+      setPlayerId(res.playerId);
+      setRoomCode(res.room.code);
+      setRoom(res.room);
+      saveBombSession({ code: res.room.code, playerId: res.playerId, nickname: clean });
+      trackEvent('bomb_room_joined', { mode: res.room.division });
+    } catch (err) {
+      const msg = err.message || 'Não foi possível voltar à mesa.';
+      if (/não encontrada|expirou/i.test(msg)) {
+        setSavedTables(removeSavedBombTable(table.code));
+      }
+      setError(msg);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleRemoveSavedTable(code) {
+    setSavedTables(removeSavedBombTable(code));
+  }
 
   async function handleCreate(e) {
     e.preventDefault();
@@ -645,6 +750,54 @@ export default function BombPartyView({ initialCode = '', profile }) {
           </div>
         )}
 
+        {savedTables.length > 0 && (
+          <section className="bomb-saved-tables-card" aria-label="Suas Mesas da Bomba">
+            <div className="bomb-saved-tables-title">Suas Mesas da Bomba</div>
+            {savedTables.map((t) => {
+              const modeLabel = t.division === 'classic' ? 'Clássico' : 'Júnior';
+              const gamesLabel =
+                t.totalGames > 0
+                  ? `${t.totalGames} ${t.totalGames === 1 ? 'jogo' : 'jogos'}`
+                  : 'Nova mesa';
+              return (
+                <div key={t.code} className="bomb-saved-table-row">
+                  <div className="bomb-saved-table-info">
+                    <div className="bomb-saved-table-top">
+                      <span className="bomb-saved-table-code">{t.code}</span>
+                      <span className="bomb-saved-table-pill">{modeLabel}</span>
+                      <span style={{ fontSize: '0.72rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
+                        {gamesLabel}
+                      </span>
+                    </div>
+                    {t.topWinsSummary && (
+                      <div className="bomb-saved-table-meta">{t.topWinsSummary}</div>
+                    )}
+                  </div>
+                  <div className="bomb-saved-table-actions">
+                    <button
+                      type="button"
+                      className="bomb-saved-rejoin-btn"
+                      disabled={busy}
+                      onClick={() => handleQuickRejoin(t)}
+                    >
+                      Voltar →
+                    </button>
+                    <button
+                      type="button"
+                      className="bomb-saved-remove-btn"
+                      onClick={() => handleRemoveSavedTable(t.code)}
+                      aria-label={`Remover mesa ${t.code}`}
+                      title="Remover da lista"
+                    >
+                      ×
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </section>
+        )}
+
         <section className="bomb-setup-flat stack-sm">
           <div className="stack-xs">
             <label
@@ -667,7 +820,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             />
           </div>
 
-          <div className="pt-avatar-grid pt-avatar-grid-compact" role="radiogroup" aria-label="Avatar português">
+          <div className="pt-avatar-grid pt-avatar-grid-compact" role="radiogroup" aria-label="Avatar brasileiro">
             {PT_AVATARS.map((a) => {
               const selected = avatar === a.icon;
               return (
@@ -926,13 +1079,16 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // 3. FINISHED SCREEN
   // ==========================
   if (room.status === 'finished') {
+    const totalGames = room.totalGames || room.roundNumber || 1;
     const sorted = [...(room.players || [])].sort(
-      (a, b) => Number(b.alive) - Number(a.alive) || b.wins - a.wins || b.totalPasses - a.totalPasses
+      (a, b) => (b.wins || 0) - (a.wins || 0) || Number(b.alive) - Number(a.alive) || (b.totalPasses || 0) - (a.totalPasses || 0)
     );
-    const waWinText = `💣 Bomba Voltinha · Partida #${room.roundNumber}\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
+    const recentHistory = (room.matchHistory || []).slice(-6);
+    const isTableMember = (room.players || []).some((p) => p.id === playerId);
+    const waWinText = `💣 Bomba Voltinha · Mesa ${room.code} (${totalGames} ${totalGames === 1 ? 'jogo' : 'jogos'})\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
-      .map((p, i) => `${i + 1}. ${p.avatar || '🐓'} ${p.name} (${p.totalPasses} ${p.totalPasses === 1 ? 'passe' : 'passes'}${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
-      .join('\n')}\nJogue grátis em ${getPublicOrigin()}/?src=wa`;
+      .map((p, i) => `${i + 1}. ${p.name} — ${p.wins || 0}V/${p.gamesPlayed || totalGames}J (${p.totalPasses || 0} ${p.totalPasses === 1 ? 'passe' : 'passes'}${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
+      .join('\n')}\nVolte para esta mesa em ${getPublicOrigin()}/?bomba=${room.code}&src=wa`;
 
     return (
       <>
@@ -949,44 +1105,72 @@ export default function BombPartyView({ initialCode = '', profile }) {
           )}
 
           <div className="bomb-standings-flat" style={{ textAlign: 'left' }}>
-            {sorted.map((p, idx) => (
-              <div
-                key={p.id}
-                className={`bomb-standing-row ${idx === 0 ? 'winner' : ''}`}
-              >
-                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
-                  <span style={{ width: '32px', display: 'inline-flex', justifyContent: 'center', flexShrink: 0 }}>
-                    {idx < 3 ? <PixelMedalIcon rank={idx + 1} /> : `${idx + 1}.`}
+            <div className="bomb-scoreboard-head">
+              <span>Placar acumulado · Mesa {room.code}</span>
+              <span>
+                {totalGames} {totalGames === 1 ? 'jogo' : 'jogos'}
+              </span>
+            </div>
+            {sorted.map((p, idx) => {
+              const gp = p.gamesPlayed || totalGames;
+              return (
+                <div
+                  key={p.id}
+                  className={`bomb-standing-row ${idx === 0 ? 'winner' : ''}`}
+                >
+                  <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', minWidth: 0 }}>
+                    <span style={{ width: '32px', display: 'inline-flex', justifyContent: 'center', flexShrink: 0 }}>
+                      {idx < 3 ? <PixelMedalIcon rank={idx + 1} /> : `${idx + 1}.`}
+                    </span>
+                    <BombAvatarIcon avatar={p.avatar || 'vespa'} size={32} />
+                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {p.name} {p.id === playerId ? '(Você)' : ''}
+                    </span>
+                  </strong>
+                  <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
+                    <strong style={{ color: 'var(--ink)' }}>{p.wins || 0}V/{gp}J</strong>
+                    <span>·</span>
+                    <span>{p.totalPasses || 0} {p.totalPasses === 1 ? 'passe' : 'passes'}</span>
+                    {p.rareSaves > 0 && (
+                      <>
+                        <span>·</span>
+                        <PixelStreakIcon size={16} />
+                        <span>{p.rareSaves}</span>
+                      </>
+                    )}
                   </span>
-                  <BombAvatarIcon avatar={p.avatar || '🐓'} size={32} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {p.name} {p.id === playerId ? '(Você)' : ''}
-                  </span>
-                </strong>
-                <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
-                  <span>{p.totalPasses} {p.totalPasses === 1 ? 'passe' : 'passes'}</span>
-                  {p.rareSaves > 0 && (
-                    <>
-                      <span>·</span>
-                      <PixelStreakIcon size={16} />
-                      <span>{p.rareSaves}</span>
-                    </>
-                  )}
-                  <span>· {p.wins} {p.wins === 1 ? 'vitória' : 'vitórias'}</span>
-                </span>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
 
+          {recentHistory.length > 0 && (
+            <div className="bomb-history-strip" aria-label="Últimos vencedores desta mesa">
+              {recentHistory.map((h, i) => (
+                <span key={`${h.round}-${h.at || i}`} className="bomb-history-pill">
+                  <span className="bomb-history-round">#{h.round}</span>
+                  {h.winnerAvatar && <BombAvatarIcon avatar={h.winnerAvatar} size={16} />}
+                  <span>{h.winnerName}</span>
+                </span>
+              ))}
+            </div>
+          )}
+
+          {error && (
+            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--danger)' }}>
+              {error}
+            </div>
+          )}
+
           <div className="stack-sm">
-            {room.hostPlayerId === playerId ? (
+            {isTableMember ? (
               <button type="button" className="btn btn-terracotta btn-lg" onClick={handleStart} disabled={busy}>
                 <RotateCcw size={16} />
-                {busy ? 'Lançando…' : 'Nova Partida'}
+                {busy ? 'Lançando…' : 'Nova Partida nesta Mesa'}
               </button>
             ) : (
               <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                Aguardando {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lançar uma nova partida…
+                Aguardando um jogador da mesa iniciar uma nova partida…
               </div>
             )}
             <div className="row" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1001,7 +1185,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                 Compartilhar no WhatsApp
               </a>
               <button type="button" className="krillion-link-btn" onClick={handleLeave}>
-                Sair da sala
+                Sair da mesa
               </button>
             </div>
           </div>

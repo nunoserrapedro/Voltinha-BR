@@ -149,7 +149,9 @@ export default function App() {
               ? 'sub15'
               : tab === 'today' && activeArchiveJourney
                 ? 'archive'
-                : tab;
+                : tab === 'my_leagues'
+                  ? 'leagues'
+                  : tab;
     trackPageView(activeMode);
     const iv = setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -169,7 +171,7 @@ export default function App() {
     const liga = params.get('liga');
     if (liga) {
       setInitialLeagueCode(liga.toUpperCase());
-      setTab('leagues');
+      setTab('my_leagues');
     }
 
     const grupo = params.get('grupo');
@@ -693,25 +695,25 @@ export default function App() {
                     Ranking
                   </button>
                   <button
-                    className={`nav-btn ${tab === 'archive' ? 'active' : ''}`}
-                    onClick={() => navigateTab('archive')}
+                    className={`nav-btn ${tab === 'my_leagues' ? 'active' : ''}`}
+                    onClick={() => navigateTab('my_leagues')}
                   >
                     <img
-                      src={navSrc('arquivo', tab === 'archive')}
+                      src={navSrc('amigos', tab === 'my_leagues')}
                       alt=""
                       width={22}
                       height={22}
                       className="pt-pixel-sprite nav-desktop-sprite"
                       aria-hidden="true"
                     />
-                    Arquivo
+                    Ligas
                   </button>
                   <button
-                    className={`nav-btn ${tab === 'more' || menuOpen ? 'active' : ''}`}
+                    className={`nav-btn ${tab === 'more' || tab === 'archive' || menuOpen ? 'active' : ''}`}
                     onClick={() => setMenuOpen(true)}
                   >
                     <img
-                      src={navSrc('menu', tab === 'more' || menuOpen)}
+                      src={navSrc('menu', tab === 'more' || tab === 'archive' || menuOpen)}
                       alt=""
                       width={22}
                       height={22}
@@ -770,7 +772,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className={`container ${tab === 'leagues' || tab === 'live' ? 'container-wide' : ''}`}>
+      <main className={`container ${tab === 'leagues' || tab === 'my_leagues' || tab === 'live' ? 'container-wide' : ''}`}>
         {authPopupError && (
           <div className="banner banner-gold" style={{ marginBottom: '1rem' }} role="alert">
             <span>{authPopupError}</span>
@@ -866,6 +868,7 @@ export default function App() {
             onPlayNatal={() => handleOpenArchivePlay('natal-01')}
             onOpenBomb={() => navigateTab('family')}
             onOpenRanking={() => navigateTab('leagues')}
+            onOpenArchive={() => navigateTab('archive')}
             onOpenGarage={() => setGarageModalOpen(true)}
             onOpenMenu={() => setMenuOpen(true)}
             onRequireSignIn={handleSignIn}
@@ -907,7 +910,7 @@ export default function App() {
             />
           )}
 
-          {tab === 'leagues' && (
+          {(tab === 'leagues' || tab === 'my_leagues') && (
             <LeaguesView
               user={user}
               profile={profile}
@@ -915,6 +918,7 @@ export default function App() {
               onGarageUpdate={setGarage}
               gameMode={gameMode}
               initialInviteCode={initialLeagueCode}
+              forcedSubtab={tab === 'my_leagues' ? 'mine' : 'players'}
               onRequireSignIn={handleSignIn}
               onProfileRefresh={fetchGameData}
               onPlaySpecialJourney={handleOpenArchivePlay}
@@ -1065,25 +1069,25 @@ export default function App() {
                 Ranking
               </button>
               <button
-                className={`mobile-nav-btn ${tab === 'archive' ? 'active' : ''}`}
-                onClick={() => navigateTab('archive')}
+                className={`mobile-nav-btn ${tab === 'my_leagues' ? 'active' : ''}`}
+                onClick={() => navigateTab('my_leagues')}
               >
                 <img
-                  src={navSrc('arquivo', tab === 'archive')}
+                  src={navSrc('amigos', tab === 'my_leagues')}
                   alt=""
                   width={32}
                   height={32}
                   className="pt-pixel-sprite pt-nav-sprite"
                   aria-hidden="true"
                 />
-                Arquivo
+                Ligas
               </button>
               <button
-                className={`mobile-nav-btn ${tab === 'more' || menuOpen ? 'active' : ''}`}
+                className={`mobile-nav-btn ${tab === 'more' || tab === 'archive' || menuOpen ? 'active' : ''}`}
                 onClick={() => setMenuOpen(true)}
               >
                 <img
-                  src={navSrc('menu', tab === 'more' || menuOpen)}
+                  src={navSrc('menu', tab === 'more' || tab === 'archive' || menuOpen)}
                   alt=""
                   width={32}
                   height={32}
@@ -1120,24 +1124,18 @@ export default function App() {
             </div>
 
             <div className="stack-sm">
-              <div className="menu-section-label">Como jogar</div>
-              <div className="menu-howto-card">
-                <p><strong>1.</strong> 7 perguntas diárias sobre o Brasil ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
-                <p><strong>2.</strong> <strong>Evite o óbvio:</strong> respostas raras valem até <strong>100 km</strong>!</p>
-                <p><strong>3.</strong> Some até <strong>700 km</strong> e compare no Ranking.</p>
-                <div className="menu-fauna-strip" aria-label="Escala dos 6 animais">
-                  {ANIMALS.filter((a) => a.id !== 'espertinho').map((a) => (
-                    <div key={a.id} className="menu-fauna-pill" title={`${a.name} · ${a.km} km`}>
-                      <FaunaIcon id={a.id} size={24} />
-                      <span>{a.km}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="stack-sm">
-              <div className="menu-section-label">Modos e Especiais</div>
+              <div className="menu-section-label">Arquivo & Modos</div>
+              <button
+                type="button"
+                className="menu-nav-row"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigateTab('archive');
+                }}
+              >
+                <span>Arquivo de Voltinhas</span>
+                <span className="menu-row-sub">Ver todos</span>
+              </button>
               <button
                 type="button"
                 className="menu-nav-row"
@@ -1176,21 +1174,10 @@ export default function App() {
                 className="menu-nav-row"
                 onClick={() => {
                   setMenuOpen(false);
-                  navigateTab('archive');
+                  navigateTab('my_leagues');
                 }}
               >
-                <span>Arquivo de Voltinhas</span>
-                <span className="menu-row-sub">Ver todos</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateTab('leagues');
-                }}
-              >
-                <span>Ranking, Ligas e Garagem</span>
+                <span>Minhas Ligas & Ranking</span>
                 <span className="menu-row-sub">Abrir</span>
               </button>
               <button
@@ -1204,6 +1191,23 @@ export default function App() {
                 <span>Guia completo e Configurações</span>
                 <span className="menu-row-sub">Abrir</span>
               </button>
+            </div>
+
+            <div className="stack-sm">
+              <div className="menu-section-label">Como jogar</div>
+              <div className="menu-howto-card">
+                <p><strong>1.</strong> 7 perguntas diárias sobre o Brasil ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
+                <p><strong>2.</strong> <strong>Evite o óbvio:</strong> respostas raras valem até <strong>100 km</strong>!</p>
+                <p><strong>3.</strong> Some até <strong>700 km</strong> e compare no Ranking.</p>
+                <div className="menu-fauna-strip" aria-label="Escala dos 6 animais">
+                  {ANIMALS.filter((a) => a.id !== 'espertinho').map((a) => (
+                    <div key={a.id} className="menu-fauna-pill" title={`${a.name} · ${a.km} km`}>
+                      <FaunaIcon id={a.id} size={24} />
+                      <span>{a.km}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="stack-sm">
