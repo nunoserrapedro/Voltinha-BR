@@ -360,6 +360,90 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                   ))}
                 </div>
               )}
+              {Array.isArray(data.onlineNow.users) && data.onlineNow.users.length > 0 && (
+                <div
+                  style={{
+                    marginTop: '0.55rem',
+                    paddingTop: '0.48rem',
+                    borderTop: '1px dashed var(--border)',
+                    maxHeight: '210px',
+                    overflowY: 'auto',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.32rem',
+                  }}
+                >
+                  {data.onlineNow.users.map((u, idx) => {
+                    const recency = u.agoSec < 60 ? 'agora' : `há ${Math.floor(u.agoSec / 60)}m`;
+                    const showSource = u.source && u.source !== 'direct' && u.source !== 'legacy';
+                    return (
+                      <div
+                        key={u.sessionId || idx}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: '0.5rem',
+                          flexWrap: 'wrap',
+                          fontSize: '0.78rem',
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.38rem', minWidth: 0 }}>
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              width: '7px',
+                              height: '7px',
+                              borderRadius: '999px',
+                              flexShrink: 0,
+                              background: u.isSignedIn ? '#16a34a' : '#94a3b8',
+                            }}
+                          />
+                          {u.isSignedIn ? (
+                            <strong style={{ color: 'var(--ink)' }}>{u.name}</strong>
+                          ) : (
+                            <span style={{ color: 'var(--ink-muted)', fontWeight: 600 }}>{u.name}</span>
+                          )}
+                          {u.isNewVisitor && (
+                            <span
+                              style={{
+                                fontSize: '0.64rem',
+                                fontWeight: 800,
+                                padding: '0.06rem 0.36rem',
+                                borderRadius: '999px',
+                                background: 'var(--azulejo-soft)',
+                                color: 'var(--azulejo)',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              Novo
+                            </span>
+                          )}
+                        </span>
+                        <span
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '0.38rem',
+                            flexWrap: 'wrap',
+                            color: 'var(--ink-muted)',
+                            fontSize: '0.74rem',
+                          }}
+                        >
+                          <span>{MODE_LABELS[u.mode] || u.mode}</span>
+                          {u.location && <span>· {u.location}</span>}
+                          {showSource && <span>· {u.source}</span>}
+                          <span title={u.device === 'mobile' ? 'Celular' : 'Desktop'}>
+                            {u.device === 'mobile' ? '📱' : '💻'}
+                          </span>
+                          <span style={{ color: 'var(--ink-soft)' }}>{recency}</span>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* 4 Industry-Standard KPI Cards: Active (1h), DAU (24h), WAU (7d), MAU (28d) */}

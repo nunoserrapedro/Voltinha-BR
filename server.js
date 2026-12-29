@@ -5500,6 +5500,14 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
       isNewVisitor,
       updatedAt: new Date(nowMs).toISOString(),
     };
+    if (req.user?.uid) {
+      sessionPayload.uid = req.user.uid;
+      const rawDisplay = req.user.name || (req.user.email ? String(req.user.email).split('@')[0] : '');
+      const cleanDisplay = String(rawDisplay || '').trim().slice(0, 60);
+      if (cleanDisplay) {
+        sessionPayload.displayName = cleanDisplay;
+      }
+    }
     if (geo) {
       sessionPayload.geo = geo;
     }
@@ -5690,12 +5698,53 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       };
     };
 
-    const onlineSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_5M);
+    const rawOnlineSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_5M);
+    const onlineByKey = new Map();
+    for (const s of rawOnlineSessions) {
+      const key = s.uid ? `uid:${s.uid}` : `sid:${s.sessionId}`;
+      const prev = onlineByKey.get(key);
+      if (!prev || (s.lastSeenMs || 0) > (prev.lastSeenMs || 0)) {
+        onlineByKey.set(key, s);
+      }
+    }
+    const onlineSessions = Array.from(onlineByKey.values());
     const onlineByMode = {};
     for (const s of onlineSessions) {
       const m = s.lastMode || 'today';
       onlineByMode[m] = (onlineByMode[m] || 0) + 1;
     }
+    const onlineUsers = [...onlineSessions]
+      .sort(
+        (a, b) =>
+          Number(Boolean(b.isSignedIn)) - Number(Boolean(a.isSignedIn)) ||
+          (b.lastSeenMs || 0) - (a.lastSeenMs || 0)
+      )
+      .slice(0, 30)
+      .map((s) => {
+        const signed = Boolean(s.isSignedIn);
+        const name = signed
+          ? (s.uid && nickByUid.get(s.uid)) || s.displayName || 'Conta Google'
+          : 'Convidado';
+        const geoCity = String(s.geo?.city || '').trim();
+        const geoCc = String(s.geo?.countryCode || '').trim().toUpperCase();
+        const location = [
+          geoCity && geoCity !== 'Desconhecido' ? geoCity : '',
+          geoCc && geoCc !== 'XX' ? geoCc : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+        return {
+          sessionId: s.sessionId || '',
+          name,
+          isSignedIn: signed,
+          isNewVisitor: s.isNewVisitor === true,
+          mode: s.lastMode || 'today',
+          device: s.device === 'mobile' ? 'mobile' : 'desktop',
+          source: s.source || 'direct',
+          location,
+          agoSec: Math.max(0, Math.round((nowMs - (s.lastSeenMs || nowMs)) / 1000)),
+        };
+      });
 
     const last24Sessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_24H);
     const last7dSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_7D);
@@ -6238,6 +6287,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         visitors: onlineSessions.length,
         signedIn: onlineSessions.filter((s) => s.isSignedIn).length,
         byMode: onlineByMode,
+        users: onlineUsers,
       },
       windows: {
         h1: buildWindow(MS_1H),
