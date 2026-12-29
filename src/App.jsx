@@ -243,7 +243,7 @@ export default function App() {
     const pathMap = {
       privacy: '/privacidade',
       terms: '/termos',
-      contact: '/contacto',
+      contact: '/contato',
     };
     const nextPath = pathMap[nextTab] || '/';
     if (window.location.pathname !== nextPath) {
@@ -551,7 +551,7 @@ export default function App() {
         code === 'auth/unauthorized-domain'
       ) {
         setAuthPopupError(
-          'O início de sessão com Google requer uma janela de navegador dedicada (não bloqueada por pop-ups).'
+          'Entrar com o Google requer uma janela de navegador dedicada (não bloqueada por pop-ups).'
         );
       } else {
         setAuthPopupError(err?.message || 'Não foi possível entrar.');

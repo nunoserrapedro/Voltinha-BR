@@ -251,7 +251,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
               <div className="card-subtle row-between">
                 <div>
                   <span className="km-badge" style={{ background: 'var(--olive-soft)', color: 'var(--olive)', marginRight: '0.5rem' }}>
-                    Em direto hoje
+                    No ar hoje
                   </span>
                   <strong>
                     #{String(schedule.todayJourney.number).padStart(3, '0')} · {schedule.todayJourney.dateStr}
@@ -266,7 +266,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
 
             {(schedule?.upcomingJourneys || []).length === 0 ? (
               <div className="card-subtle" style={{ color: 'var(--ink-muted)', fontSize: '0.88rem' }}>
-                Ainda não há jornadas futuras agendadas. Usa o agendador abaixo para preparar amanhã ({schedule?.nextAvailableDate})!
+                Ainda não há jornadas futuras agendadas. Use o agendador abaixo para preparar amanhã ({schedule?.nextAvailableDate})!
               </div>
             ) : (
               schedule.upcomingJourneys.map((j) => (
@@ -304,7 +304,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
           <div>
             <h3 style={{ fontSize: '1.15rem' }}>Radar de Cooldown para {dateStr || 'próxima data'}</h3>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-              Temas usados nos últimos {cooldownDays} dias (evita repetir sub-temas demasiado próximos):
+              Temas usados nos últimos {cooldownDays} dias (evita repetir subtemas próximos demais):
             </p>
           </div>
           <select
@@ -354,7 +354,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
           <label className="stack-sm">
             <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>
               <Calendar size={14} style={{ verticalAlign: '-2px', marginRight: '0.25rem' }} />
-              Data (hora de Lisboa)
+              Data (horário de Brasília)
             </span>
             <input
               type="date"
@@ -378,7 +378,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
             <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Título / Tema do dia</span>
             <input
               className="input"
-              placeholder="Ex: Natal no Alentejo"
+              placeholder="Ex: Carnaval na Bahia"
               value={theme}
               onChange={(e) => setTheme(e.target.value)}
               maxLength={120}
@@ -438,13 +438,13 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                 <div className="grid-2">
                   <input
                     className="input"
-                    placeholder="Regra curta (ex: Qualquer concelho do distrito de Braga)"
+                    placeholder="Regra curta (ex: Qualquer município de Minas Gerais)"
                     value={q.ruleNote}
                     onChange={(e) => updateQuestion(idx, { ruleNote: e.target.value })}
                   />
                   <input
                     className="input"
-                    placeholder="Crédito do jogador (ex: João · Coimbra — opcional)"
+                    placeholder="Crédito do jogador (ex: João · Curitiba — opcional)"
                     value={q.suggestedBy || ''}
                     onChange={(e) => updateQuestion(idx, { suggestedBy: e.target.value })}
                     maxLength={80}
@@ -457,7 +457,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                     checked={q.isPerson}
                     onChange={(e) => updateQuestion(idx, { isPerson: e.target.checked })}
                   />
-                  Nomes de pessoas (apelido único conta)
+                  Nomes de pessoas (sobrenome único conta)
                 </label>
 
                 <textarea

@@ -116,7 +116,9 @@ export function trackEvent(eventType, { mode = 'today', label = '' } = {}) {
 const SOURCE_KEY = 'voltinha_traffic_source_v1';
 const FIRST_SEEN_KEY = 'voltinha_first_seen_v1';
 const SESSION_IS_NEW_KEY = 'voltinha_session_is_new_v1';
+const VISITOR_ID_KEY = 'voltinha_visitor_id_v1';
 const RETURNING_PLAYER_KEYS = [
+  'voltinha_visitor_id_v1',
   'voltinha_guest_id',
   'voltinha_guest_id_v1',
   'voltinha_guest_runs_v1',
@@ -149,6 +151,24 @@ export function detectIsNewVisitor() {
     return isNew;
   } catch {
     return false;
+  }
+}
+
+export function getPersistentVisitorId() {
+  if (typeof window === 'undefined') return 'vv_ssr_visitor_01';
+  try {
+    let vid = window.localStorage.getItem(VISITOR_ID_KEY);
+    if (!vid || !/^[a-zA-Z0-9_-]{8,64}$/.test(vid)) {
+      const existingGuest = window.localStorage.getItem('voltinha_guest_id_v1');
+      vid =
+        existingGuest && /^[a-zA-Z0-9_-]{8,64}$/.test(existingGuest)
+          ? existingGuest
+          : `vv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      window.localStorage.setItem(VISITOR_ID_KEY, vid);
+    }
+    return vid;
+  } catch {
+    return '';
   }
 }
 
@@ -226,7 +246,9 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
   const sessionId = getAnonSessionId();
   const device = detectDeviceType();
   const source = detectTrafficSource();
+  // Always detect new-visitor status BEFORE creating/persisting VISITOR_ID_KEY
   const isNewVisitor = detectIsNewVisitor();
+  const visitorId = getPersistentVisitorId();
   let tz = '';
   try {
     tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
@@ -237,6 +259,7 @@ export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
     method: 'POST',
     body: JSON.stringify({
       sessionId,
+      visitorId,
       event,
       mode,
       device,

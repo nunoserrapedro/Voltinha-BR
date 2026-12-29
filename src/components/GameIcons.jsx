@@ -119,7 +119,7 @@ export function PopSurfHeroSvg() {
       className="pop-surf-svg-wrap"
       preserveAspectRatio="xMidYMid slice"
       role="img"
-      aria-label="Praia portuguesa estilo Pop Surf com barracas às riscas da Costa Nova, ondas turquesa e pranchas de surf"
+      aria-label="Praia brasileira estilo Pop Surf com guarda-sóis listrados, ondas turquesa e pranchas de surf"
     >
       {/* Sky */}
       <rect width="800" height="260" fill="#B8ECFA" />

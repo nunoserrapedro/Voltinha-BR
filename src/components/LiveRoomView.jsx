@@ -130,7 +130,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
       } else if (res.status === 'near_miss' || res.status === 'disambiguate') {
         setFeedback({ type: 'info', text: res.message });
       } else {
-        setFeedback({ type: 'error', text: `"${text}" não está na lista — tenta outra!` });
+        setFeedback({ type: 'error', text: `"${text}" não está na lista — tente outra!` });
         setGuess('');
       }
     } catch (err) {
@@ -159,7 +159,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
               <h2 style={{ fontSize: '1.25rem' }}>Criar sala (tela compartilhada)</h2>
             </div>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-              Escolhe uma jornada anterior ou temática (nunca a de hoje, para não estragar a surpresa!).
+              Escolha uma jornada anterior ou temática (nunca a de hoje, para não estragar a surpresa!).
             </p>
             <select
               className="select"
@@ -269,7 +269,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
                       onClick={() => handleHostAdvance('reveal')}
                       disabled={busy}
                     >
-                      Mostrar respostas desta ronda
+                      Mostrar respostas desta rodada
                     </button>
                   ) : (
                     <button
@@ -323,7 +323,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
           <h3 style={{ fontSize: '1.15rem' }}>Corrida pela estrada ({room.players.length} jogadores)</h3>
           {room.players.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)' }}>
-              À espera que os jogadores entrem com o código <strong>{room.roomCode}</strong>…
+              Aguardando os jogadores entrarem com o código <strong>{room.roomCode}</strong>…
             </p>
           ) : (
             room.players.map((p, idx) => {
@@ -370,7 +370,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
 
       {room?.status === 'lobby' && (
         <div className="card-subtle" style={{ textAlign: 'center', padding: '1.75rem' }}>
-          <h3>Estás na sala!</h3>
+          <h3>Você está na sala!</h3>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.35rem' }}>
             Olhe para a tela compartilhada — o jogo começa assim que o anfitrião clicar em Começar.
           </p>
@@ -388,7 +388,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
           {alreadyAnsweredThisRound ? (
             <div className="banner banner-blue">
               <span>
-                {me.currentAnswer.emoji} <strong>{me.currentAnswer.canonicalName}</strong> (+{me.currentAnswer.km} km)! À espera da próxima ronda…
+                {me.currentAnswer.emoji} <strong>{me.currentAnswer.canonicalName}</strong> (+{me.currentAnswer.km} km)! Aguardando a próxima rodada…
               </span>
             </div>
           ) : (
@@ -436,7 +436,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
 
       {room?.status === 'reveal' && (
         <div className="card-subtle" style={{ textAlign: 'center', padding: '1.5rem' }}>
-          <h3>Ronda encerrada!</h3>
+          <h3>Rodada encerrada!</h3>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem' }}>
             Veja o que todos responderam na tela compartilhada. A próxima pergunta já vai começar!
           </p>
@@ -447,7 +447,7 @@ export default function LiveRoomView({ user, journeys, onRequireSignIn }) {
         <div className="stack-sm" style={{ textAlign: 'center', padding: '1.25rem' }}>
           <h2>Fim da jornada!</h2>
           <p style={{ fontSize: '1.1rem' }}>
-            Terminaste com <strong>{me?.totalKm || 0} km</strong>!
+            Você terminou com <strong>{me?.totalKm || 0} km</strong>!
           </p>
           <button className="btn btn-secondary" onClick={() => { setMode('choose'); setRoom(null); }}>
             Sair da sala

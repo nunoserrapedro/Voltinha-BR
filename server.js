@@ -671,14 +671,14 @@ async function optionalAuth(req, _res, next) {
 async function requireAuth(req, res, next) {
   const header = req.headers.authorization || '';
   if (!header.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Autenticação necessária. Inicia sessão com a tua conta Google.' });
+    return res.status(401).json({ error: 'Autenticação necessária. Entre com sua conta Google.' });
   }
   const token = header.slice(7).trim();
   try {
     req.user = await adminAuth.verifyIdToken(token);
     return next();
   } catch {
-    return res.status(401).json({ error: 'Sessão inválida ou expirada. Volta a iniciar sessão.' });
+    return res.status(401).json({ error: 'Sessão inválida ou expirada. Entre novamente.' });
   }
 }
 
@@ -929,7 +929,7 @@ app.get('/api/journeys/:id/play', optionalAuth, async (req, res) => {
     const isChallengePlay = Boolean(req.query.challenge);
     const isPartyPlay = req.query.party === '1';
     if (!req.user && !journey.isSpecial && !journey.isSub15 && !isChallengePlay && !isPartyPlay) {
-      return res.status(401).json({ error: 'Inicia sessão com Google para jogar jornadas do arquivo.' });
+      return res.status(401).json({ error: 'Entre com o Google para jogar jornadas do arquivo.' });
     }
     let existingRun = null;
     if (req.user) {
@@ -957,7 +957,7 @@ app.post('/api/journeys/:id/check', optionalAuth, async (req, res) => {
       return res.status(400).json({ error: 'Índice de pergunta inválido.' });
     }
     if (typeof answer !== 'string' || !answer.trim()) {
-      return res.status(400).json({ error: 'Escreve uma resposta.' });
+      return res.status(400).json({ error: 'Digite uma resposta.' });
     }
 
     const ref = db.collection('journeys').doc(req.params.id);
@@ -1242,11 +1242,11 @@ app.get('/api/journeys/:id/reveal', optionalAuth, async (req, res) => {
     const isToday = journey.id === latestId;
     if (isToday && req.query.finished !== '1') {
       if (!req.user) {
-        return res.status(403).json({ error: 'Completa primeiro a jornada de hoje para ver as respostas!' });
+        return res.status(403).json({ error: 'Complete primeiro a jornada de hoje para ver as respostas!' });
       }
       const runSnap = await db.collection('journeyRuns').doc(`${req.user.uid}_${journey.id}`).get();
       if (!runSnap.exists) {
-        return res.status(403).json({ error: 'Completa primeiro a jornada de hoje para ver as respostas!' });
+        return res.status(403).json({ error: 'Complete primeiro a jornada de hoje para ver as respostas!' });
       }
     }
 
@@ -1892,7 +1892,7 @@ app.post('/api/journeys/:id/complete', requireAuth, async (req, res) => {
     return res.json({ run: runData, profile: updatedProfile });
   } catch (err) {
     console.error('POST /api/journeys/:id/complete error:', err);
-    return res.status(500).json({ error: 'Erro ao guardar a tua jornada.' });
+    return res.status(500).json({ error: 'Erro ao salvar sua jornada.' });
   }
 });
 
@@ -1960,7 +1960,7 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
     }
     const nickname = String(req.body?.nickname || '').trim().slice(0, 24);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve uma alcunha com pelo menos 2 letras.' });
+      return res.status(400).json({ error: 'Digite um apelido com pelo menos 2 letras.' });
     }
     const timerOff = Boolean(req.body?.timerOff);
     if (timerOff) {
@@ -2190,7 +2190,7 @@ app.post('/api/leaderboard/guest-submit', async (req, res) => {
     });
   } catch (err) {
     console.error('POST /api/leaderboard/guest-submit error:', err);
-    return res.status(500).json({ error: 'Erro ao registar no Ranking Geral.' });
+    return res.status(500).json({ error: 'Erro ao registrar no Ranking Geral.' });
   }
 });
 
@@ -2818,16 +2818,16 @@ app.post('/api/leagues', optionalAuth, async (req, res) => {
   try {
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página e tenta novamente.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página e tente novamente.' });
     }
     const uid = actor.actorId;
     const name = String(req.body?.name || '').trim().slice(0, 60);
     const nickname = String(req.body?.nickname || actor.defaultName).trim().slice(0, 32);
     if (name.length < 2) {
-      return res.status(400).json({ error: 'Dá um nome à tua liga (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Dê um nome à sua liga (mínimo 2 letras).' });
     }
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
 
     const rawFocusType = String(req.body?.focusType || 'daily').trim();
@@ -2841,13 +2841,13 @@ app.post('/api/leagues', optionalAuth, async (req, res) => {
       const incoming = Array.isArray(req.body?.focusCategories) ? req.body.focusCategories : [];
       focusCategories = incoming.filter((c) => AUTOPILOT_CORE_CATEGORIES.includes(c));
       if (focusCategories.length === 0) {
-        return res.status(400).json({ error: 'Escolhe pelo menos uma categoria para a liga temática.' });
+        return res.status(400).json({ error: 'Escolha pelo menos uma categoria para a liga temática.' });
       }
       focusLabel = `🎯 ${focusCategories.join(' · ')}`;
     } else if (focusType === 'special') {
       const jid = String(req.body?.focusJourneyId || '').trim();
       if (!SPECIAL_PACK_LABELS[jid]) {
-        return res.status(400).json({ error: 'Escolhe um pack especial válido (Vinhos, Praias ou Natal).' });
+        return res.status(400).json({ error: 'Escolha um pack especial válido (Sabores & Mesa BR, Praias ou Natal).' });
       }
       focusJourneyId = jid;
       focusLabel = SPECIAL_PACK_LABELS[jid];
@@ -2921,17 +2921,17 @@ app.post('/api/leagues/join', optionalAuth, async (req, res) => {
   try {
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página e tenta novamente.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página e tente novamente.' });
     }
     const uid = actor.actorId;
     const inviteCode = String(req.body?.inviteCode || '').trim().toUpperCase();
     const nickname = String(req.body?.nickname || actor.defaultName).trim().slice(0, 32);
 
     if (!inviteCode) {
-      return res.status(400).json({ error: 'Indica o código de convite da liga.' });
+      return res.status(400).json({ error: 'Informe o código de convite da liga.' });
     }
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
 
     const snap = await db.collection('leagues').where('inviteCode', '==', inviteCode).limit(1).get();
@@ -3139,7 +3139,7 @@ app.get('/api/leagues/mine', optionalAuth, async (req, res) => {
     return res.json({ leagues });
   } catch (err) {
     console.error('GET /api/leagues/mine error:', err);
-    return res.status(500).json({ error: 'Erro ao carregar as tuas ligas.' });
+    return res.status(500).json({ error: 'Erro ao carregar suas ligas.' });
   }
 });
 
@@ -3178,13 +3178,13 @@ app.post('/api/group-sessions', optionalAuth, async (req, res) => {
     await ensureSeeded();
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     }
     const nickname = String(req.body?.nickname || actor.defaultName || 'Anfitrião')
       .trim()
       .slice(0, 28);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
 
     const requestedJourneyId = String(req.body?.journeyId || '').trim();
@@ -3259,7 +3259,7 @@ app.get('/api/group-sessions/:code', optionalAuth, async (req, res) => {
 
     const snap = await db.collection('groupSessions').doc(code).get();
     if (!snap.exists) {
-      return res.status(404).json({ error: 'Sala não encontrada — verifica o código de 6 letras.' });
+      return res.status(404).json({ error: 'Sala não encontrada — verifique o código de 6 letras.' });
     }
     const session = snap.data();
     const jSnap = await db.collection('journeys').doc(session.journeyId).get();
@@ -3309,7 +3309,7 @@ app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
     await ensureSeeded();
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     }
     const code = String(req.params.code || '')
       .trim()
@@ -3319,7 +3319,7 @@ app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
       .trim()
       .slice(0, 28);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
 
     const sessionRef = db.collection('groupSessions').doc(code);
@@ -3423,7 +3423,7 @@ app.post('/api/group-sessions/:code/submit', optionalAuth, async (req, res) => {
     });
   } catch (err) {
     console.error('POST /api/group-sessions/:code/submit error:', err);
-    return res.status(500).json({ error: 'Erro ao guardar o teu resultado na sala.' });
+    return res.status(500).json({ error: 'Erro ao salvar seu resultado na sala.' });
   }
 });
 
@@ -3541,11 +3541,11 @@ app.post('/api/group-live', optionalAuth, async (req, res) => {
     await ensureSeeded();
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     }
     const nickname = String(req.body?.nickname || actor.defaultName || 'Anfitrião').trim().slice(0, 24);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
     const requestedJourneyId = String(req.body?.journeyId || 'natal-01').trim();
     const timerSec = Number(req.body?.timerSec) === 60 ? 60 : 30;
@@ -3609,7 +3609,7 @@ app.get('/api/group-live/:code', optionalAuth, async (req, res) => {
     const roomRef = db.collection('liveGroupRooms').doc(code);
     const snap = await roomRef.get();
     if (!snap.exists) {
-      return res.status(404).json({ error: 'Mesa não encontrada. Confirma o código de 6 letras.' });
+      return res.status(404).json({ error: 'Mesa não encontrada. Confirme o código de 6 letras.' });
     }
     const room = snap.data();
     const nowMs = Date.now();
@@ -3634,22 +3634,22 @@ app.post('/api/group-live/:code/join', optionalAuth, async (req, res) => {
   try {
     await ensureSeeded();
     const actor = resolveLeagueActor(req);
-    if (!actor) return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+    if (!actor) return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     const code = String(req.params.code || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const nickname = String(req.body?.nickname || actor.defaultName || 'Jogador').trim().slice(0, 24);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
 
     const roomRef = db.collection('liveGroupRooms').doc(code);
     const snap = await roomRef.get();
     if (!snap.exists) {
-      return res.status(404).json({ error: 'Mesa não encontrada. Confirma o código de 6 letras.' });
+      return res.status(404).json({ error: 'Mesa não encontrada. Confirme o código de 6 letras.' });
     }
     const room = snap.data();
     const nowMs = Date.now();
     if (room.expiresAt && nowMs > Date.parse(room.expiresAt)) {
-      return res.status(410).json({ error: 'Esta sessão já terminou. Cria uma nova mesa!' });
+      return res.status(410).json({ error: 'Esta sessão já terminou. Crie uma nova mesa!' });
     }
 
     const players = { ...(room.players || {}) };
@@ -3708,7 +3708,7 @@ app.post('/api/group-live/:code/start', optionalAuth, async (req, res) => {
     return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
   } catch (err) {
     console.error('POST /api/group-live/:code/start error:', err);
-    return res.status(500).json({ error: 'Erro ao iniciar a ronda.' });
+    return res.status(500).json({ error: 'Erro ao iniciar a rodada.' });
   }
 });
 
@@ -3732,7 +3732,7 @@ app.post('/api/group-live/:code/answer', optionalAuth, async (req, res) => {
 
     const players = { ...(room.players || {}) };
     if (!players[actor.actorId]) {
-      return res.status(403).json({ error: 'Não estás nesta mesa.' });
+      return res.status(403).json({ error: 'Você não está nesta mesa.' });
     }
 
     const qIdx = Number(room.qIndex || 0);
@@ -3759,8 +3759,8 @@ app.post('/api/group-live/:code/answer', optionalAuth, async (req, res) => {
             result.status === 'near_miss' || result.status === 'disambiguate'
               ? result.message
               : result.status === 'did_you_mean'
-                ? 'Quiseste dizer…'
-                : 'Não está na lista — tenta outra resposta!',
+                ? 'Você quis dizer…'
+                : 'Não está na lista — tente outra resposta!',
           suggestions: result.suggestions || [],
         });
       }
@@ -3831,7 +3831,7 @@ app.post('/api/group-live/:code/reveal', optionalAuth, async (req, res) => {
     if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
     const room = snap.data();
     if (!actor || actor.actorId !== room.hostId) {
-      return res.status(403).json({ error: 'Só o anfitrião pode revelar a ronda.' });
+      return res.status(403).json({ error: 'Só o anfitrião pode revelar a rodada.' });
     }
     const nowMs = Date.now();
     room.status = 'reveal';
@@ -3896,7 +3896,7 @@ app.post('/api/group-live/:code/new-round', optionalAuth, async (req, res) => {
     if (!snap.exists) return res.status(404).json({ error: 'Mesa não encontrada.' });
     const room = snap.data();
     if (!actor || actor.actorId !== room.hostId) {
-      return res.status(403).json({ error: 'Só o anfitrião pode iniciar nova ronda.' });
+      return res.status(403).json({ error: 'Só o anfitrião pode iniciar uma nova rodada.' });
     }
 
     const requestedJourneyId = String(req.body?.journeyId || 'today').trim();
@@ -3937,7 +3937,7 @@ app.post('/api/group-live/:code/new-round', optionalAuth, async (req, res) => {
     return res.json(buildLiveGroupPayload(room, actor.actorId, journey, nowMs));
   } catch (err) {
     console.error('POST /api/group-live/:code/new-round error:', err);
-    return res.status(500).json({ error: 'Erro ao começar nova ronda.' });
+    return res.status(500).json({ error: 'Erro ao começar nova rodada.' });
   }
 });
 
@@ -3957,7 +3957,7 @@ app.post('/api/nudges/send', optionalAuth, async (req, res) => {
   try {
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     }
     const fromId = actor.actorId;
     const toId = String(req.body?.toId || '').trim().slice(0, 80);
@@ -3969,7 +3969,7 @@ app.post('/api/nudges/send', optionalAuth, async (req, res) => {
       return res.status(400).json({ error: 'Reação ou destinatário inválido.' });
     }
     if (toId === fromId) {
-      return res.status(400).json({ error: 'Não podes mandar uma reação a ti próprio!' });
+      return res.status(400).json({ error: 'Você não pode mandar uma reação para si mesmo!' });
     }
 
     const todayStr = getLisbonDateStr();
@@ -3986,7 +3986,7 @@ app.post('/api/nudges/send', optionalAuth, async (req, res) => {
 
     if (!existingSnap.exists && sentTodaySnap.size >= MAX_NUDGES_PER_DAY) {
       return res.status(429).json({
-        error: `Já enviaste ${MAX_NUDGES_PER_DAY} reações hoje — guarda mais picardias para amanhã!`,
+        error: `Você já enviou ${MAX_NUDGES_PER_DAY} reações hoje — guarde mais provocações para amanhã!`,
       });
     }
 
@@ -4329,7 +4329,7 @@ app.post('/api/garage/avatar', optionalAuth, async (req, res) => {
   try {
     const actor = resolveLeagueActor(req);
     if (!actor) {
-      return res.status(400).json({ error: 'Sessão inválida — recarrega a página.' });
+      return res.status(400).json({ error: 'Sessão inválida — recarregue a página.' });
     }
     const actorId = actor.actorId;
     const avatarId = String(req.body?.avatarId || '').trim();
@@ -4377,7 +4377,7 @@ app.post('/api/garage/avatar', optionalAuth, async (req, res) => {
     const unlockedAvatars = computeUnlockedAvatars(effectiveTrophies, playerStats);
     if (!unlockedAvatars.includes(avatarId)) {
       return res.status(403).json({
-        error: `Ainda não desbloqueaste ${GARAGE_AVATAR_MAP[avatarId].name}: ${GARAGE_AVATAR_MAP[avatarId].unlockHint}.`,
+        error: `Você ainda não desbloqueou ${GARAGE_AVATAR_MAP[avatarId].name}: ${GARAGE_AVATAR_MAP[avatarId].unlockHint}.`,
       });
     }
 
@@ -4520,7 +4520,7 @@ app.post('/api/appeals', optionalAuth, async (req, res) => {
         instantApproved: true,
         aiApproved: true,
         answer: newAnswer,
-        message: `🤖 Aprovado pelo Juiz IA! "${canonical}" entrou na lista (+${km} km) — tenta outra vez agora!`,
+        message: `🤖 Aprovado pelo Juiz IA! "${canonical}" entrou na lista (+${km} km) — tente novamente agora!`,
       });
     }
 
@@ -4548,7 +4548,7 @@ app.post('/api/appeals', optionalAuth, async (req, res) => {
       message:
         aiVerdict.evaluated && aiVerdict.reason
           ? `🤖 Juiz IA: ${aiVerdict.reason} (enviado para revisão humana).`
-          : 'Recebido! Vamos rever a tua resposta — se entrar na lista, recebes os km retroativamente.',
+          : 'Recebido! Vamos revisar sua resposta — se entrar na lista, você recebe os km retroativamente.',
     });
   } catch (err) {
     console.error('POST /api/appeals error:', err);
@@ -4716,7 +4716,7 @@ app.post('/api/curator/appeals/:appealId/review', requireAuth, requireAdmin, asy
     return res.json({ ok: true, status: 'approved', awardedKm: validKm });
   } catch (err) {
     console.error('POST /api/curator/appeals/:id/review error:', err);
-    return res.status(500).json({ error: 'Erro ao rever pedido.' });
+    return res.status(500).json({ error: 'Erro ao revisar pedido.' });
   }
 });
 
@@ -4796,7 +4796,7 @@ app.post('/api/curator/config', requireAuth, requireAdmin, async (req, res) => {
     return res.json({ ok: true, config: next });
   } catch (err) {
     console.error('POST /api/curator/config error:', err);
-    return res.status(500).json({ error: 'Erro ao guardar configuração.' });
+    return res.status(500).json({ error: 'Erro ao salvar configuração.' });
   }
 });
 
@@ -5474,6 +5474,8 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
     const eventType = ALLOWED_TELEMETRY_EVENTS.has(req.body?.event) ? req.body.event : null;
     const isSignedIn = Boolean(req.user);
     const isNewVisitor = req.body?.isNewVisitor === true;
+    const rawVid = String(req.body?.visitorId || '').trim();
+    const visitorId = /^[a-zA-Z0-9_-]{8,64}$/.test(rawVid) ? rawVid : '';
     const tz = String(req.body?.tz || '').trim().slice(0, 64);
     const rawSource = String(req.body?.source || '').trim().toLowerCase();
     const source = /^[a-z0-9_-]{2,24}$/.test(rawSource) ? rawSource : 'direct';
@@ -5500,6 +5502,9 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
       isNewVisitor,
       updatedAt: new Date(nowMs).toISOString(),
     };
+    if (visitorId) {
+      sessionPayload.visitorId = visitorId;
+    }
     if (req.user?.uid) {
       sessionPayload.uid = req.user.uid;
       const rawDisplay = req.user.name || (req.user.email ? String(req.user.email).split('@')[0] : '');
@@ -5516,7 +5521,7 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
     await sessionRef.set(sessionPayload, { merge: true });
 
     if (eventType) {
-      await db.collection('analyticsEvents').add({
+      const eventPayload = {
         sessionId: rawSid,
         type: eventType,
         mode,
@@ -5525,7 +5530,9 @@ app.post('/api/telemetry/ping', optionalAuth, async (req, res) => {
         isSignedIn,
         isNewVisitor,
         atMs: nowMs,
-      });
+      };
+      if (visitorId) eventPayload.visitorId = visitorId;
+      await db.collection('analyticsEvents').add(eventPayload);
     }
 
     return res.json({ ok: true });
@@ -5669,9 +5676,28 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       return 'classic';
     };
 
+    const getVisitorKey = (s) =>
+      s?.uid
+        ? `uid:${s.uid}`
+        : s?.visitorId
+          ? `vid:${s.visitorId}`
+          : `sid:${s?.sessionId || ''}`;
+
+    const dedupeSessionsByVisitor = (list) => {
+      const byKey = new Map();
+      for (const s of list) {
+        const key = getVisitorKey(s);
+        const prev = byKey.get(key);
+        if (!prev || (s.lastSeenMs || 0) > (prev.lastSeenMs || 0)) {
+          byKey.set(key, s);
+        }
+      }
+      return Array.from(byKey.values());
+    };
+
     const buildWindow = (windowMs) => {
       const since = nowMs - windowMs;
-      const winSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= since);
+      const winSessions = dedupeSessionsByVisitor(sessions.filter((s) => (s.lastSeenMs || 0) >= since));
       const winEvents = events.filter((e) => (e.atMs || 0) >= since);
       const started = winEvents.filter((e) => e.type === 'journey_started').length;
       const completedEvents = winEvents.filter((e) => e.type === 'journey_completed');
@@ -5698,16 +5724,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       };
     };
 
-    const rawOnlineSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_5M);
-    const onlineByKey = new Map();
-    for (const s of rawOnlineSessions) {
-      const key = s.uid ? `uid:${s.uid}` : `sid:${s.sessionId}`;
-      const prev = onlineByKey.get(key);
-      if (!prev || (s.lastSeenMs || 0) > (prev.lastSeenMs || 0)) {
-        onlineByKey.set(key, s);
-      }
-    }
-    const onlineSessions = Array.from(onlineByKey.values());
+    const onlineSessions = dedupeSessionsByVisitor(sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_5M));
     const onlineByMode = {};
     for (const s of onlineSessions) {
       const m = s.lastMode || 'today';
@@ -5746,8 +5763,8 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         };
       });
 
-    const last24Sessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_24H);
-    const last7dSessions = sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_7D);
+    const last24Sessions = dedupeSessionsByVisitor(sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_24H));
+    const last7dSessions = dedupeSessionsByVisitor(sessions.filter((s) => (s.lastSeenMs || 0) >= nowMs - MS_7D));
     const modeBreakdown24h = {};
     const deviceBreakdown24h = { mobile: 0, desktop: 0 };
     for (const s of last24Sessions) {
@@ -5773,7 +5790,9 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         day: '2-digit',
         month: '2-digit',
       }).format(d);
-      const vCount = sessions.filter((s) => s.lastSeenMs > bucketStart && s.lastSeenMs <= bucketEnd).length;
+      const vCount = dedupeSessionsByVisitor(
+        sessions.filter((s) => s.lastSeenMs > bucketStart && s.lastSeenMs <= bucketEnd)
+      ).length;
       const bEvents = events.filter((e) => e.atMs > bucketStart && e.atMs <= bucketEnd);
       const compEvents = bEvents.filter((e) => e.type === 'journey_completed');
       const waCount = bEvents.filter((e) => e.type === 'whatsapp_share').length;
@@ -5807,6 +5826,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
     };
     const currentLocalHour = getLocalHourForMs(nowMs);
     const buckets3hMap = new Map();
+    const buckets3hVisitors = new Map();
     const buckets3h72h = [];
     for (const dayOffset of [-2, -1, 0]) {
       const dateStr = addDaysToDateStr(todayStr, dayOffset);
@@ -5837,6 +5857,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
           events: 0,
         };
         buckets3hMap.set(key, bucket);
+        buckets3hVisitors.set(key, new Set());
         buckets3h72h.push(bucket);
       }
     }
@@ -5846,8 +5867,12 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       if (ts < cutoff80h) continue;
       const dStr = getLisbonDateForMs(ts);
       const slotHour = Math.floor(getLocalHourForMs(ts) / 3) * 3;
-      const b = buckets3hMap.get(`${dStr}_${slotHour}`);
-      if (b) b.visitors += 1;
+      const key = `${dStr}_${slotHour}`;
+      const vSet = buckets3hVisitors.get(key);
+      if (vSet) {
+        vSet.add(getVisitorKey(s));
+        buckets3hMap.get(key).visitors = vSet.size;
+      }
     }
     for (const e of events) {
       const ts = e.atMs || 0;
@@ -5866,8 +5891,9 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       }
     }
 
-    // 2) 14-day daily buckets (oldest -> newest, Lisbon dates)
+    // 2) 14-day daily buckets (oldest -> newest, São Paulo dates)
     const dailyMap = new Map();
+    const dailyVisitors = new Map();
     const daily14d = [];
     for (let i = 13; i >= 0; i--) {
       const dStr = addDaysToDateStr(todayStr, -i);
@@ -5883,12 +5909,16 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         events: 0,
       };
       dailyMap.set(dStr, bucket);
+      dailyVisitors.set(dStr, new Set());
       daily14d.push(bucket);
     }
     for (const s of sessions) {
       const dStr = getLisbonDateForMs(s.lastSeenMs || 0);
-      const b = dailyMap.get(dStr);
-      if (b) b.visitors += 1;
+      const vSet = dailyVisitors.get(dStr);
+      if (vSet) {
+        vSet.add(getVisitorKey(s));
+        dailyMap.get(dStr).visitors = vSet.size;
+      }
     }
     for (const e of events) {
       const dStr = getLisbonDateForMs(e.atMs || 0);
@@ -5911,7 +5941,9 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       const startMs = endMs - MS_7D;
       const startLabel = getLisbonDateForMs(startMs + MS_24H).slice(5).replace('-', '/');
       const endLabel = getLisbonDateForMs(endMs).slice(5).replace('-', '/');
-      const wSessions = sessions.filter((s) => s.lastSeenMs > startMs && s.lastSeenMs <= endMs);
+      const wSessions = dedupeSessionsByVisitor(
+        sessions.filter((s) => s.lastSeenMs > startMs && s.lastSeenMs <= endMs)
+      );
       const wEvents = events.filter((e) => e.atMs > startMs && e.atMs <= endMs);
       const wComp = wEvents.filter((e) => e.type === 'journey_completed');
       weekly4w.push({
@@ -6075,11 +6107,11 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
 
     const aggregateTrafficSources = (windowMs, { newOnly = false } = {}) => {
       const since = nowMs - windowMs;
-      const winSessions = sessions.filter(
+      const rawWinSessions = sessions.filter(
         (s) => (s.lastSeenMs || 0) >= since && (!newOnly || s.isNewVisitor === true)
       );
       const newSessionIds = newOnly
-        ? new Set(winSessions.map((s) => s.sessionId).filter(Boolean))
+        ? new Set(rawWinSessions.map((s) => s.sessionId).filter(Boolean))
         : null;
       const winEvents = events.filter(
         (e) =>
@@ -6087,6 +6119,10 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
           (!newOnly || e.isNewVisitor === true || (e.sessionId && newSessionIds.has(e.sessionId)))
       );
       const sessionSourceById = new Map();
+      for (const s of rawWinSessions) {
+        if (s.sessionId) sessionSourceById.set(s.sessionId, s.source || 'legacy');
+      }
+      const uniqueWinSessions = dedupeSessionsByVisitor(rawWinSessions);
       const map = new Map();
       const ensure = (src) => {
         const key = src || 'direct';
@@ -6095,9 +6131,8 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         }
         return map.get(key);
       };
-      for (const s of winSessions) {
+      for (const s of uniqueWinSessions) {
         const src = s.source || 'legacy';
-        if (s.sessionId) sessionSourceById.set(s.sessionId, src);
         const cur = ensure(src);
         cur.visitors += 1;
         if (s.isSignedIn) cur.signedIn += 1;
@@ -6161,7 +6196,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       },
       {
         id: 'share_rate',
-        label: 'Taxa de Partilha Viral',
+        label: 'Taxa de Compartilhamento Viral',
         actualLabel: `${shareRateEval}%`,
         benchmarkLabel: 'Indústria: 8%–15% (Top: 20%+)',
         status: shareRateEval >= 15 ? 'above' : shareRateEval >= 8 ? 'on_track' : 'below',
@@ -6182,7 +6217,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
       },
       {
         id: 'mobile_mix',
-        label: 'Tráfego Telemóvel (24h)',
+        label: 'Tráfego Celular (24h)',
         actualLabel: `${mobileSharePct}%`,
         benchmarkLabel: 'Indústria: 70%–85%',
         status: mobileSharePct >= 65 ? 'above' : mobileSharePct >= 45 ? 'on_track' : 'below',
@@ -6198,7 +6233,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         badge: '🟢 Produto validado',
         title: 'Retenção e conversão acima da média da indústria',
         evidence: `${retentionPct}% de jogadores recorrentes (benchmark: 15–25%) e ${accountConvPct}% com conta Google (benchmark: 5–15%), com média de ${divisionSummary.classic.avgKm} km/jogo.`,
-        soWhat: 'O jogo agarra quem experimenta. O gargalo já não é produto nem dificuldade — foca 80% da energia em distribuição (trazer novos jogadores para o 1.º jogo).',
+        soWhat: 'O jogo conquista quem experimenta. O gargalo já não é produto nem dificuldade — foque 80% da energia em distribuição (trazer novos jogadores para o 1º jogo).',
       });
     } else {
       topInsights.push({
@@ -6207,7 +6242,7 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         badge: '🟡 Retenção inicial',
         title: 'Consolidar hábito diário (Dia 1 → Dia 2)',
         evidence: `${retentionPct}% de jogadores recorrentes até agora (${returningPlayers}/${lbEntries.length}).`,
-        soWhat: 'Promove o lembrete diário (WhatsApp / Push) logo após o fim do jogo e destaca a série de dias para puxar o regresso no dia seguinte.',
+        soWhat: 'Promova o lembrete diário (WhatsApp / Push) logo após o fim do jogo e destaque a sequência de dias para incentivar o retorno no dia seguinte.',
       });
     }
 
@@ -6217,18 +6252,18 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         rank: 2,
         tone: 'action',
         badge: '🔴 Alavanca #1 de crescimento',
-        title: 'Aumentar partilhas no WhatsApp e Salas de Grupo 24h',
-        evidence: `Taxa de partilha em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias; meta viral: 15–20%).`,
-        soWhat: 'Usa o novo modo "Sala de Grupo 24h" e os Duelos 1v1 em grupos de família/amigos no WhatsApp — cada sala traz 3 a 8 jogadores novos sem custo de aquisição.',
+        title: 'Aumentar compartilhamentos no WhatsApp e Salas de Grupo 24h',
+        evidence: `Taxa de compartilhamento em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias; meta viral: 15–20%).`,
+        soWhat: 'Use o modo "Sala de Grupo 24h" e os Duelos 1v1 em grupos de família/amigos no WhatsApp — cada sala traz de 3 a 8 jogadores novos sem custo de aquisição.',
       });
     } else {
       topInsights.push({
         rank: 2,
         tone: 'good',
         badge: '🟢 Motor viral ativo',
-        title: 'Partilhas WhatsApp a puxar crescimento orgânico',
-        evidence: `Taxa de partilha em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias) e ${divisionSummary.groupRooms.totalRooms} salas de grupo criadas.`,
-        soWhat: 'Acompanha no cartão "Origem do Tráfego" qual link (?src=wa, ?grupo=, ?desafio= ou Reddit) gera mais jogos concluídos e duplica esse canal.',
+        title: 'Compartilhamentos no WhatsApp puxando crescimento orgânico',
+        evidence: `Taxa de compartilhamento em ${shareRateEval}% (${evalWin.whatsappShares} WhatsApp + ${evalWin.copyShares} cópias) e ${divisionSummary.groupRooms.totalRooms} salas de grupo criadas.`,
+        soWhat: 'Acompanhe no card "Origem do Tráfego" qual link (?src=wa, ?grupo=, ?desafio= ou Reddit) gera mais jogos concluídos e dobre a aposta nesse canal.',
       });
     }
 
@@ -6238,27 +6273,27 @@ app.get('/api/curator/traffic', requireAuth, requireAdmin, async (_req, res) => 
         rank: 3,
         tone: 'warn',
         badge: '🟡 Fricção no jogo',
-        title: 'Reduzir desistências a meio das 7 perguntas',
+        title: 'Reduzir desistências no meio das 7 perguntas',
         evidence: `Taxa de conclusão em ${completionRateEval}% (benchmark: 55–70%).`,
-        soWhat: 'Verifica se a 1.ª pergunta do dia é acessível — começar com uma pergunta fácil e divertida aumenta drasticamente a conclusão até à 7.ª.',
+        soWhat: 'Verifique se a 1ª pergunta do dia é acessível — começar com uma pergunta fácil e divertida aumenta drasticamente a conclusão até a 7ª.',
       });
     } else if ((divisionSummary.sub15.uniquePlayers || 0) < Math.max(5, Math.round(lbEntries.length * 0.15))) {
       topInsights.push({
         rank: 3,
         tone: 'warn',
         badge: '🟡 Oportunidade Sub-15',
-        title: 'Voltinha Júnior ainda com grande potencial por explorar',
+        title: 'Voltinha Júnior ainda com grande potencial para explorar',
         evidence: `Clássico: ${divisionSummary.classic.uniquePlayers} jogadores vs Voltinha Júnior: ${divisionSummary.sub15.uniquePlayers} jogadores (${divisionSummary.sub15.totalRuns} jogos).`,
-        soWhat: 'Com a ortografia relaxada e o Ranking Júnior corrigido, partilha o modo Júnior com pais e grupos de escola — é um público com altíssima partilha boca-a-boca.',
+        soWhat: 'Com a ortografia relaxada e o Ranking Júnior ativo, compartilhe o modo Júnior com pais e grupos de escola — é um público com altíssimo compartilhamento boca a boca.',
       });
     } else {
       topInsights.push({
         rank: 3,
         tone: 'good',
         badge: '🟢 Efeito família',
-        title: 'Voltinha Clássico + Júnior a crescer em conjunto',
+        title: 'Voltinha Clássico + Júnior crescendo juntos',
         evidence: `Clássico (${divisionSummary.classic.uniquePlayers} jog.) + Júnior (${divisionSummary.sub15.uniquePlayers} jog.) + ${divisionSummary.specials.totalRuns} jogos em packs especiais.`,
-        soWhat: 'Mantém 1 pack especial temático por mês (ex.: Carnaval, Futebol, Verão) para reativar jogadores e gerar picos em salas de grupo.',
+        soWhat: 'Mantenha 1 pack especial temático por mês (ex.: Carnaval, Futebol, Verão) para reativar jogadores e gerar picos em salas de grupo.',
       });
     }
 
@@ -6772,7 +6807,7 @@ app.post('/api/live-rooms', requireAuth, async (req, res) => {
     }
     const journey = { id: jSnap.id, ...jSnap.data() };
     if ((journey.dateStr || '') > todayLisbonStr || (todayJourney && journey.id === todayJourney.id)) {
-      return res.status(403).json({ error: 'Escolhe uma jornada anterior do arquivo para jogar ao vivo.' });
+      return res.status(403).json({ error: 'Escolha uma jornada anterior do arquivo para jogar ao vivo.' });
     }
 
     const roomCode = randomCode(5);
@@ -6804,7 +6839,7 @@ app.get('/api/live-rooms/:code', async (req, res) => {
     const code = String(req.params.code || '').toUpperCase();
     const rSnap = await db.collection('liveRooms').doc(code).get();
     if (!rSnap.exists) {
-      return res.status(404).json({ error: 'Sala não encontrada. Verifica o código de 5 letras.' });
+      return res.status(404).json({ error: 'Sala não encontrada. Verifique o código de 5 letras.' });
     }
     const room = rSnap.data();
     const jSnap = await db.collection('journeys').doc(room.journeyId).get();
@@ -6858,7 +6893,7 @@ app.post('/api/live-rooms/:code/join', async (req, res) => {
     const code = String(req.params.code || '').toUpperCase();
     const name = String(req.body?.name || '').trim().slice(0, 28);
     if (name.length < 1) {
-      return res.status(400).json({ error: 'Escreve o teu nome para entrar na sala.' });
+      return res.status(400).json({ error: 'Digite seu nome para entrar na sala.' });
     }
 
     const rRef = db.collection('liveRooms').doc(code);
@@ -6960,7 +6995,7 @@ app.post('/api/live-rooms/:code/answer', async (req, res) => {
     }
     const room = rSnap.data();
     if (room.status !== 'question') {
-      return res.status(400).json({ error: 'A ronda atual já encerrou.' });
+      return res.status(400).json({ error: 'A rodada atual já encerrou.' });
     }
 
     const players = { ...(room.players || {}) };
@@ -7029,7 +7064,7 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
   try {
     const { journeyId, challengerName, answers: rawAnswers, timerOff } = req.body || {};
     if (!journeyId) {
-      return res.status(400).json({ error: 'Jornada em falta para criar desafio.' });
+      return res.status(400).json({ error: 'Jornada não informada para criar desafio.' });
     }
 
     const { todayLisbonStr, all } = await getLisbonPartition();
@@ -7064,7 +7099,7 @@ app.post('/api/challenges', optionalAuth, async (req, res) => {
     if (!finalName) finalName = 'Um amigo';
 
     if (!sourceAnswers || sourceAnswers.length !== journey.questions.length) {
-      return res.status(400).json({ error: 'Completa as 7 perguntas antes de criar um desafio.' });
+      return res.status(400).json({ error: 'Complete as 7 perguntas antes de criar um desafio.' });
     }
 
     // Validate each answer against the canonical journey answer list so guest scores cannot be forged
@@ -7542,7 +7577,7 @@ app.get('/api/curator/missed', requireAuth, requireAdmin, async (_req, res) => {
     return res.json({ missed: items.slice(0, 50) });
   } catch (err) {
     console.error('GET /api/curator/missed error:', err);
-    return res.status(500).json({ error: 'Erro ao carregar radar de respostas falhadas.' });
+    return res.status(500).json({ error: 'Erro ao carregar radar de respostas rejeitadas.' });
   }
 });
 
@@ -7582,7 +7617,7 @@ app.post('/api/curator/missed/resolve', requireAuth, requireAdmin, async (req, r
       const targetNorm = normalizePt(targetAnswerName || '');
       const idx = (q.answers || []).findIndex((a) => normalizePt(a.name) === targetNorm);
       if (idx < 0) {
-        return res.status(404).json({ error: 'Resposta principal não encontrada para associar alcunha.' });
+        return res.status(404).json({ error: 'Resposta principal não encontrada para associar sinônimo.' });
       }
       const target = { ...q.answers[idx] };
       const aliases = Array.isArray(target.aliases) ? [...target.aliases] : [];
@@ -7594,7 +7629,7 @@ app.post('/api/curator/missed/resolve', requireAuth, requireAdmin, async (req, r
       nextAnswers[idx] = target;
       questions[qIdx] = { ...q, answers: nextAnswers };
       await ref.update({ questions, invalidCounts });
-      return res.json({ ok: true, message: `"${rawText}" adicionada como alcunha de "${target.name}"!` });
+      return res.json({ ok: true, message: `"${rawText}" adicionada como sinônimo de "${target.name}"!` });
     }
 
     if (action === 'add_answer') {
@@ -7891,7 +7926,7 @@ app.post('/api/bomb/create', async (req, res) => {
     const startingLives = [2, 3].includes(Number(req.body?.startingLives)) ? Number(req.body?.startingLives) : 3;
 
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve uma alcunha com pelo menos 2 letras.' });
+      return res.status(400).json({ error: 'Digite um apelido com pelo menos 2 letras.' });
     }
 
     const recentPrompts = Array.isArray(req.body?.recentPrompts)
@@ -7964,7 +7999,7 @@ app.post('/api/bomb/:code/join', async (req, res) => {
     const avatar = String(req.body?.avatar || 'vespa').trim().slice(0, 16) || 'vespa';
     const clientId = String(req.body?.clientId || '').trim().slice(0, 48);
     if (nickname.length < 2) {
-      return res.status(400).json({ error: 'Escreve a tua alcunha (mínimo 2 letras).' });
+      return res.status(400).json({ error: 'Digite seu apelido (mínimo 2 letras).' });
     }
     const ref = db.collection('bombRooms').doc(code);
     const normNick = normalizePt(nickname);
@@ -7972,11 +8007,11 @@ app.post('/api/bomb/:code/join', async (req, res) => {
     const txResult = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       if (!snap.exists) {
-        return { status: 404, error: 'Sala Bomba não encontrada. Verifica o código!' };
+        return { status: 404, error: 'Sala Bomba não encontrada. Verifique o código!' };
       }
       const room = snap.data();
       if (Date.now() > (room.expiresAtMs || 0)) {
-        return { status: 410, error: 'Esta sala Bomba já expirou. Cria uma nova!' };
+        return { status: 410, error: 'Esta sala Bomba já expirou. Crie uma nova!' };
       }
 
       const currentPlayers = dedupBombPlayers(room.players || []);
@@ -8000,7 +8035,7 @@ app.post('/api/bomb/:code/join', async (req, res) => {
       }
 
       if (room.status !== 'lobby') {
-        return { status: 409, error: 'A Bomba já está em jogo! Espera pela próxima ronda.' };
+        return { status: 409, error: 'A Bomba já está em jogo! Aguarde a próxima rodada.' };
       }
       if (currentPlayers.length >= 10) {
         return { status: 400, error: 'A sala já atingiu o limite de 10 jogadores.' };
@@ -8051,7 +8086,7 @@ app.post('/api/bomb/:code/start', async (req, res) => {
     }
     const deduped = deduplicateBombPlayers(room.players || []);
     if (deduped.length < 2) {
-      return res.status(400).json({ error: 'Precisam de pelo menos 2 jogadores diferentes para lançar a Bomba!' });
+      return res.status(400).json({ error: 'São necessários pelo menos 2 jogadores diferentes para lançar a Bomba!' });
     }
 
     const now = Date.now();
@@ -8182,7 +8217,7 @@ app.post('/api/bomb/:code/answer', async (req, res) => {
     const code = String(req.params.code || '').trim().toUpperCase();
     const playerId = String(req.body?.playerId || '').trim();
     const rawAnswer = String(req.body?.answer || '').trim().slice(0, 80);
-    if (!rawAnswer) return res.status(400).json({ error: 'Escreve uma resposta!' });
+    if (!rawAnswer) return res.status(400).json({ error: 'Digite uma resposta!' });
 
     const ref = db.collection('bombRooms').doc(code);
     const preSnap = await ref.get();
@@ -8452,10 +8487,10 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
     const rawBase64 = String(req.body?.imageBase64 || '').trim();
     const mimeType = req.body?.mimeType === 'image/png' ? 'image/png' : 'image/jpeg';
     if (!rawBase64 || rawBase64.length < 200) {
-      return res.status(400).json({ error: 'Imagem em falta ou inválida.' });
+      return res.status(400).json({ error: 'Imagem ausente ou inválida.' });
     }
     if (rawBase64.length > 500_000) {
-      return res.status(413).json({ error: 'Imagem demasiado grande.' });
+      return res.status(413).json({ error: 'Imagem grande demais.' });
     }
 
     const avatar = await generatePixelCartoonAvatar({
@@ -8480,7 +8515,7 @@ app.post('/api/lynx-avatar', optionalAuth, async (req, res) => {
   } catch (err) {
     console.error('POST /api/lynx-avatar error:', err?.message || err);
     return res.status(502).json({
-      error: 'Não foi possível desenhar o boneco agora. Tenta novamente.',
+      error: 'Não foi possível desenhar o boneco agora. Tente novamente.',
     });
   }
 });

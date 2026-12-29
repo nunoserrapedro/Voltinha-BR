@@ -605,7 +605,7 @@ export default function PlayView({
         setLastRejectedText(guess);
         setFeedback({
           type: 'no_match',
-          message: `"${guess}" não está na lista — tenta outra!`,
+          message: `"${guess}" não está na lista — tente outra!`,
         });
         setInput('');
         inputRef.current?.focus();
@@ -1194,7 +1194,7 @@ export default function PlayView({
               {!currentReveal?.matched && currentReveal?.submittedText && (
                 <div className="row-between" style={{ paddingTop: '0.35rem', borderTop: '1px solid var(--border)' }}>
                   <span style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                    Tentaste: <strong>{currentReveal.submittedText}</strong>
+                    Você tentou: <strong>{currentReveal.submittedText}</strong>
                   </span>
                   <button
                     type="button"

@@ -23,11 +23,11 @@ import LiveWorldMap from './LiveWorldMap.jsx';
 const MODE_LABELS = {
   today: '🧭 Clássico',
   sub15: '🎒 Voltinha Júnior',
-  family: '👥 Grupo (Mesmo Tel.)',
+  family: '👥 Grupo (Mesmo Cel.)',
   group_room: '📱 Sala de Grupo 24h',
   natal: '✨ Especial Natal',
   praias: '🏖️ Especial Praias',
-  vinhos: '🍷 Especial Vinhos',
+  vinhos: '🍽️ Especial Sabores',
   leagues: '🏆 Ranking & Ligas',
   archive: '📚 Arquivo',
   live: '📡 Ao Vivo',
@@ -213,7 +213,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
     setGa4Status('');
     const trimmed = ga4Input.trim().toUpperCase();
     if (trimmed && !/^(G|GTM)-[A-Z0-9]{4,20}$/.test(trimmed)) {
-      setGa4Status('Formato inválido. Usa um ID do tipo G-XXXXXXXXXX ou GTM-XXXXXXXX (ou deixa vazio para desligar).');
+      setGa4Status('Formato inválido. Use um ID do tipo G-XXXXXXXXXX ou GTM-XXXXXXXX (ou deixe vazio para desligar).');
       setGa4Saving(false);
       return;
     }
@@ -226,7 +226,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
         onConfigSaved?.(res.config);
         if (res.config.ga4MeasurementId) {
           initGA4(res.config.ga4MeasurementId);
-          setGa4Status(`✅ Google Analytics 4 ligado (${res.config.ga4MeasurementId})! Já está a recolher eventos em tempo real.`);
+          setGa4Status(`✅ Google Analytics 4 conectado (${res.config.ga4MeasurementId})! Já está coletando eventos em tempo real.`);
         } else {
           setGa4Status('GA4 desativado.');
         }
@@ -322,7 +322,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               title="Exclui este celular/navegador dos dados de tráfego e apaga o histórico antigo deste dispositivo"
             >
               {excludeBusy
-                ? 'A limpar…'
+                ? 'Limpando…'
                 : deviceIgnored
                   ? 'Dispositivo ignorado ✓'
                   : 'Ignorar este dispositivo'}
@@ -627,7 +627,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                         : i % 2 === 0 || i === activeSeries.length - 1
                       : i % 2 === 0 || i === activeSeries.length - 1);
                   const tooltip = isFuture
-                    ? `${b.rangeLabel || b.label}: (ainda por decorrer)`
+                    ? `${b.rangeLabel || b.label}: (em breve)`
                     : `${b.rangeLabel || b.label}: ${b.visitors} DAU · ${b.completed} concluídos (Clássico ${b.classicCompleted} / Júnior ${b.sub15Completed}) · ${b.whatsappShares} compartilhamentos`;
                   return (
                     <div
@@ -795,7 +795,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 <div className="row-between" style={{ fontSize: '0.86rem' }}>
                   <span>
                     <Smartphone size={14} style={{ verticalAlign: '-2px', marginRight: '0.25rem' }} />
-                    Telemóvel: <strong>{data.deviceBreakdown24h?.mobile || 0}</strong> ({mobilePct}%)
+                    Celular: <strong>{data.deviceBreakdown24h?.mobile || 0}</strong> ({mobilePct}%)
                   </span>
                   <span>
                     <Monitor size={14} style={{ verticalAlign: '-2px', marginRight: '0.25rem' }} />
@@ -941,13 +941,13 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
             <h2 style={{ fontSize: '1.2rem' }}>📡 Radar de Respostas Rejeitadas (1-Clique)</h2>
             <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
               {showSingletons
-                ? 'A mostrar todas as respostas rejeitadas (incluindo 1×).'
-                : 'Apenas respostas repetidas (≥ 2×) para cortar o ruído. Aprova com 1 clique para ficarem ativas na hora!'}
+                ? 'Mostrando todas as respostas rejeitadas (incluindo 1×).'
+                : 'Apenas respostas repetidas (≥ 2×) para cortar o ruído. Aprove com 1 clique para ficarem ativas na hora!'}
             </p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
             <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
-              {missedList.length} por rever
+              {missedList.length} para revisar
             </span>
             {(singletonCount > 0 || showSingletons) && (
               <button
@@ -1148,7 +1148,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
             <div>
               <h2 style={{ fontSize: '1.2rem' }}>👥 Quem Jogou Recentemente</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', margin: 0 }}>
-                Últimas 30 jogadas registadas (contas Google e convidados no ranking).
+                Últimas 30 jogadas registradas (contas Google e convidados no ranking).
               </p>
             </div>
             <div className="subtabs" style={{ margin: 0 }}>
@@ -1172,7 +1172,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
 
           {recentPlayers.length === 0 ? (
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)', margin: 0 }}>
-              Sem jogadas registadas neste filtro ainda.
+              Sem jogadas registradas neste filtro ainda.
             </p>
           ) : (
             <div className="table-wrap">
@@ -1229,7 +1229,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <div>
             <h2 style={{ fontSize: '1.22rem' }}>
               <Activity size={18} style={{ verticalAlign: '-3px', marginRight: '0.4rem' }} />
-              Ligação Google Analytics 4 (GA4)
+              Conexão Google Analytics 4 (GA4)
             </h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
               Cole aqui seu ID do Google Analytics 4 (G-XXXXXXXXXX) ou Google Tag Manager (GTM-XXXXXXXX) para ativar relatórios completos em tempo real sem precisar de novo deploy.
@@ -1242,7 +1242,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
               color: appConfig.ga4MeasurementId ? '#166534' : 'var(--ink-muted)',
             }}
           >
-            {appConfig.ga4MeasurementId ? `✓ Ativo (${appConfig.ga4MeasurementId})` : 'Por configurar'}
+            {appConfig.ga4MeasurementId ? `✓ Ativo (${appConfig.ga4MeasurementId})` : 'Não configurado'}
           </span>
         </div>
 
@@ -1291,7 +1291,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
             </p>
           </div>
           <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo-dark)' }}>
-            {pushCount} {pushCount === 1 ? 'subscritor Push' : 'subscritores Push'}
+            {pushCount} {pushCount === 1 ? 'inscrito Push' : 'inscritos Push'}
           </span>
         </div>
 
@@ -1375,7 +1375,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
                 body: JSON.stringify({ title: pushTitle, body: pushBody }),
               });
               setPushSendResult(
-                `✅ Enviado a ${res.sent} subscritores (ignorados ${res.skippedAlreadyPlayed} que já jogaram hoje${res.failed ? `, ${res.failed} falharam` : ''}).`
+                `✅ Enviado para ${res.sent} inscritos (ignorados ${res.skippedAlreadyPlayed} que já jogaram hoje${res.failed ? `, ${res.failed} falharam` : ''}).`
               );
               loadTraffic(true);
             } catch (err) {
@@ -1389,7 +1389,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
           <div className="grid-2">
             <input
               className="input"
-              placeholder="Título (opcional — usa o tema de hoje por defeito)"
+              placeholder="Título (opcional — usa o tema de hoje por padrão)"
               value={pushTitle}
               onChange={(e) => setPushTitle(e.target.value)}
               maxLength={80}

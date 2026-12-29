@@ -581,7 +581,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
         playSoftReject(true);
         setFeedback({
           type: res.status === 'already_used' ? 'warn' : 'error',
-          message: res.message || 'Tenta outra resposta!',
+          message: res.message || 'Tente outra resposta!',
           suggestions: res.suggestions || [],
         });
         setGuess('');
@@ -902,7 +902,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
             disabled={busy || room.players.length < 2}
           >
             <MinimalistBombIcon size={32} className="bomb-btn-sprite" />
-            <span>{room.players.length < 2 ? 'À espera de pelo menos 2 jogadores…' : 'Lançar a Bomba!'}</span>
+            <span>{room.players.length < 2 ? 'Aguardando pelo menos 2 jogadores…' : 'Lançar a Bomba!'}</span>
           </button>
         ) : (
           <div
@@ -915,7 +915,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               fontWeight: 600,
             }}
           >
-            À espera que {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance a Bomba…
+            Aguardando {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lançar a Bomba…
           </div>
         )}
       </section>
@@ -960,7 +960,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
                   </span>
                   <BombAvatarIcon avatar={p.avatar || '🐓'} size={32} />
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {p.name} {p.id === playerId ? '(Tu)' : ''}
+                    {p.name} {p.id === playerId ? '(Você)' : ''}
                   </span>
                 </strong>
                 <span style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '0.28rem' }}>
@@ -982,11 +982,11 @@ export default function BombPartyView({ initialCode = '', profile }) {
             {room.hostPlayerId === playerId ? (
               <button type="button" className="btn btn-terracotta btn-lg" onClick={handleStart} disabled={busy}>
                 <RotateCcw size={16} />
-                {busy ? 'A lançar…' : 'Nova Partida'}
+                {busy ? 'Lançando…' : 'Nova Partida'}
               </button>
             ) : (
               <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)', fontWeight: 600 }}>
-                À espera que {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lance uma nova partida…
+                Aguardando {(room.players || []).find((p) => p.id === room.hostPlayerId)?.name || 'o anfitrião'} lançar uma nova partida…
               </div>
             )}
             <div className="row" style={{ justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
@@ -1128,7 +1128,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
               <input
                 ref={inputRef}
                 className="input"
-                placeholder="Escreve rápido…"
+                placeholder="Digite rápido…"
                 value={guess}
                 onChange={(e) => setGuess(e.target.value)}
                 disabled={submitting}

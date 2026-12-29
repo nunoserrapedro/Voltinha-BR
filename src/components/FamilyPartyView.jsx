@@ -124,7 +124,7 @@ export default function FamilyPartyView({
       map.set(j.id, {
         id: j.id,
         title: `${j.isSub15 ? '🎒 ' : j.isToday ? '🧭 Hoje · ' : ''}${j.theme || j.routeName || j.id}`,
-        subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
+        subtitle: `${numStr} · ${j.routeName || 'Brasil'}`,
         badge: j.isSub15 ? 'Júnior' : j.isToday ? 'Hoje' : 'Arquivo',
       });
     }
@@ -183,7 +183,7 @@ export default function FamilyPartyView({
       .map((n, i) => n.trim() || `Jogador ${i + 1}`)
       .slice(0, 10);
     if (cleaned.length < 2) {
-      setSetupError('Adiciona pelo menos 2 jogadores.');
+      setSetupError('Adicione pelo menos 2 jogadores.');
       return;
     }
 
@@ -277,7 +277,7 @@ export default function FamilyPartyView({
         playSoftReject(soundEnabled);
         setFeedback({
           type: 'no_match',
-          message: `"${guess}" não está na lista — tenta outra!`,
+          message: `"${guess}" não está na lista — tente outra!`,
         });
         setInput('');
         inputRef.current?.focus();
@@ -398,7 +398,7 @@ export default function FamilyPartyView({
         {modeToggleBar}
         <div className="natal-party-header card">
           <div className="row-between" style={{ marginBottom: '0.4rem' }}>
-            <span className="natal-kicker">👥 VOLTINHA EM GRUPO · NO MESMO TELEMÓVEL</span>
+            <span className="natal-kicker">👥 VOLTINHA EM GRUPO · NO MESMO CELULAR</span>
             {onBack && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
                 <ArrowLeft size={15} />
@@ -463,7 +463,7 @@ export default function FamilyPartyView({
           </div>
 
           <div className="stack-sm">
-            <h2 style={{ fontSize: '1.15rem' }}>2. Escolhe o tema da ronda</h2>
+            <h2 style={{ fontSize: '1.15rem' }}>2. Escolha o tema da rodada</h2>
             <div className="party-pack-grid">
               {packOptions.slice(0, 8).map((pack) => {
                 const selected = selectedJourneyId === pack.id;
@@ -552,7 +552,7 @@ export default function FamilyPartyView({
             </div>
             <h1 style={{ fontSize: '2rem', marginTop: '0.15rem' }}>{activePlayer.name}</h1>
             <div style={{ fontSize: '0.88rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
-              🤫 Responde em segredo — os km só são revelados quando todos terminarem!
+              🤫 Responda em segredo — os km só são revelados quando todos terminarem!
             </div>
           </div>
 
@@ -721,8 +721,8 @@ export default function FamilyPartyView({
           </span>
           <h2 style={{ fontSize: '1.5rem', marginTop: '0.35rem' }}>
             {lastTurnResult.matched
-              ? `${activePlayer.name}, resposta guardada em segredo!`
-              : `${activePlayer.name}, vez registada!`}
+              ? `${activePlayer.name}, resposta salva em segredo!`
+              : `${activePlayer.name}, vez registrada!`}
           </h2>
           <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)', marginTop: '0.25rem' }}>
             {isLastInRound
@@ -902,7 +902,7 @@ export default function FamilyPartyView({
             onClick={playAnotherRound}
           >
             <RotateCcw size={18} />
-            Jogar outra ronda (novo tema)
+            Jogar outra rodada (novo tema)
           </button>
           <a
             className="btn btn-whatsapp btn-lg"

@@ -122,11 +122,12 @@ const LANDMASSES = [
   ],
 ];
 
-// Subtle Portugal highlight silhouette
-const PORTUGAL_POLY = [
-  [-9.5, 37.0], [-8.9, 38.7], [-9.4, 38.8], [-8.9, 41.1], [-8.8, 41.9],
-  [-8.2, 42.1], [-6.6, 41.9], [-6.2, 41.6], [-7.0, 40.2], [-7.5, 38.5],
-  [-7.4, 37.2],
+// Subtle Brazil highlight silhouette
+const BRAZIL_POLY = [
+  [-60.0, 5.2], [-51.5, 4.3], [-48.5, 0.0], [-41.0, -2.8], [-35.2, -5.8],
+  [-34.8, -8.0], [-38.5, -13.0], [-39.0, -18.0], [-41.0, -22.8], [-48.5, -26.0],
+  [-49.5, -29.0], [-53.4, -33.7], [-57.6, -30.2], [-54.6, -25.5], [-57.8, -22.0],
+  [-58.0, -16.5], [-65.3, -11.0], [-73.8, -7.5], [-69.5, -4.0], [-67.0, 2.0],
 ];
 
 function countryFlag(code) {
@@ -137,7 +138,7 @@ function countryFlag(code) {
 
 export default function LiveWorldMap({ geoMap }) {
   const [windowKey, setWindowKey] = useState('online'); // 'online' | 'h24' | 'd7'
-  const [zoomRegion, setZoomRegion] = useState('world'); // 'world' | 'europe'
+  const [zoomRegion, setZoomRegion] = useState('world'); // 'world' | 'brazil'
   const [selectedKey, setSelectedKey] = useState(null);
 
   const activeData = useMemo(() => {
@@ -146,11 +147,11 @@ export default function LiveWorldMap({ geoMap }) {
   }, [geoMap, windowKey]);
 
   const landmassPaths = useMemo(() => LANDMASSES.map(polyPath), []);
-  const portugalPath = useMemo(() => polyPath(PORTUGAL_POLY), []);
+  const brazilPath = useMemo(() => polyPath(BRAZIL_POLY), []);
 
-  // Europe / Atlantic diaspora zoom viewBox (covers Azores, Madeira, Portugal, UK, France, Switzerland, Luxembourg, Germany)
-  const viewBox = zoomRegion === 'europe' ? '400 72 195 110' : `0 0 ${MAP_W} ${MAP_H}`;
-  const isZoomed = zoomRegion === 'europe';
+  // Brazil & South America zoom viewBox
+  const viewBox = zoomRegion === 'brazil' ? '225 220 256 144' : `0 0 ${MAP_W} ${MAP_H}`;
+  const isZoomed = zoomRegion === 'brazil';
 
   const selectedPoint = useMemo(() => {
     if (!selectedKey) return null;
@@ -172,7 +173,7 @@ export default function LiveWorldMap({ geoMap }) {
           </strong>
           <div style={{ fontSize: '0.82rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
             {windowKey === 'online'
-              ? `Localização aproximada dos jogadores ligados agora (${totalMapped} mapeados nos últimos 5 min).`
+              ? `Localização aproximada dos jogadores online agora (${totalMapped} mapeados nos últimos 5 min).`
               : windowKey === 'h24'
                 ? `De onde jogaram nas últimas 24 horas (${totalMapped} sessões mapeadas).`
                 : `De onde jogaram nos últimos 7 dias (${totalMapped} sessões mapeadas).`}
@@ -200,11 +201,11 @@ export default function LiveWorldMap({ geoMap }) {
           <button
             type="button"
             className="btn btn-sm btn-secondary"
-            onClick={() => setZoomRegion((z) => (z === 'world' ? 'europe' : 'world'))}
-            title={isZoomed ? 'Ver mapa do mundo inteiro' : 'Focar em Portugal e Europa'}
+            onClick={() => setZoomRegion((z) => (z === 'world' ? 'brazil' : 'world'))}
+            title={isZoomed ? 'Ver mapa do mundo inteiro' : 'Focar no Brasil e América do Sul'}
           >
             {isZoomed ? <ZoomOut size={14} /> : <ZoomIn size={14} />}
-            {isZoomed ? 'Mundo' : '🇵🇹 Europa'}
+            {isZoomed ? 'Mundo' : '🇧🇷 Brasil'}
           </button>
         </div>
       </div>
@@ -251,9 +252,9 @@ export default function LiveWorldMap({ geoMap }) {
             ))}
           </g>
 
-          {/* Portugal subtle highlight */}
+          {/* Brazil subtle highlight */}
           <path
-            d={portugalPath}
+            d={brazilPath}
             fill="#287196"
             stroke="#5ed3e6"
             strokeWidth={isZoomed ? 0.65 : 1}
@@ -354,8 +355,8 @@ export default function LiveWorldMap({ geoMap }) {
               }}
             >
               {windowKey === 'online'
-                ? 'Sem localizações novas nos últimos 5 min — tenta alternar para 24h ou aguarda novos pings.'
-                : 'Ainda sem sessões geolocalizadas neste período (os novos acessos começam a aparecer já).'}
+                ? 'Sem localizações novas nos últimos 5 min — tente alternar para 24h ou aguarde novos pings.'
+                : 'Ainda sem sessões geolocalizadas neste período (os novos acessos já começam a aparecer).'}
             </div>
           </div>
         )}
@@ -382,7 +383,7 @@ export default function LiveWorldMap({ geoMap }) {
               {selectedPoint.region && selectedPoint.region !== selectedPoint.city ? `, ${selectedPoint.region}` : ''} · {selectedPoint.country}
             </div>
             <div style={{ fontSize: '0.78rem', color: '#a5d8ef', marginTop: '0.15rem' }}>
-              <strong>{selectedPoint.count}</strong> {selectedPoint.count === 1 ? 'utilizador' : 'utilizadores'}
+              <strong>{selectedPoint.count}</strong> {selectedPoint.count === 1 ? 'usuário' : 'usuários'}
               {selectedPoint.signedIn > 0 ? ` · ${selectedPoint.signedIn} com conta Google` : ''}
             </div>
           </div>

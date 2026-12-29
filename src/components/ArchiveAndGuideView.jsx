@@ -394,7 +394,7 @@ export function MoreView({
         body: JSON.stringify(cfgForm),
       });
       onConfigSaved?.(res.config);
-      setCfgSavedMsg('Configuração de monetização e apoio guardada!');
+      setCfgSavedMsg('Configuração de monetização e apoio salva!');
     } catch (err) {
       setCfgSavedMsg(err.message);
     }
@@ -442,7 +442,7 @@ export function MoreView({
           <div className="card stack-sm">
             <h2 style={{ fontSize: '1.3rem' }}>As regras em 30 segundos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Todos os dias há uma nova Voltinha pela estrada portuguesa com <strong>7 perguntas</strong> sobre temas como
+              Todos os dias há uma nova Voltinha pelas estradas do Brasil com <strong>7 perguntas</strong> sobre temas como
               <em> Vida Brasileira, Geografia, Música & Entretenimento, História, Esporte, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
@@ -453,7 +453,7 @@ export function MoreView({
             </p>
           </div>
 
-          <AzulejoDivider label="Fauna Portuguesa" />
+          <AzulejoDivider label="Fauna Brasileira" />
 
           <div className="card stack-md">
             <h2 style={{ fontSize: '1.3rem' }}>Os 6 animais da Voltinha</h2>
@@ -512,7 +512,7 @@ export function MoreView({
               <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Seu nome e estado (opcional)</span>
               <div className="row">
                 <input className="input" placeholder="Primeiro nome" value={authorName} onChange={(e) => setAuthorName(e.target.value)} maxLength={40} />
-                <input className="input" placeholder="Distrito (ex: Braga)" value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={60} />
+                <input className="input" placeholder="Estado (ex: Minas Gerais)" value={district} onChange={(e) => setDistrict(e.target.value)} maxLength={60} />
               </div>
             </label>
           </div>
@@ -521,7 +521,7 @@ export function MoreView({
             <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Pergunta</span>
             <input
               className="input"
-              placeholder='Ex: "Diz uma expressão idiomática portuguesa com animais"'
+              placeholder='Ex: "Diga uma expressão popular brasileira com animais"'
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={200}
@@ -533,7 +533,7 @@ export function MoreView({
             <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Regra curta (o que conta?)</span>
             <input
               className="input"
-              placeholder="Ex: Qualquer provérbio ou dito popular português."
+              placeholder="Ex: Qualquer provérbio ou dito popular brasileiro."
               value={ruleNote}
               onChange={(e) => setRuleNote(e.target.value)}
               maxLength={200}
@@ -544,7 +544,7 @@ export function MoreView({
             <span style={{ fontWeight: 600, fontSize: '0.88rem' }}>Exemplos de respostas (comuns e raras)</span>
             <textarea
               className="textarea"
-              placeholder="Ex: Cão que ladra não morde, A cavalo dado não se olha o dente…"
+              placeholder="Ex: Cachorro que late não morde, A cavalo dado não se olha os dentes…"
               value={exampleAnswers}
               onChange={(e) => setExampleAnswers(e.target.value)}
               maxLength={500}
@@ -566,7 +566,7 @@ export function MoreView({
           <div className="card stack-md">
             <h2 style={{ fontSize: '1.3rem' }}>Estilo Visual do Jogo</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
-              Alterna entre 3 universos visuais completos — muda o cenário, os ícones da fauna, o veículo na estrada e o Postal PNG!
+              Alterne entre 3 universos visuais completos — muda o cenário, os ícones da fauna, o veículo na estrada e o Postal PNG!
             </p>
             <div className="grid-3">
               {VISUAL_THEMES.map((t) => (
@@ -633,7 +633,7 @@ export function MoreView({
 
             <div className="row-between" style={{ paddingTop: '0.75rem', borderTop: '1px solid var(--border)' }}>
               <div>
-                <strong>Efeitos sonoros subtis</strong>
+                <strong>Efeitos sonoros sutis</strong>
                 <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>Pequenos sons ao avistar um animal.</div>
               </div>
               <button
@@ -687,7 +687,7 @@ export function MoreView({
                   />
                   <input
                     className="input"
-                    placeholder="Distrito (opcional)"
+                    placeholder="Estado (opcional)"
                     value={districtInput}
                     onChange={(e) => setDistrictInput(e.target.value)}
                     maxLength={60}
@@ -744,7 +744,7 @@ export function MoreView({
               className={`subtab ${curatorSubtab === 'monetization' ? 'active' : ''}`}
               onClick={() => setCuratorSubtab('monetization')}
             >
-              AdSense & Bica
+              AdSense & Café
             </button>
           </div>
 
@@ -778,7 +778,7 @@ export function MoreView({
                 </div>
               )}
               {curatorLoading ? (
-                <p>A analisar respostas falhadas…</p>
+                <p>Analisando respostas rejeitadas…</p>
               ) : missedList.length === 0 ? (
                 <p style={{ color: 'var(--ink-muted)' }}>
                   Nenhuma resposta rejeitada frequente nas jornadas recentes. Tudo limpo!
@@ -836,10 +836,10 @@ export function MoreView({
                           value={missedAliasTarget[key] || ''}
                           onChange={(e) => setMissedAliasTarget({ ...missedAliasTarget, [key]: e.target.value })}
                         >
-                          <option value="">Ou juntar como sinónimo de…</option>
+                          <option value="">Ou juntar como sinônimo de…</option>
                           {(item.existingAnswers || []).map((ansName) => (
                             <option key={ansName} value={ansName}>
-                              Sinónimo de: {ansName}
+                              Sinônimo de: {ansName}
                             </option>
                           ))}
                         </select>
@@ -862,7 +862,7 @@ export function MoreView({
           {curatorSubtab === 'monetization' && (
             <form className="card stack-md" onSubmit={handleSaveCuratorConfig}>
               <div>
-                <h2 style={{ fontSize: '1.3rem' }}>Monetização: AdSense, "Paga uma bica" & Patrocínios</h2>
+                <h2 style={{ fontSize: '1.3rem' }}>Monetização: AdSense, "Pague um café" & Patrocínios</h2>
                 <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
                   Configure aqui seu Google AdSense (`ca-pub-...`), link de apoio / Pix ou um patrocinador brasileiro local. Os anúncios só aparecem nos resultados finais e no arquivo.
                 </p>
@@ -887,19 +887,19 @@ export function MoreView({
                   />
                 </label>
                 <label className="stack-sm">
-                  <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Link "Paga uma bica" (Revolut / BuyMeACoffee / Stripe)</span>
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Link "Pague um café" (Pix / BuyMeACoffee / Stripe)</span>
                   <input
                     className="input"
-                    placeholder="https://revolut.me/..."
+                    placeholder="https://buymeacoffee.com/..."
                     value={cfgForm.bicaUrl}
                     onChange={(e) => setCfgForm({ ...cfgForm, bicaUrl: e.target.value })}
                   />
                 </label>
                 <label className="stack-sm">
-                  <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>MB Way (opcional — exibido como botão copiar)</span>
+                  <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Chave Pix (opcional — exibida como botão copiar)</span>
                   <input
                     className="input"
-                    placeholder="Ex: 912 345 678 ou @voltinha"
+                    placeholder="Ex: email@dominio.com.br ou chave aleatória"
                     value={cfgForm.mbwayNote}
                     onChange={(e) => setCfgForm({ ...cfgForm, mbwayNote: e.target.value })}
                   />
@@ -908,7 +908,7 @@ export function MoreView({
                   <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Patrocinador Local (substitui AdSense se preenchido)</span>
                   <input
                     className="input"
-                    placeholder="Ex: Delta Cafés"
+                    placeholder="Ex: Café Pilão / Marca Brasileira"
                     value={cfgForm.sponsorName}
                     onChange={(e) => setCfgForm({ ...cfgForm, sponsorName: e.target.value })}
                   />
@@ -987,12 +987,12 @@ export function MoreView({
               <div className="card stack-md">
                 <h2 style={{ fontSize: '1.3rem' }}>Sugestões de Perguntas da Comunidade ({curatorData.suggestions.length})</h2>
                 {curatorData.suggestions.length === 0 ? (
-                  <p style={{ color: 'var(--ink-muted)' }}>Sem sugestões submetidas ainda.</p>
+                  <p style={{ color: 'var(--ink-muted)' }}>Sem sugestões enviadas ainda.</p>
                 ) : (
                   curatorData.suggestions.map((sg) => (
                     <div key={sg.id} className="card-subtle stack-sm">
                       <div className="row-between">
-                        <span className="category-tag">{sg.category} · {sg.authorName || 'Anónimo'} {sg.district ? `(${sg.district})` : ''}</span>
+                        <span className="category-tag">{sg.category} · {sg.authorName || 'Anônimo'} {sg.district ? `(${sg.district})` : ''}</span>
                         <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>{sg.status}</span>
                       </div>
                       <strong>{sg.prompt}</strong>

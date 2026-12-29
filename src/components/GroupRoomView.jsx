@@ -125,7 +125,7 @@ export default function GroupRoomView({
         classicMap.set(j.id, {
           id: j.id,
           title: j.theme || j.routeName || j.id,
-          subtitle: `${numStr} · ${j.routeName || 'Portugal'}`,
+          subtitle: `${numStr} · ${j.routeName || 'Brasil'}`,
           badge: 'Arquivo',
         });
       }
@@ -256,7 +256,7 @@ export default function GroupRoomView({
     const cleanCode = joinCode.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
     const cleanNick = nickname.trim();
     if (cleanCode.length < 4) {
-      setError('Escreve o código de 6 letras da mesa.');
+      setError('Digite o código de 6 letras da mesa.');
       return;
     }
     if (cleanNick.length < 2) {
@@ -327,7 +327,7 @@ export default function GroupRoomView({
         playSoftReject(soundEnabled);
         setFeedback({
           type: res.checkStatus === 'near_miss' || res.checkStatus === 'did_you_mean' ? 'warn' : 'error',
-          text: res.message || 'Não está na lista — tenta outra resposta!',
+          text: res.message || 'Não está na lista — tente outra resposta!',
           suggestions: res.suggestions || [],
         });
       }
@@ -358,7 +358,7 @@ export default function GroupRoomView({
       <div className="stack-md">
         <div className="card stack-sm">
           <div className="row-between">
-            <span className="category-tag">👥 JOGO AO VIVO · À VOLTA DA MESA</span>
+            <span className="category-tag">👥 JOGO AO VIVO · EM VOLTA DA MESA</span>
             {onBack && (
               <button type="button" className="btn btn-secondary btn-sm" onClick={onBack}>
                 <ArrowLeft size={14} />
@@ -378,7 +378,7 @@ export default function GroupRoomView({
               <div className="intro-step">
                 <span className="intro-step-num">1</span>
                 <div>
-                  <strong>Cria uma mesa</strong>
+                  <strong>Crie uma mesa</strong>
                   <span>Gera um código de 6 letras sem precisar de login.</span>
                 </div>
               </div>
@@ -415,7 +415,7 @@ export default function GroupRoomView({
             </p>
             <input
               className="input"
-              placeholder="Código da mesa (ex: TEJO42)"
+              placeholder="Código da mesa (ex: RIO42)"
               value={joinCode}
               onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
               maxLength={8}
@@ -455,7 +455,7 @@ export default function GroupRoomView({
 
             <div className="stack-sm">
               <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ink-muted)' }}>
-                1. Versão & Tema da 1.ª ronda (7 perguntas)
+                1. Versão & Tema da 1ª rodada (7 perguntas)
               </span>
               <div className="mode-toggle-bar" role="tablist" aria-label="Versão do jogo em grupo">
                 <button
@@ -552,7 +552,7 @@ export default function GroupRoomView({
     return (
       <div className="card stack-md">
         <div className="row-between">
-          <span className="category-tag">👥 MESA AO VIVO · À ESPERA DE JOGADORES</span>
+          <span className="category-tag">👥 MESA AO VIVO · AGUARDANDO JOGADORES</span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -626,7 +626,7 @@ export default function GroupRoomView({
             style={{ width: '100%' }}
           >
             <Play size={18} />
-            {busy ? 'A arrancar…' : `Começar Jogo para Todos (${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'})`}
+            {busy ? 'Começando…' : `Começar Jogo para Todos (${players.length} ${players.length === 1 ? 'jogador' : 'jogadores'})`}
           </button>
         ) : (
           <div className="banner banner-blue" style={{ justifyContent: 'center', textAlign: 'center' }}>
@@ -651,7 +651,7 @@ export default function GroupRoomView({
       <div className="card stack-md">
         <div className="row-between">
           <span className="category-tag">
-            Ronda {room.roundNumber} · Pergunta {room.qIndex + 1} de {room.totalQuestions}
+            Rodada {room.roundNumber} · Pergunta {room.qIndex + 1} de {room.totalQuestions}
           </span>
           <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--azulejo)' }}>
             ✓ {room.readyCount}/{room.playerCount} prontos
@@ -672,7 +672,7 @@ export default function GroupRoomView({
           <div className="card-subtle stack-sm" style={{ textAlign: 'center', padding: '1.1rem' }}>
             <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', fontWeight: 800, fontSize: '1.02rem', color: 'var(--olive)' }}>
               <Lock size={17} />
-              {myAnswer.passed ? 'Passaste esta pergunta' : 'Resposta trancada em segredo!'}
+              {myAnswer.passed ? 'Você passou esta pergunta' : 'Resposta trancada em segredo!'}
             </div>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
               Aguardando os outros jogadores ({room.readyCount}/{room.playerCount}) · ⏱️ {secondsLeft}s
@@ -834,7 +834,7 @@ export default function GroupRoomView({
         </div>
 
         <div className="card-subtle stack-sm">
-          <strong style={{ fontSize: '0.88rem' }}>🏆 Classificação da Mesa (Ronda {room.roundNumber})</strong>
+          <strong style={{ fontSize: '0.88rem' }}>🏆 Classificação da Mesa (Rodada {room.roundNumber})</strong>
           <div className="party-mini-scores">
             {players.map((p, idx) => (
               <span key={p.actorId} className="party-mini-chip">
@@ -858,7 +858,7 @@ export default function GroupRoomView({
             style={{ width: '100%' }}
           >
             {busy
-              ? 'A avançar…'
+              ? 'Avançando…'
               : isLastQ
                 ? 'Ver Pódio Final 🏆'
                 : `Próxima Pergunta (${room.qIndex + 2}/${room.totalQuestions})`}
@@ -890,7 +890,7 @@ export default function GroupRoomView({
       <div className="card stack-md" style={{ position: 'relative' }}>
         <CelebrationBurst km={100} />
         <div className="row-between">
-          <span className="category-tag">🏆 PÓDIO FINAL · RONDA {room.roundNumber}</span>
+          <span className="category-tag">🏆 PÓDIO FINAL · RODADA {room.roundNumber}</span>
           <button
             type="button"
             className="btn btn-secondary btn-sm"
@@ -947,12 +947,12 @@ export default function GroupRoomView({
 
       {isHost ? (
         <div className="card stack-sm">
-          <h2 style={{ fontSize: '1.15rem' }}>🔄 Jogar Outra Ronda na Mesma Mesa</h2>
+          <h2 style={{ fontSize: '1.15rem' }}>🔄 Jogar Outra Rodada na Mesma Mesa</h2>
           <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-            Todos continuam ligados sem precisar de novo código — escolhe o próximo tema e arranca!
+            Todos continuam conectados sem precisar de novo código — escolha o próximo tema e comece!
           </p>
 
-          <div className="mode-toggle-bar" role="tablist" aria-label="Versão da próxima ronda">
+          <div className="mode-toggle-bar" role="tablist" aria-label="Versão da próxima rodada">
             <button
               type="button"
               role="tab"
@@ -1032,7 +1032,7 @@ export default function GroupRoomView({
             style={{ width: '100%' }}
           >
             <RotateCcw size={17} />
-            {busy ? 'A iniciar nova ronda…' : `Começar Ronda ${room.roundNumber + 1} para Todos`}
+            {busy ? 'Iniciando nova rodada…' : `Começar Rodada ${room.roundNumber + 1} para Todos`}
           </button>
         </div>
       ) : (
