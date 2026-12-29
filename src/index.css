@@ -11001,3 +11001,8 @@ button:focus:not(:focus-visible) {
   color: var(--ink-muted);
   font-weight: 700;
 }
+
+.pt-png-banner-ligas .pt-png-banner-img {
+  object-position: center 74%;
+}
+

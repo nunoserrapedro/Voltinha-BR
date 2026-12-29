@@ -203,6 +203,10 @@ export function DouroRankingScene() {
   return <PngBannerSlot src="/images/banners/ranking.jpg?v=4" alt="Chapada Diamantina com rio turquesa e jangada brasileira" className="pt-png-banner-slim" />;
 }
 
+export function BotecoLigasScene() {
+  return <PngBannerSlot src="/images/banners/ligas.jpg?v=1" alt="Praça histórica brasileira ao entardecer com casarões coloridos, bandeirinhas e amigos reunidos no boteco" className="pt-png-banner-slim pt-png-banner-ligas" />;
+}
+
 export function LighthouseArchiveScene() {
   return <PngBannerSlot src="/images/banners/arquivo.jpg?v=4" alt="Praia do Nordeste brasileiro com barracas coloridas e coqueiros" className="pt-png-banner-slim" />;
 }

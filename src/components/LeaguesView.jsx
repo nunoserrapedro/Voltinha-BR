@@ -25,7 +25,7 @@ import {
 } from '../utils/guestStorage.js';
 import { GARAGE_AVATARS, TROPHY_BADGES, getAvatarById } from '../data/garage.js';
 import { GarageVehicleSvg, TrophyBadgeIcon, PixelLockIcon, PixelMedalIcon } from './VoltinhaArt.jsx';
-import { DouroRankingScene } from './PortugueseScenes.jsx';
+import { BotecoLigasScene, DouroRankingScene } from './PortugueseScenes.jsx';
 import { getPublicOrigin } from '../config/brand.js';
 
 const SUBTAB_KEY = 'voltinha_leagues_subtab_v1';
@@ -559,7 +559,11 @@ export default function LeaguesView({
         )}
       </div>
 
-      <DouroRankingScene subtitle={bannerSubtitle} />
+      {isLeaguesOnly ? (
+        <BotecoLigasScene subtitle={bannerSubtitle} />
+      ) : (
+        <DouroRankingScene subtitle={bannerSubtitle} />
+      )}
 
       {!isRankingOnly && (
         <div className="subtabs">
