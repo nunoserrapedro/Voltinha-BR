@@ -8629,6 +8629,93 @@ async function buildHtmlBootstrapPayload() {
   };
 }
 
+// Reverse proxy Firebase Auth / Hosting helper endpoints so Google Sign-In can run on the branded BR domain
+const FIREBASE_AUTH_UPSTREAM_ORIGIN = `https://${firebaseConfig.projectId}.firebaseapp.com`;
+const HOP_BY_HOP_REQ_HEADERS = new Set([
+  'host',
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'content-length',
+  'accept-encoding',
+]);
+const HOP_BY_HOP_RES_HEADERS = new Set([
+  'connection',
+  'keep-alive',
+  'proxy-authenticate',
+  'proxy-authorization',
+  'te',
+  'trailer',
+  'transfer-encoding',
+  'upgrade',
+  'content-encoding',
+  'content-length',
+]);
+
+app.all(['/__/auth/*', '/__/firebase/*'], async (req, res) => {
+  try {
+    const targetUrl = `${FIREBASE_AUTH_UPSTREAM_ORIGIN}${req.originalUrl}`;
+    const headers = {};
+    for (const [k, v] of Object.entries(req.headers)) {
+      const lower = k.toLowerCase();
+      if (HOP_BY_HOP_REQ_HEADERS.has(lower) || v === undefined) continue;
+      headers[k] = Array.isArray(v) ? v.join(', ') : v;
+    }
+    headers['accept-encoding'] = 'identity';
+    if (req.headers.host) {
+      headers['x-forwarded-host'] = String(req.headers.host);
+    }
+    headers['x-forwarded-proto'] = req.headers['x-forwarded-proto']
+      ? String(req.headers['x-forwarded-proto'])
+      : 'https';
+
+    let body;
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      if (req.is('application/json') && req.body !== undefined) {
+        body = JSON.stringify(req.body);
+      } else if (!req.readableEnded) {
+        const chunks = [];
+        for await (const chunk of req) {
+          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+        }
+        if (chunks.length > 0) body = Buffer.concat(chunks);
+      }
+    }
+
+    const upstream = await fetch(targetUrl, {
+      method: req.method,
+      headers,
+      body,
+      redirect: 'manual',
+    });
+
+    res.status(upstream.status);
+    upstream.headers.forEach((value, key) => {
+      const lower = key.toLowerCase();
+      if (HOP_BY_HOP_RES_HEADERS.has(lower) || lower === 'set-cookie') return;
+      res.setHeader(key, value);
+    });
+    const setCookies =
+      typeof upstream.headers.getSetCookie === 'function'
+        ? upstream.headers.getSetCookie()
+        : [];
+    if (setCookies.length > 0) {
+      res.setHeader('set-cookie', setCookies);
+    }
+
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    return res.send(buf);
+  } catch (err) {
+    console.error('[Firebase Auth Proxy] error:', err?.message || err);
+    return res.status(502).send('Auth proxy error');
+  }
+});
+
 // Serve built Vite SPA (with HTML bootstrap injection, smart Cache-Control, and dynamic ?desafio= OG preview)
 const distDir = path.join(__dirname, 'dist');
 if (fs.existsSync(distDir)) {
@@ -8657,8 +8744,16 @@ if (fs.existsSync(distDir)) {
     })
   );
 
-  app.get('*', async (req, res, next) => {
-    if (req.path.startsWith('/api/')) return next();
+  app.get('*', async (req, res) => {
+    if (
+      req.path.startsWith('/api/') ||
+      req.path.startsWith('/assets/') ||
+      req.path.startsWith('/images/') ||
+      req.path.startsWith('/__/') ||
+      /\.(?:js|mjs|css|map|png|jpe?g|webp|svg|ico|gif|woff2?|json|webmanifest)$/i.test(req.path)
+    ) {
+      return res.status(404).end();
+    }
 
     const rawDesafio =
       typeof req.query.desafio === 'string'

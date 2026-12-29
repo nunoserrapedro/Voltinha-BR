@@ -2,7 +2,15 @@ import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
 import firebaseConfig from '../firebase-applet-config.json';
 
-export const app = initializeApp(firebaseConfig);
+// Add the BR production domain here ONLY after adding https://<br-domain>/__/auth/handler
+// to the OAuth 2.0 Web Client's Authorized redirect URIs in Google Cloud Console.
+const BRANDED_AUTH_DOMAINS = new Set([]);
+const resolvedFirebaseConfig =
+  typeof window !== 'undefined' && BRANDED_AUTH_DOMAINS.has(window.location.hostname)
+    ? { ...firebaseConfig, authDomain: window.location.hostname }
+    : firebaseConfig;
+
+export const app = initializeApp(resolvedFirebaseConfig);
 export const auth = getAuth(app);
 
 let firestoreClientPromise = null;
