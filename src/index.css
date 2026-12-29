@@ -9506,6 +9506,12 @@ button:focus:not(:focus-visible) {
   background: #e8502b !important;
 }
 
+/* Prevent 5-tab bars (Curadoria) from clipping the rightmost tab on desktop */
+.subtabs:has(.subtab:nth-child(5)) {
+  flex-wrap: wrap !important;
+  overflow-x: visible !important;
+}
+
 /* Prevent 4+ subtabs (Mais sobre a Voltinha, Curadoria) from overflowing off-screen on mobile */
 @media (max-width: 640px) {
   .subtabs {
