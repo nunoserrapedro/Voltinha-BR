@@ -878,12 +878,14 @@ export default function App() {
               if (wasArchive) {
                 setActiveArchiveRun(run);
               } else {
-                if (todayJourney?.id) {
+                if (todayJourney?.id && !run?.isGuestLocalRun) {
                   saveCachedUserRun(todayJourney.id, run, user?.uid || '');
                 }
                 setTodayRun(run);
               }
-              fetchGameData();
+              if (!run?.isGuestLocalRun) {
+                fetchGameData();
+              }
             }}
             onBackToToday={() => setActiveArchiveJourney(null)}
           />
