@@ -6,16 +6,23 @@ import {
   Clock,
   Plus,
   ShieldCheck,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { CATEGORIES } from '../data/categories.js';
 import { ROUTE_LIST } from '../data/routes.js';
-import { TOPIC_TAGS, TOPIC_TAG_MAP, getSuggestedRouteForDate } from '../engine/scheduler.js';
+import {
+  TOPIC_TAGS,
+  TOPIC_TAG_MAP,
+  getSuggestedRouteForDate,
+  inferTopicTag,
+} from '../engine/scheduler.js';
+import { parseExampleAnswersFallback } from '../engine/calibrationSanitizer.js';
 import { apiFetch } from '../firebase.js';
 
 function createEmptyQuestions() {
   return CATEGORIES.map((category) => {
-    const firstTag = TOPIC_TAGS.find((t) => t.category === category)?.id || 'vida:cotidiano';
+    const firstTag = TOPIC_TAGS.find((t) => t.category === category)?.id || 'vida:doces';
     return {
       category,
       topicTag: firstTag,
@@ -23,6 +30,7 @@ function createEmptyQuestions() {
       ruleNote: '',
       suggestedBy: '',
       sourceSuggestionId: '',
+      fromCuratedBank: false,
       isPerson: false,
       answersRaw: '',
     };
@@ -49,6 +57,39 @@ function parseAnswersRaw(raw) {
     .filter((a) => a.name.length > 0);
 }
 
+function formatAnswersForEditor(answers) {
+  return (Array.isArray(answers) ? answers : [])
+    .map((a) => {
+      const name = String(a?.name || '').trim();
+      if (!name) return '';
+      const km = Number(a?.km) || 40;
+      const aliases = Array.isArray(a?.aliases)
+        ? a.aliases.map((al) => String(al || '').trim()).filter(Boolean)
+        : [];
+      return aliases.length > 0 ? `${name} | ${km} | ${aliases.join(', ')}` : `${name} | ${km}`;
+    })
+    .filter(Boolean)
+    .join('\n');
+}
+
+function isSlotFilled(q) {
+  return Boolean(
+    String(q?.prompt || '').trim().length >= 8 || parseAnswersRaw(q?.answersRaw || '').length > 0
+  );
+}
+
+function pickCategoryTopicTag(category, candidateTag, prompt) {
+  const catTags = TOPIC_TAGS.filter((t) => t.category === category);
+  if (candidateTag && catTags.some((t) => t.id === candidateTag)) {
+    return candidateTag;
+  }
+  const inferred = inferTopicTag({ prompt, category });
+  if (catTags.some((t) => t.id === inferred)) {
+    return inferred;
+  }
+  return catTags[0]?.id || inferred;
+}
+
 export default function JourneyScheduler({ importedSuggestion, onClearImport, onJourneyScheduled }) {
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -61,6 +102,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
 
   const [validation, setValidation] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [autopilotBusy, setAutopilotBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -95,12 +137,23 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
     if (!importedSuggestion) return;
     const catIdx = CATEGORIES.indexOf(importedSuggestion.category);
     const targetIdx = catIdx >= 0 ? catIdx : 0;
-    const rawLines = (importedSuggestion.exampleAnswers || '')
-      .split(/[,;\n]+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((name, i) => `${name} | ${[10, 25, 40, 55, 75, 100][Math.min(5, i)]}`)
-      .join('\n');
+    const targetCategory = CATEGORIES[targetIdx];
+
+    const finalPrompt = String(
+      importedSuggestion.calibratedPrompt || importedSuggestion.prompt || ''
+    ).trim();
+    const finalRuleNote = String(
+      importedSuggestion.calibratedRuleNote ?? importedSuggestion.ruleNote ?? ''
+    ).trim();
+
+    const hasCalibrated =
+      Array.isArray(importedSuggestion.calibratedAnswers) &&
+      importedSuggestion.calibratedAnswers.length > 0;
+    const parsedList = hasCalibrated
+      ? importedSuggestion.calibratedAnswers
+      : parseExampleAnswersFallback(importedSuggestion.exampleAnswers || '');
+    const rawLines = formatAnswersForEditor(parsedList);
+    const inferredTag = pickCategoryTopicTag(targetCategory, importedSuggestion.topicTag, finalPrompt);
 
     const creditParts = [importedSuggestion.authorName, importedSuggestion.district]
       .map((v) => String(v || '').trim())
@@ -112,17 +165,23 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         idx === targetIdx
           ? {
               ...q,
-              prompt: importedSuggestion.prompt || q.prompt,
-              ruleNote: importedSuggestion.ruleNote || q.ruleNote,
+              topicTag: inferredTag,
+              prompt: finalPrompt || q.prompt,
+              ruleNote: finalRuleNote || q.ruleNote,
               suggestedBy: creditLabel || q.suggestedBy,
               sourceSuggestionId: importedSuggestion.id || '',
+              fromCuratedBank: false,
               answersRaw: rawLines || q.answersRaw,
             }
           : q
       )
     );
+    setValidation(null);
+    setErrorMsg('');
     setStatusMsg(
-      `Sugestão promovida para a Pergunta ${targetIdx + 1} (${CATEGORIES[targetIdx]})${creditLabel ? ` com crédito "${creditLabel}"` : ''}!`
+      `Sugestão promovida para a Pergunta ${targetIdx + 1} (${targetCategory})${
+        hasCalibrated ? ` com ${parsedList.length} respostas calibradas` : ''
+      }${creditLabel ? ` e crédito "${creditLabel}"` : ''}. Revise e clique em Agendar para publicar.`
     );
     onClearImport?.();
   }, [importedSuggestion]);
@@ -162,10 +221,76 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         ruleNote: q.ruleNote.trim(),
         suggestedBy: (q.suggestedBy || '').trim(),
         sourceSuggestionId: q.sourceSuggestionId || '',
+        fromCuratedBank: Boolean(q.fromCuratedBank),
         isPerson: q.isPerson,
         answers: parseAnswersRaw(q.answersRaw),
       })),
     };
+  }
+
+  async function handleAutopilotFill() {
+    const filledSlots = [];
+    const existingPrompts = [];
+    questions.forEach((q, idx) => {
+      if (isSlotFilled(q)) {
+        filledSlots.push(idx);
+        if (q.prompt.trim()) existingPrompts.push(q.prompt.trim());
+      }
+    });
+    if (filledSlots.length >= questions.length) {
+      setStatusMsg('Todas as 7 categorias já estão preenchidas.');
+      return;
+    }
+
+    setAutopilotBusy(true);
+    setErrorMsg('');
+    setStatusMsg('');
+    try {
+      const res = await apiFetch('/api/curator/schedule/autopilot-fill', {
+        method: 'POST',
+        body: JSON.stringify({
+          dateStr,
+          cooldownDays,
+          filledSlots,
+          existingPrompts,
+        }),
+      });
+      const returnedSlots = Array.isArray(res?.slots) ? res.slots : [];
+      if (returnedSlots.length === 0) {
+        setErrorMsg('Não foi possível encontrar perguntas elegíveis no banco curado para os espaços vazios.');
+        return;
+      }
+
+      const slotByIndex = new Map(returnedSlots.map((s) => [s.slotIndex, s]));
+      let appliedCount = 0;
+      setQuestions((prev) =>
+        prev.map((q, idx) => {
+          if (isSlotFilled(q)) return q;
+          const s = slotByIndex.get(idx);
+          if (!s) return q;
+          appliedCount += 1;
+          return {
+            ...q,
+            topicTag: pickCategoryTopicTag(q.category, s.topicTag, s.prompt),
+            prompt: s.prompt || '',
+            ruleNote: s.ruleNote || '',
+            suggestedBy: s.suggestedBy || '',
+            sourceSuggestionId: '',
+            fromCuratedBank: true,
+            isPerson: Boolean(s.isPerson),
+            answersRaw: formatAnswersForEditor(s.answers),
+          };
+        })
+      );
+      setValidation(null);
+      setStatusMsg(
+        `${appliedCount} categoria(s) vazia(s) preenchida(s) pelo Autopiloto com perguntas auditadas. Revise e clique em "Agendar" para publicar.`
+      );
+    } catch (err) {
+      setErrorMsg(err.message);
+    } finally {
+      setAutopilotBusy(false);
+    }
   }
 
   async function handleValidate() {
@@ -223,6 +348,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
 
   const cooldownMap = schedule?.cooldownMap || {};
   const cooldownEntries = Object.values(cooldownMap).sort((a, b) => a.daysApart - b.daysApart);
+  const emptySlotCount = questions.filter((q) => !isSlotFilled(q)).length;
 
   return (
     <div className="stack-md">
@@ -329,10 +455,17 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
               <span
                 key={c.tag}
                 className="answer-chip"
-                style={{ background: 'var(--ochre-soft)', borderColor: 'rgba(184,130,27,0.35)' }}
+                style={{
+                  background: 'var(--ochre-soft)',
+                  borderColor: 'rgba(184,130,27,0.35)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                }}
                 title={`Usado em #${String(c.journeyNumber).padStart(3, '0')} (${c.dateStr}): ${c.prompt}`}
               >
-                ⏳ {TOPIC_TAG_MAP[c.tag]?.label || c.tag} · há {c.daysApart}d (#{String(c.journeyNumber).padStart(3, '0')})
+                <Clock size={12} />
+                {TOPIC_TAG_MAP[c.tag]?.label || c.tag} · há {c.daysApart}d (#{String(c.journeyNumber).padStart(3, '0')})
               </span>
             ))}
           </div>
@@ -341,13 +474,25 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
 
       {/* New Journey Builder */}
       <form className="card stack-md" onSubmit={handleSchedule}>
-        <div className="row-between">
+        <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.6rem', alignItems: 'flex-start' }}>
           <div>
             <h2 style={{ fontSize: '1.3rem' }}>Agendar Nova Jornada (7 Perguntas)</h2>
             <p style={{ fontSize: '0.86rem', color: 'var(--ink-muted)' }}>
               Valida automaticamente duplicados em todo o histórico e o cooldown de {cooldownDays} dias por tema.
             </p>
           </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleAutopilotFill}
+            disabled={busy || autopilotBusy || emptySlotCount === 0}
+            title="Preenche apenas as categorias ainda vazias usando perguntas auditadas do banco curado"
+          >
+            <Sparkles size={14} />
+            {autopilotBusy
+              ? 'Preenchendo…'
+              : `Preencher vazias (Autopiloto${emptySlotCount > 0 ? ` · ${emptySlotCount}` : ''})`}
+          </button>
         </div>
 
         <div className="grid-3">
@@ -390,26 +535,81 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
           {questions.map((q, idx) => {
             const catTags = TOPIC_TAGS.filter((t) => t.category === q.category);
             const conflict = cooldownMap[q.topicTag];
-            const parsedCount = parseAnswersRaw(q.answersRaw).length;
+            const parsedAnswers = parseAnswersRaw(q.answersRaw);
+            const parsedCount = parsedAnswers.length;
+            const rareCount = parsedAnswers.filter((a) => Number(a.km) === 100).length;
 
             return (
               <div key={q.category} className="card-subtle stack-sm">
-                <div className="row-between">
-                  <span className="category-tag">
-                    {idx + 1}. {q.category}
-                  </span>
-                  <div className="row">
+                <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
+                  <div className="row" style={{ gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <span className="category-tag">
+                      {idx + 1}. {q.category}
+                    </span>
+                    {q.fromCuratedBank && (
+                      <span
+                        className="km-badge"
+                        style={{
+                          background: 'var(--azulejo-soft)',
+                          color: 'var(--azulejo)',
+                          fontSize: '0.72rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.2rem',
+                        }}
+                      >
+                        <Sparkles size={11} /> Banco curado
+                      </span>
+                    )}
+                  </div>
+                  <div className="row" style={{ flexWrap: 'wrap', gap: '0.55rem' }}>
                     {conflict ? (
-                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--terracotta)' }}>
-                        ⚠️ Tema em cooldown (há {conflict.daysApart}d · #{String(conflict.journeyNumber).padStart(3, '0')})
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          color: 'var(--terracotta)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <AlertTriangle size={13} /> Tema em cooldown (há {conflict.daysApart}d · #{String(conflict.journeyNumber).padStart(3, '0')})
                       </span>
                     ) : (
-                      <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--olive)' }}>
-                        ✓ Tema livre
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          fontWeight: 700,
+                          color: 'var(--olive)',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                        }}
+                      >
+                        <CheckCircle2 size={13} /> Tema livre
                       </span>
                     )}
                     <span style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
                       {parsedCount} respostas
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.76rem',
+                        fontWeight: rareCount > 2 ? 700 : 600,
+                        color: rareCount > 2 ? 'var(--terracotta)' : 'var(--ink-muted)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.2rem',
+                      }}
+                      title={
+                        rareCount > 2
+                          ? 'Acima do máximo recomendado de 2 respostas de 100 km (Onça-pintada)'
+                          : 'Respostas de 100 km (Onça-pintada)'
+                      }
+                    >
+                      {rareCount > 2 && <AlertTriangle size={12} />}
+                      {rareCount} {rareCount === 1 ? 'Onça-pintada' : 'Onças-pintadas'} (100 km)
                     </span>
                   </div>
                 </div>
@@ -419,7 +619,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                     className="input"
                     placeholder={`Enunciado da pergunta ${idx + 1}…`}
                     value={q.prompt}
-                    onChange={(e) => updateQuestion(idx, { prompt: e.target.value })}
+                    onChange={(e) => updateQuestion(idx, { prompt: e.target.value, fromCuratedBank: false })}
                     required
                   />
                   <select
@@ -429,7 +629,7 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
                   >
                     {catTags.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {cooldownMap[t.id] ? `⏳ ${t.label} (há ${cooldownMap[t.id].daysApart}d)` : `✓ ${t.label}`}
+                        {cooldownMap[t.id] ? `[Cooldown ${cooldownMap[t.id].daysApart}d] ${t.label}` : t.label}
                       </option>
                     ))}
                   </select>
@@ -478,14 +678,14 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
             checked={allowOverride}
             onChange={(e) => setAllowOverride(e.target.checked)}
           />
-          Permitir exceção de cooldown (ex: edição especial temática — duplicados exatos continuam sempre bloqueados)
+          Permitir exceção de cooldown (ex: edição especial temática — duplicados manuais continuam sempre bloqueados)
         </label>
 
         {validation && (
           <div className={`feedback-box ${validation.valid ? 'info' : 'error'}`}>
             <div style={{ fontWeight: 700, marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
               {validation.valid ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
-              {validation.valid ? 'Pronta a agendar — zero conflitos!' : 'Corrige estes pontos antes de agendar:'}
+              {validation.valid ? 'Pronta para agendar — zero conflitos!' : 'Corrija estes pontos antes de agendar:'}
             </div>
             {validation.errors?.length > 0 && (
               <ul style={{ margin: '0.25rem 0 0 1.2rem', padding: 0 }}>
@@ -504,13 +704,13 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
         {statusMsg && <div className="feedback-box info" style={{ color: 'var(--olive)', fontWeight: 600 }}>{statusMsg}</div>}
 
         <div className="row">
-          <button type="button" className="btn btn-secondary" onClick={handleValidate} disabled={busy}>
+          <button type="button" className="btn btn-secondary" onClick={handleValidate} disabled={busy || autopilotBusy}>
             <ShieldCheck size={16} />
             Verificar duplicados & cooldown
           </button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>
+          <button type="submit" className="btn btn-primary" disabled={busy || autopilotBusy}>
             <Plus size={16} />
-            {busy ? 'A agendar…' : `Agendar para ${dateStr || 'data escolhida'}`}
+            {busy ? 'Agendando…' : `Agendar para ${dateStr || 'data escolhida'}`}
           </button>
         </div>
       </form>

@@ -281,7 +281,7 @@ export function getTopicCooldownMap(targetDateStr, existingJourneys, cooldownDay
   const cooldownMap = {};
   for (const j of existingJourneys || []) {
     const gap = daysApartAbs(j.dateStr, targetDateStr);
-    if (gap > cooldownDays) continue;
+    if (gap >= cooldownDays) continue;
     for (const q of j.questions || []) {
       const tag = inferTopicTag(q);
       if (!cooldownMap[tag] || gap < cooldownMap[tag].daysApart) {
@@ -302,7 +302,9 @@ export function getTopicCooldownMap(targetDateStr, existingJourneys, cooldownDay
  * Validates a candidate journey before scheduling:
  * - Date format & uniqueness
  * - All 7 questions present with >= 5 answers and valid km tiers
- * - Hard block on exact prompt duplicates across ALL history
+ * - Tracks closest historical date gap per promptHash:
+ *   * Hard-blocks manual duplicates across ALL history and within-cooldown repeats
+ *   * Allows `fromCuratedBank: true` questions when `gap >= cooldownDays` (or `allowCooldownOverride`) with a warning
  * - Cooldown warnings/blocks on topicTags used within `cooldownDays`
  */
 export function validateCandidateJourney(
@@ -327,12 +329,22 @@ export function validateCandidateJourney(
     return { valid: false, errors, warnings };
   }
 
-  // Build historical promptHash index
+  // Build historical promptHash index keeping the CLOSEST date gap to `dateStr`
   const seenPrompts = new Map();
   for (const j of existingJourneys || []) {
+    const gap = daysApartAbs(j.dateStr, dateStr);
     for (const q of j.questions || []) {
       const h = q.promptHash || computePromptHash(q.prompt);
-      if (h) seenPrompts.set(h, { number: j.number, dateStr: j.dateStr, prompt: q.prompt });
+      if (!h) continue;
+      const existing = seenPrompts.get(h);
+      if (!existing || gap < existing.daysApart) {
+        seenPrompts.set(h, {
+          number: j.number,
+          dateStr: j.dateStr,
+          prompt: q.prompt,
+          daysApart: gap,
+        });
+      }
     }
   }
 
@@ -349,13 +361,24 @@ export function validateCandidateJourney(
 
     if (prompt.length < 8) {
       errors.push(`Pergunta ${num}: escreva um enunciado com pelo menos 8 caracteres.`);
-    } else if (seenPrompts.has(hash)) {
-      const prev = seenPrompts.get(hash);
-      errors.push(
-        `Pergunta ${num} é duplicada da Jornada #${String(prev.number).padStart(3, '0')} (${prev.dateStr}): "${prev.prompt}".`
-      );
     } else if (localHashes.has(hash)) {
       errors.push(`Pergunta ${num} repete outra pergunta dentro desta mesma jornada.`);
+    } else if (seenPrompts.has(hash)) {
+      const prev = seenPrompts.get(hash);
+      const fromBank = Boolean(q?.fromCuratedBank);
+      if (fromBank && (prev.daysApart >= cooldownDays || allowCooldownOverride)) {
+        warnings.push(
+          `Pergunta ${num} (banco curado) já foi usada há ${prev.daysApart} dia(s) na Jornada #${String(prev.number).padStart(3, '0')} (${prev.dateStr}): "${prev.prompt}".`
+        );
+      } else if (fromBank) {
+        errors.push(
+          `Pergunta ${num} (banco curado) foi usada há apenas ${prev.daysApart} dia(s) na Jornada #${String(prev.number).padStart(3, '0')} (${prev.dateStr}) — cooldown mínimo: ${cooldownDays} dias.`
+        );
+      } else {
+        errors.push(
+          `Pergunta ${num} é duplicada da Jornada #${String(prev.number).padStart(3, '0')} (${prev.dateStr}): "${prev.prompt}".`
+        );
+      }
     }
     if (hash) localHashes.add(hash);
 

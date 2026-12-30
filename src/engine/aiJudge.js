@@ -6,6 +6,12 @@
 
 import { GoogleAuth } from 'google-auth-library';
 import { PUBLIC_SITE_URL } from '../config/brand.js';
+import {
+  parseExampleAnswersFallback,
+  sanitizeCalibratedAnswers,
+} from './calibrationSanitizer.js';
+
+export { parseExampleAnswersFallback, sanitizeCalibratedAnswers };
 
 const GCP_PROJECT = process.env.GOOGLE_CLOUD_PROJECT || 'voltinha-br-game';
 const VERTEX_LOCATION = 'global';
@@ -374,6 +380,134 @@ export async function judgeDailyAnswerLive({
   } catch (err) {
     console.warn('[aiJudge/daily] error:', err?.message || err);
     return { evaluated: false, valid: false };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Vertex AI Curator Calibration for Community Suggestions.
+ * Expands and calibrates a player-suggested question into 24-38 factually verified
+ * Brazilian answers across 10/25/40/55/75/100 km (strictly at most 2 at 100 km — Onça-pintada),
+ * preserving valid player examples and natural pt-BR aliases.
+ * Passes all output through `sanitizeCalibratedAnswers(..., 2)` and falls back cleanly
+ * to `parseExampleAnswersFallback` if Vertex AI is unavailable or returns insufficient data.
+ */
+export async function generateCalibratedAnswersForSuggestion({
+  prompt,
+  category = 'Vida Brasileira',
+  ruleNote = '',
+  exampleAnswers = '',
+}) {
+  const cleanPrompt = String(prompt || '').trim().slice(0, 200);
+  const cleanRuleNote = String(ruleNote || '').trim().slice(0, 220);
+  const cleanCategory = String(category || 'Vida Brasileira').trim().slice(0, 64);
+  const cleanExamples = String(exampleAnswers || '').trim().slice(0, 800);
+
+  const fallback = (warning) => ({
+    calibratedPrompt: cleanPrompt,
+    calibratedRuleNote: cleanRuleNote,
+    answers: parseExampleAnswersFallback(cleanExamples),
+    usedAi: false,
+    warning: warning || 'Calibração automática via Vertex AI indisponível; exemplos do jogador foram limpos localmente.',
+  });
+
+  if (cleanPrompt.length < 6) {
+    return fallback('Pergunta muito curta para calibração via IA.');
+  }
+
+  let token = '';
+  try {
+    token = await getVertexAccessToken();
+  } catch (err) {
+    console.warn('[aiJudge/calibrate] Auth unavailable:', err?.message || err);
+    return fallback(`Autenticação Vertex AI indisponível (${err?.message || 'erro'}). Exemplos limpos localmente.`);
+  }
+  if (!token) {
+    return fallback('Token Vertex AI indisponível; exemplos limpos localmente.');
+  }
+
+  const endpoint = getVertexEndpoint();
+
+  const systemPrompt = [
+    'Você é o Curador Editorial Oficial do jogo brasileiro de cultura geral Voltinha Brasil (estilo Pointless).',
+    'Sua tarefa é calibrar uma sugestão de pergunta enviada por um jogador para entrar no banco de perguntas do jogo diário.',
+    'REGRAS ESTRITAS DE CURADORIA (pt-BR):',
+    '1. Revise o enunciado (`calibratedPrompt`) e a regra curta (`calibratedRuleNote`) em Português do Brasil natural, claro e objetivo (mantendo a ideia original do jogador).',
+    '2. Preserve TODOS os exemplos válidos do jogador (corrigindo grafia/acentuação em pt-BR e separando variantes em `aliases`), descartando apenas itens factualmente incorretos ou fora da regra.',
+    '3. Expanda a lista para entre 24 e 38 respostas 100% factualmente verificadas no contexto brasileiro (sem inventar nada e sem duplicatas).',
+    '4. Distribua as respostas nas 6 faixas exatas de raridade da Voltinha Brasil:',
+    '   - 10 km (Bem-te-vi): 4 a 6 respostas muito óbvias (primeiras que vêm à cabeça de qualquer brasileiro).',
+    '   - 25 km (Capivara): 5 a 7 respostas populares e bem conhecidas.',
+    '   - 40 km (Tucano-toco): 5 a 8 respostas conhecidas mas menos imediatas.',
+    '   - 55 km (Tamanduá-bandeira): 5 a 7 respostas pouco comuns de bom repertório.',
+    '   - 75 km (Arara-azul): 4 a 7 respostas raras de especialista.',
+    '   - 100 km (Onça-pintada): EXATAMENTE 2 respostas lendárias ("menos de 1 em 200 brasileiros lembraria em 30 segundos"). NUNCA coloque mais de 2 respostas de 100 km.',
+    '5. Em `name`, use APENAS o nome canônico limpo em pt-BR — SEM prefixos como "Comuns:", "Raras:", números, bullets, ponto final ou variantes entre parênteses. Coloque apelidos, siglas, nomes populares e grafias alternativas reais em `aliases`.',
+    '6. Responda APENAS com JSON válido no formato exato:',
+    '{"calibratedPrompt": string, "calibratedRuleNote": string, "answers": [{"name": string, "km": 10|25|40|55|75|100, "aliases": string[]}]}',
+  ].join('\n');
+
+  const userPrompt = [
+    `Categoria: ${cleanCategory}`,
+    `Pergunta sugerida: ${cleanPrompt}`,
+    cleanRuleNote ? `Regra sugerida: ${cleanRuleNote}` : 'Regra sugerida: (nenhuma informada — crie uma regra curta e objetiva em pt-BR)',
+    cleanExamples ? `Exemplos do jogador:\n${cleanExamples}` : 'Exemplos do jogador: (nenhum informado)',
+  ].join('\n');
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 18000);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature: 0.2,
+          maxOutputTokens: 3200,
+          responseMimeType: 'application/json',
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      }),
+    });
+
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => '');
+      console.warn(`[aiJudge/calibrate] Vertex HTTP ${res.status}: ${errTxt.slice(0, 180)}`);
+      return fallback(`Vertex AI retornou HTTP ${res.status}; exemplos do jogador foram limpos localmente.`);
+    }
+
+    const data = await res.json();
+    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawJson);
+
+    const sanitized = sanitizeCalibratedAnswers(parsed?.answers || [], 2);
+    if (sanitized.length < 5) {
+      console.warn(`[aiJudge/calibrate] Too few sanitized answers (${sanitized.length}), falling back.`);
+      return fallback('A IA retornou poucas respostas válidas; exemplos do jogador foram limpos localmente.');
+    }
+
+    const calibratedPrompt = String(parsed?.calibratedPrompt || cleanPrompt).trim().slice(0, 200) || cleanPrompt;
+    const calibratedRuleNote = String(parsed?.calibratedRuleNote ?? cleanRuleNote).trim().slice(0, 220);
+
+    return {
+      calibratedPrompt,
+      calibratedRuleNote,
+      answers: sanitized,
+      usedAi: true,
+      warning: '',
+    };
+  } catch (err) {
+    const msg = err?.name === 'AbortError' ? 'tempo limite (18s) excedido' : err?.message || 'erro desconhecido';
+    console.warn('[aiJudge/calibrate] error:', msg);
+    return fallback(`Calibração IA falhou (${msg}); exemplos do jogador foram limpos localmente.`);
   } finally {
     clearTimeout(timer);
   }

@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   BarChart3,
   BookOpen,
   Calendar,
@@ -12,6 +13,7 @@ import {
   Play,
   Settings,
   ShieldCheck,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { ANIMALS } from '../data/animals.js';
@@ -265,6 +267,8 @@ export function MoreView({
   const [missedStatusMsg, setMissedStatusMsg] = useState('');
   const [curatorLoading, setCuratorLoading] = useState(false);
   const [appealKmChoice, setAppealKmChoice] = useState({});
+  const [suggestionBusyId, setSuggestionBusyId] = useState(null);
+  const [suggestionFeedback, setSuggestionFeedback] = useState(null); // { type: 'info' | 'warning' | 'error', text: string }
 
   // Curator monetization form
   const [cfgForm, setCfgForm] = useState({
@@ -378,11 +382,73 @@ export function MoreView({
   }
 
   async function handleSuggestionStatus(id, status) {
-    await apiFetch(`/api/curator/suggestions/${id}/status`, {
-      method: 'POST',
-      body: JSON.stringify({ status }),
-    });
-    await loadCurator();
+    setSuggestionBusyId(id);
+    setSuggestionFeedback(null);
+    try {
+      const res = await apiFetch(`/api/curator/suggestions/${id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status }),
+        timeoutMs: status === 'approved' ? 25000 : 12000,
+      });
+      await loadCurator();
+      if (status === 'approved') {
+        const answers = Array.isArray(res?.suggestion?.calibratedAnswers)
+          ? res.suggestion.calibratedAnswers
+          : [];
+        const rareCount = answers.filter((a) => Number(a.km) === 100).length;
+        const rareLabel = rareCount === 1 ? '1 Onça-pintada' : `${rareCount} Onças-pintadas`;
+        if (res?.calibrationWarning) {
+          setSuggestionFeedback({
+            type: 'warning',
+            text: `Sugestão aprovada (${answers.length} resp. · ${rareLabel}). Aviso: ${res.calibrationWarning}`,
+          });
+        } else {
+          setSuggestionFeedback({
+            type: 'info',
+            text: `Sugestão aprovada e calibrada (${answers.length} resp. · ${rareLabel}). Clique em "Promover para Agenda" para revisar e agendar.`,
+          });
+        }
+      } else if (status === 'rejected') {
+        setSuggestionFeedback({ type: 'info', text: 'Sugestão arquivada.' });
+      }
+    } catch (err) {
+      setSuggestionFeedback({ type: 'error', text: err.message || 'Erro ao atualizar sugestão.' });
+    } finally {
+      setSuggestionBusyId(null);
+    }
+  }
+
+  async function handleCalibrateSuggestion(id) {
+    setSuggestionBusyId(id);
+    setSuggestionFeedback(null);
+    try {
+      const res = await apiFetch(`/api/curator/suggestions/${id}/calibrate`, {
+        method: 'POST',
+        body: JSON.stringify({}),
+        timeoutMs: 25000,
+      });
+      await loadCurator();
+      const answers = Array.isArray(res?.suggestion?.calibratedAnswers)
+        ? res.suggestion.calibratedAnswers
+        : [];
+      const rareCount = answers.filter((a) => Number(a.km) === 100).length;
+      const rareLabel = rareCount === 1 ? '1 Onça-pintada' : `${rareCount} Onças-pintadas`;
+      if (res?.calibrationWarning) {
+        setSuggestionFeedback({
+          type: 'warning',
+          text: `Recalibração concluída com fallback (${answers.length} resp. · ${rareLabel}). ${res.calibrationWarning}`,
+        });
+      } else {
+        setSuggestionFeedback({
+          type: 'info',
+          text: `Sugestão calibrada via IA (${answers.length} resp. · ${rareLabel}). Pronta para promover para a Agenda.`,
+        });
+      }
+    } catch (err) {
+      setSuggestionFeedback({ type: 'error', text: err.message || 'Erro ao calibrar sugestão.' });
+    } finally {
+      setSuggestionBusyId(null);
+    }
   }
 
   async function handleSaveCuratorConfig(e) {
@@ -985,42 +1051,170 @@ export function MoreView({
               </div>
 
               <div className="card stack-md">
-                <h2 style={{ fontSize: '1.3rem' }}>Sugestões de Perguntas da Comunidade ({curatorData.suggestions.length})</h2>
+                <div>
+                  <h2 style={{ fontSize: '1.3rem' }}>Sugestões de Perguntas da Comunidade ({curatorData.suggestions.length})</h2>
+                  <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
+                    Fluxo em 2 etapas: aprove e calibre com IA primeiro, depois promova para a Agenda para revisar e agendar.
+                  </p>
+                </div>
+                {suggestionFeedback && (
+                  <div
+                    className={`feedback-box ${suggestionFeedback.type === 'error' ? 'error' : 'info'}`}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      color:
+                        suggestionFeedback.type === 'error'
+                          ? undefined
+                          : suggestionFeedback.type === 'warning'
+                            ? '#7c550b'
+                            : 'var(--olive)',
+                      fontWeight: 600,
+                      fontSize: '0.86rem',
+                    }}
+                  >
+                    {suggestionFeedback.type === 'error' || suggestionFeedback.type === 'warning' ? (
+                      <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+                    ) : (
+                      <CheckCircle2 size={15} style={{ flexShrink: 0 }} />
+                    )}
+                    <span>{suggestionFeedback.text}</span>
+                  </div>
+                )}
                 {curatorData.suggestions.length === 0 ? (
                   <p style={{ color: 'var(--ink-muted)' }}>Sem sugestões enviadas ainda.</p>
                 ) : (
-                  curatorData.suggestions.map((sg) => (
-                    <div key={sg.id} className="card-subtle stack-sm">
-                      <div className="row-between">
-                        <span className="category-tag">{sg.category} · {sg.authorName || 'Anônimo'} {sg.district ? `(${sg.district})` : ''}</span>
-                        <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>{sg.status}</span>
-                      </div>
-                      <strong>{sg.prompt}</strong>
-                      {sg.ruleNote && <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>{sg.ruleNote}</div>}
-                      {sg.exampleAnswers && <div style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>Exemplos: {sg.exampleAnswers}</div>}
-                      <div className="row">
-                        <button
-                          className="btn btn-terracotta btn-sm"
-                          onClick={() => {
-                            setImportedSuggestion(sg);
-                            setCuratorSubtab('scheduler');
-                          }}
-                        >
-                          <Calendar size={14} /> Promover para Agenda (+ crédito)
-                        </button>
-                        {sg.status === 'pending' && (
-                          <>
-                            <button className="btn btn-primary btn-sm" onClick={() => handleSuggestionStatus(sg.id, 'approved')}>
-                              Aprovar
-                            </button>
-                            <button className="btn btn-secondary btn-sm" onClick={() => handleSuggestionStatus(sg.id, 'rejected')}>
-                              Arquivar
-                            </button>
-                          </>
+                  curatorData.suggestions.map((sg) => {
+                    const calAnswers = Array.isArray(sg.calibratedAnswers) ? sg.calibratedAnswers : [];
+                    const isCalibrated = calAnswers.length > 0;
+                    const rareCount = calAnswers.filter((a) => Number(a.km) === 100).length;
+                    const rareLabel = rareCount === 1 ? '1 Onça-pintada' : `${rareCount} Onças-pintadas`;
+                    const isBusy = suggestionBusyId === sg.id;
+                    const displayPrompt = sg.calibratedPrompt || sg.prompt;
+                    const displayRuleNote = sg.calibratedRuleNote ?? sg.ruleNote;
+
+                    return (
+                      <div key={sg.id} className="card-subtle stack-sm">
+                        <div className="row-between" style={{ flexWrap: 'wrap', gap: '0.4rem' }}>
+                          <span className="category-tag">
+                            {sg.category} · {sg.authorName || 'Anônimo'} {sg.district ? `(${sg.district})` : ''}
+                          </span>
+                          <div className="row" style={{ flexWrap: 'wrap', gap: '0.35rem' }}>
+                            {isCalibrated && (
+                              <span
+                                className="km-badge"
+                                style={{
+                                  background: 'var(--olive-soft)',
+                                  color: 'var(--olive)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: '0.25rem',
+                                }}
+                              >
+                                <Sparkles size={12} />
+                                Calibrada · {calAnswers.length} resp. · {rareLabel}
+                              </span>
+                            )}
+                            <span className="km-badge" style={{ background: 'var(--azulejo-soft)', color: 'var(--azulejo)' }}>
+                              {sg.status}
+                            </span>
+                          </div>
+                        </div>
+
+                        <strong>{displayPrompt}</strong>
+                        {sg.calibratedPrompt && sg.calibratedPrompt !== sg.prompt && (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
+                            Original do jogador: {sg.prompt}
+                          </div>
                         )}
+                        {displayRuleNote && (
+                          <div style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>{displayRuleNote}</div>
+                        )}
+                        {sg.exampleAnswers && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--ink-soft)' }}>
+                            Exemplos enviados: {sg.exampleAnswers}
+                          </div>
+                        )}
+
+                        {isCalibrated && (
+                          <details style={{ fontSize: '0.82rem', color: 'var(--ink-muted)' }}>
+                            <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--azulejo)' }}>
+                              Ver {calAnswers.length} respostas calibradas ({sg.calibratedBy === 'vertex-ai' ? 'Vertex AI' : 'Fallback local'})
+                            </summary>
+                            <div className="answer-tier-grid" style={{ marginTop: '0.45rem' }}>
+                              {calAnswers.map((a, idx) => (
+                                <span
+                                  key={`${a.name}-${idx}`}
+                                  className="answer-chip"
+                                  title={
+                                    Array.isArray(a.aliases) && a.aliases.length > 0
+                                      ? `Sinônimos: ${a.aliases.join(', ')}`
+                                      : undefined
+                                  }
+                                  style={
+                                    Number(a.km) === 100
+                                      ? {
+                                          background: 'var(--ochre-soft)',
+                                          borderColor: 'rgba(199,138,20,0.45)',
+                                          fontWeight: 600,
+                                        }
+                                      : undefined
+                                  }
+                                >
+                                  {a.name} · <strong>{a.km} km</strong>
+                                </span>
+                              ))}
+                            </div>
+                          </details>
+                        )}
+
+                        <div className="row" style={{ flexWrap: 'wrap', gap: '0.45rem' }}>
+                          {sg.status === 'pending' && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm"
+                                disabled={isBusy}
+                                onClick={() => handleSuggestionStatus(sg.id, 'approved')}
+                              >
+                                <Sparkles size={14} />
+                                {isBusy ? 'Calibrando IA…' : 'Aprovar e calibrar'}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={isBusy}
+                                onClick={() => handleSuggestionStatus(sg.id, 'rejected')}
+                              >
+                                <X size={14} /> Arquivar
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={isBusy}
+                            onClick={() => handleCalibrateSuggestion(sg.id)}
+                          >
+                            <Sparkles size={14} />
+                            {isBusy ? 'Calibrando IA…' : isCalibrated ? 'Recalibrar IA' : 'Calibrar IA'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-terracotta btn-sm"
+                            disabled={isBusy}
+                            onClick={() => {
+                              setImportedSuggestion(sg);
+                              setCuratorSubtab('scheduler');
+                            }}
+                          >
+                            <Calendar size={14} /> Promover para Agenda (+ crédito)
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
