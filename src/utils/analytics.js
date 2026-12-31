@@ -243,6 +243,7 @@ export function detectTrafficSource() {
 
 export function sendTelemetryPing({ event = null, mode = 'today' } = {}) {
   if (typeof window === 'undefined' || isTelemetryIgnoredLocally()) return;
+  if (typeof navigator !== 'undefined' && navigator.webdriver) return;
   const sessionId = getAnonSessionId();
   const device = detectDeviceType();
   const source = detectTrafficSource();

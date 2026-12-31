@@ -1,9 +1,12 @@
 import React, { Suspense, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import {
+  Clock,
   ExternalLink,
   Moon,
   Sun,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import {
@@ -19,9 +22,9 @@ import {
 } from './firebase.js';
 import PlayView from './components/PlayView.jsx';
 import BombFabOverlay from './components/BombFabOverlay.jsx';
-import { ANIMALS } from './data/animals.js';
+import { GARAGE_AVATARS, getAvatarById } from './data/garage.js';
 import { getDisplayDomain } from './config/brand.js';
-import { FaunaIcon, GarageVehicleSvg, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
+import { GarageVehicleSvg, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
 import {
   clearCachedUserRuns,
   clearSyncedGuestRuns,
@@ -117,10 +120,31 @@ export default function App() {
   const [initialLeagueCode, setInitialLeagueCode] = useState('');
   const [initialBombCode, setInitialBombCode] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [archiveFilterReq, setArchiveFilterReq] = useState({ filter: 'all', seq: 0 });
+  const [moreSectionReq, setMoreSectionReq] = useState({ section: 'guide', seq: 0 });
+  const [soundMutedLocal, setSoundMutedLocal] = useState(() => {
+    try {
+      return localStorage.getItem('voltinha_sound_muted_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isPlayingDaily, setIsPlayingDaily] = useState(false);
   const [activeChallenge, setActiveChallenge] = useState(null);
   const [challengeNotice, setChallengeNotice] = useState('');
   const [banterChallenge, setBanterChallenge] = useState(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    try {
+      setSoundMutedLocal(localStorage.getItem('voltinha_sound_muted_v1') === '1');
+    } catch {}
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [menuOpen]);
 
   useEffect(() => {
     const active = visualTheme || 'board';
@@ -622,6 +646,33 @@ export default function App() {
   }
 
   const showingArchiveGame = tab === 'today' && Boolean(activeArchiveJourney);
+  const isSoundOn = (profile?.soundEnabled ?? true) && !soundMutedLocal;
+  const isTimerOn = profile?.timerEnabled ?? true;
+
+  function openArchiveWithFilter(filter = 'all') {
+    setArchiveFilterReq((prev) => ({ filter, seq: prev.seq + 1 }));
+    setMenuOpen(false);
+    navigateTab('archive');
+  }
+
+  function openMoreSection(section = 'guide') {
+    setMoreSectionReq((prev) => ({ section, seq: prev.seq + 1 }));
+    setMenuOpen(false);
+    navigateTab('more');
+  }
+
+  function toggleMenuSound() {
+    const nextSound = !isSoundOn;
+    setSoundMutedLocal(!nextSound);
+    try {
+      localStorage.setItem('voltinha_sound_muted_v1', nextSound ? '0' : '1');
+    } catch {}
+    handleSaveSettings({ soundEnabled: nextSound });
+  }
+
+  function toggleMenuTimer() {
+    handleSaveSettings({ timerEnabled: !isTimerOn });
+  }
 
   return (
     <div>
@@ -907,6 +958,8 @@ export default function App() {
               journeys={archiveList}
               user={user}
               appConfig={appConfig}
+              initialFilter={archiveFilterReq.filter}
+              filterSeq={archiveFilterReq.seq}
               onRequireSignIn={handleSignIn}
               onPlayArchive={handleOpenArchivePlay}
             />
@@ -942,6 +995,8 @@ export default function App() {
               isAdmin={isAdmin}
               appConfig={appConfig}
               visualTheme={visualTheme}
+              initialSection={moreSectionReq.section}
+              sectionSeq={moreSectionReq.seq}
               onChangeVisualTheme={setVisualTheme}
               onConfigSaved={(nextCfg) => setAppConfig((prev) => ({ ...prev, ...nextCfg }))}
               onJourneyScheduled={fetchGameData}
@@ -954,7 +1009,7 @@ export default function App() {
             <LegalPages
               page={tab}
               onBack={() => navigateTab('today')}
-              onOpenSuggest={() => navigateTab('more')}
+              onOpenSuggest={() => openMoreSection('suggest')}
             />
           )}
         </Suspense>
@@ -1103,132 +1158,292 @@ export default function App() {
         })()}
       </nav>
 
-      {/* Krillion-style Apple-minimalist Slide-Over Menu (hides all secondary details cleanly) */}
-      {menuOpen && (
-        <div
-          className="voltinha-menu-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menu Voltinha Brasil"
-          onClick={() => setMenuOpen(false)}
-        >
-          <div className="voltinha-menu-drawer" onClick={(e) => e.stopPropagation()}>
-            <div className="row-between" style={{ paddingBottom: '0.65rem', borderBottom: '1px solid var(--border)' }}>
-              <strong style={{ fontSize: '1.08rem', fontFamily: 'var(--font-display)' }}>Menu · Voltinha Brasil</strong>
-              <button
-                type="button"
-                className="duel-dismiss-btn"
-                onClick={() => setMenuOpen(false)}
-                aria-label="Fechar menu"
-              >
-                <X size={18} />
-              </button>
-            </div>
+      {/* Voltinha Brasil Slide-Over Menu Drawer */}
+      {menuOpen && (() => {
+        const currentVehicle = getAvatarById(garage.avatarId);
+        const unlockedCount =
+          Array.isArray(garage?.unlockedAvatars) && garage.unlockedAvatars.length > 0
+            ? garage.unlockedAvatars.length
+            : 1;
+        const travelerName = profile?.nickname || user?.displayName || 'Viajante';
+        const isSpecialActive =
+          (tab === 'archive' && archiveFilterReq.filter === 'special') ||
+          (tab === 'today' && Boolean(activeArchiveJourney?.isSpecial));
 
-            <div className="stack-sm">
-              <div className="menu-section-label">Arquivo & Modos</div>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateTab('archive');
-                }}
-              >
-                <span>Arquivo de Voltinhas</span>
-                <span className="menu-row-sub">Ver todos</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateTab('family');
-                }}
-              >
-                <span>Bomba Voltinha (2–10 amigos)</span>
-                <span className="menu-row-sub">Ao vivo</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  handleOpenArchivePlay('natal-01');
-                }}
-              >
-                <span>Especial Natal</span>
-                <span className="menu-row-sub">Jogar</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  handleOpenArchivePlay('praias-01');
-                }}
-              >
-                <span>Especial Praias</span>
-                <span className="menu-row-sub">Jogar</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateTab('my_leagues');
-                }}
-              >
-                <span>Minhas Ligas & Ranking</span>
-                <span className="menu-row-sub">Abrir</span>
-              </button>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => {
-                  setMenuOpen(false);
-                  navigateTab('more');
-                }}
-              >
-                <span>Guia completo e Configurações</span>
-                <span className="menu-row-sub">Abrir</span>
-              </button>
-            </div>
+        const navTiles = [
+          {
+            key: 'hoje',
+            label: 'Hoje',
+            src: '/images/sprites/nav_hoje_active.png?v=4',
+            isNavSprite: true,
+            active: tab === 'today' && !activeArchiveJourney,
+            onClick: () => {
+              setActiveArchiveJourney(null);
+              setMenuOpen(false);
+              navigateTab('today');
+            },
+          },
+          {
+            key: 'arquivo',
+            label: 'Arquivo',
+            src: '/images/sprites/nav_arquivo_active.png?v=4',
+            isNavSprite: true,
+            active: tab === 'archive' && archiveFilterReq.filter !== 'special',
+            onClick: () => openArchiveWithFilter('all'),
+          },
+          {
+            key: 'bomba',
+            label: 'Bomba',
+            src: '/images/sprites/nav_bomba_active.png?v=4',
+            isNavSprite: true,
+            active: tab === 'family',
+            onClick: () => {
+              setMenuOpen(false);
+              navigateTab('family');
+            },
+          },
+          {
+            key: 'ligas',
+            label: 'Ligas',
+            src: '/images/sprites/nav_amigos_active.png?v=4',
+            isNavSprite: true,
+            active: tab === 'my_leagues',
+            onClick: () => {
+              setMenuOpen(false);
+              navigateTab('my_leagues');
+            },
+          },
+          {
+            key: 'ranking',
+            label: 'Ranking',
+            src: '/images/sprites/nav_ranking_active.png?v=4',
+            isNavSprite: true,
+            active: tab === 'leagues',
+            onClick: () => {
+              setMenuOpen(false);
+              navigateTab('leagues');
+            },
+          },
+          {
+            key: 'especiais',
+            label: 'Especiais',
+            src: '/images/sprites/trp_adamastor.png?v=4',
+            isNavSprite: false,
+            active: isSpecialActive,
+            onClick: () => openArchiveWithFilter('special'),
+          },
+        ];
 
-            <div className="stack-sm">
-              <div className="menu-section-label">Como jogar</div>
-              <div className="menu-howto-card">
-                <p><strong>1.</strong> 7 perguntas diárias sobre o Brasil ({gameMode === 'sub15' ? '45s' : '30s'} cada).</p>
-                <p><strong>2.</strong> <strong>Evite o óbvio:</strong> respostas raras valem até <strong>100 km</strong>!</p>
-                <p><strong>3.</strong> Some até <strong>700 km</strong> e compare no Ranking.</p>
-                <div className="menu-fauna-strip" aria-label="Escala dos 6 animais">
-                  {ANIMALS.filter((a) => a.id !== 'espertinho').map((a) => (
-                    <div key={a.id} className="menu-fauna-pill" title={`${a.name} · ${a.km} km`}>
-                      <FaunaIcon id={a.id} size={24} />
-                      <span>{a.km}</span>
+        return (
+          <div
+            className="voltinha-menu-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            onClick={() => setMenuOpen(false)}
+          >
+            <div className="voltinha-menu-drawer" onClick={(e) => e.stopPropagation()}>
+              <div className="menu-drawer-head">
+                <h2 className="menu-drawer-title">Menu</h2>
+                <button
+                  type="button"
+                  className="menu-close-btn"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Fechar menu"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <section className="menu-traveler-card" aria-label="Viajante e Garagem">
+                <div className="menu-traveler-top">
+                  <span className="menu-traveler-badge" aria-hidden="true">
+                    <GarageVehicleSvg
+                      id={garage.avatarId}
+                      width={38}
+                      height={38}
+                      className="menu-traveler-vehicle"
+                    />
+                  </span>
+                  <div className="menu-traveler-meta">
+                    <div className="menu-traveler-name">{travelerName}</div>
+                    <div className="menu-traveler-sub">
+                      {currentVehicle.name} · {unlockedCount}/{GARAGE_AVATARS.length} na Garagem
                     </div>
+                  </div>
+                </div>
+                <div className="menu-traveler-actions">
+                  <button
+                    type="button"
+                    className="menu-traveler-btn menu-traveler-btn-secondary"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      setGarageModalOpen(true);
+                    }}
+                  >
+                    Abrir Garagem
+                  </button>
+                  {user ? (
+                    <button
+                      type="button"
+                      className="menu-traveler-btn menu-traveler-btn-secondary"
+                      onClick={() => openMoreSection('settings')}
+                    >
+                      Meu Perfil
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="menu-traveler-btn menu-traveler-btn-primary"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        handleSignIn();
+                      }}
+                    >
+                      Entrar
+                    </button>
+                  )}
+                </div>
+              </section>
+
+              <section className="menu-section" aria-label="Para onde vamos?">
+                <div className="menu-section-label">Para onde vamos?</div>
+                <div className="menu-nav-grid">
+                  {navTiles.map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      className={`menu-grid-tile ${item.active ? 'is-active' : ''}`}
+                      aria-current={item.active ? 'page' : undefined}
+                      onClick={item.onClick}
+                    >
+                      <img
+                        src={item.src}
+                        alt=""
+                        width={26}
+                        height={26}
+                        className={`pt-pixel-sprite ${item.isNavSprite ? 'menu-grid-nav-sprite' : 'menu-grid-trophy-sprite'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="menu-grid-label">{item.label}</span>
+                    </button>
                   ))}
                 </div>
-              </div>
-            </div>
+              </section>
 
-            <div className="stack-sm">
-              <div className="menu-section-label">Aparência</div>
-              <button
-                type="button"
-                className="menu-nav-row"
-                onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
-              >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-                  {visualTheme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                  {visualTheme === 'dark' ? 'Mudar para Modo Claro' : 'Modo Entardecer (Escuro)'}
-                </span>
-                <span className="menu-row-sub">{visualTheme === 'dark' ? 'Entardecer' : 'Claro'}</span>
-              </button>
+              <section className="menu-section" aria-label="Preferências de Viagem">
+                <div className="menu-section-label">Preferências de Viagem</div>
+                <div className="menu-prefs-box">
+                  <button
+                    type="button"
+                    className="menu-pref-row"
+                    onClick={toggleMenuSound}
+                    aria-pressed={isSoundOn}
+                  >
+                    <span className="menu-pref-left">
+                      {isSoundOn ? <Volume2 size={16} aria-hidden="true" /> : <VolumeX size={16} aria-hidden="true" />}
+                      <span>Efeitos sonoros</span>
+                    </span>
+                    <span className={`menu-pref-state ${isSoundOn ? 'is-on' : ''}`}>
+                      {isSoundOn ? 'Ligado' : 'Mudo'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="menu-pref-row"
+                    onClick={() => setVisualTheme(visualTheme === 'dark' ? 'board' : 'dark')}
+                    aria-pressed={visualTheme === 'dark'}
+                  >
+                    <span className="menu-pref-left">
+                      {visualTheme === 'dark' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+                      <span>Aparência</span>
+                    </span>
+                    <span className="menu-pref-state is-on">
+                      {visualTheme === 'dark' ? 'Escuro' : 'Claro'}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="menu-pref-row"
+                    onClick={toggleMenuTimer}
+                    aria-pressed={isTimerOn}
+                  >
+                    <span className="menu-pref-left">
+                      <Clock size={16} aria-hidden="true" />
+                      <span>Cronômetro</span>
+                    </span>
+                    <span className={`menu-pref-state ${isTimerOn ? 'is-on' : ''}`}>
+                      {isTimerOn ? (gameMode === 'sub15' ? '45s' : '30s') : 'Desligado'}
+                    </span>
+                  </button>
+                </div>
+              </section>
+
+              <footer className="menu-drawer-footer">
+                <div className="menu-footer-pills">
+                  <button
+                    type="button"
+                    className="menu-footer-pill"
+                    onClick={() => openMoreSection('guide')}
+                  >
+                    Como jogar
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-footer-pill"
+                    onClick={() => openMoreSection('suggest')}
+                  >
+                    Sugerir pergunta
+                  </button>
+                  <button
+                    type="button"
+                    className="menu-footer-pill"
+                    onClick={() => openMoreSection(isAdmin ? 'curator' : 'settings')}
+                  >
+                    {isAdmin ? 'Curadoria' : 'Configurações'}
+                  </button>
+                </div>
+                <div className="menu-legal-row">
+                  <button
+                    type="button"
+                    className="menu-legal-link"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigateTab('privacy');
+                    }}
+                  >
+                    Privacidade
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="menu-legal-link"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigateTab('terms');
+                    }}
+                  >
+                    Termos
+                  </button>
+                  <span aria-hidden="true">·</span>
+                  <button
+                    type="button"
+                    className="menu-legal-link"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      navigateTab('contact');
+                    }}
+                  >
+                    Contato
+                  </button>
+                </div>
+              </footer>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {garageModalOpen && (
         <Suspense fallback={null}>

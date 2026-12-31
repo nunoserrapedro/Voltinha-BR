@@ -41,10 +41,23 @@ function formatArchiveDatePt(dateStr) {
   return `${day} ${PT_SHORT_MONTHS[monthIdx]}`;
 }
 
-export function ArchiveView({ journeys, user, appConfig = {}, onRequireSignIn, onPlayArchive }) {
+export function ArchiveView({
+  journeys,
+  user,
+  appConfig = {},
+  initialFilter = 'all',
+  filterSeq = 0,
+  onRequireSignIn,
+  onPlayArchive,
+}) {
   const [inspecting, setInspecting] = useState(null);
   const [loadingInspect, setLoadingInspect] = useState(false);
-  const [archiveFilter, setArchiveFilter] = useState('all'); // 'all' | 'classic' | 'sub15' | 'special'
+  const [archiveFilter, setArchiveFilter] = useState(initialFilter || 'all'); // 'all' | 'classic' | 'sub15' | 'special'
+
+  useEffect(() => {
+    setArchiveFilter(initialFilter || 'all');
+    setInspecting(null);
+  }, [initialFilter, filterSeq]);
 
   async function openAnswers(journeyId) {
     setLoadingInspect(true);
@@ -233,6 +246,8 @@ export function MoreView({
   isAdmin,
   appConfig = {},
   visualTheme = 'praia',
+  initialSection = 'guide',
+  sectionSeq = 0,
   onChangeVisualTheme,
   onConfigSaved,
   onJourneyScheduled,
@@ -240,7 +255,10 @@ export function MoreView({
   onSignOut,
   onSaveSettings,
 }) {
-  const [section, setSection] = useState('guide');
+  const [section, setSection] = useState(initialSection || 'guide');
+  useEffect(() => {
+    if (initialSection) setSection(initialSection);
+  }, [initialSection, sectionSeq]);
   const [curatorSubtab, setCuratorSubtab] = useState('traffic'); // 'traffic' | 'scheduler' | 'reviews' | 'missed' | 'monetization'
   const [importedSuggestion, setImportedSuggestion] = useState(null);
 

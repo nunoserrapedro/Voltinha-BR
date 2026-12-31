@@ -182,6 +182,13 @@ export default function PlayView({
       return false;
     }
   });
+  const prevProfileSoundRef = useRef(profile?.soundEnabled);
+  useEffect(() => {
+    if (prevProfileSoundRef.current !== profile?.soundEnabled && typeof profile?.soundEnabled === 'boolean') {
+      setSoundMuted(!profile.soundEnabled);
+    }
+    prevProfileSoundRef.current = profile?.soundEnabled;
+  }, [profile?.soundEnabled]);
   const soundEnabled = (profile?.soundEnabled ?? true) && !soundMuted;
   function toggleSoundMute() {
     setSoundMuted((prev) => {
