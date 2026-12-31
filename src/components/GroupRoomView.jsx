@@ -312,6 +312,7 @@ export default function GroupRoomView({
     try {
       const res = await apiFetch(`/api/group-live/${encodeURIComponent(activeCode)}/answer`, {
         method: 'POST',
+        timeoutMs: 16000,
         body: JSON.stringify({
           answer: text,
           pass: isPass,

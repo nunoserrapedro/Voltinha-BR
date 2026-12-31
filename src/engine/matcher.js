@@ -6,7 +6,32 @@
  */
 
 const GEO_VENUE_PREFIX_RE =
-  /^(?:praia fluvial|praia|rio|serra|castelo|ilha|cabo|farol|ponte|estadio|lagoa|barragem|albufeira|mosteiro|convento|palacio|santuario|parque natural|parque nacional|reserva natural|estacao|quinta)(?:\s+(?:de|da|do|dos|das))?\s+/;
+  /^(?:parques? de campismo|parques? de camping|parques? de acampamento|parques? estaduais|parque estadual|parques? municipais|parque municipal|parques? naturais|parque natural|parques? nacionais|parque nacional|parques? ecologicos?|parques? urbanos?|reservas? naturais|reserva natural|reservas? biologicas?|casas? de shows?|casas? de espetaculos?|praias? fluviais|praia fluvial|festivais de musica|festival de musica|festa junina|festa do peao|centros? culturais|centro cultural|mercados? municipais|mercado municipal|praias?|rios?|ribeiroes|ribeirao|igarapes?|serras?|chapadas?|morros?|picos?|montes?|vales?|cachoeiras?|cascatas?|cataratas?|grutas?|cavernas?|castelos?|fortes?|fortalezas?|arquipelagos?|ilhotes?|ilheus?|ilhas?|cabos?|farois|farol|pontes?|viadutos?|estadios?|arenas?|ginasios?|autodromos?|hipodromos?|sambodromos?|teatros?|theatros?|museus?|auditorios?|espacos?|cinemas?|cines?|boates?|clubes?|bares|bar|botecos?|pubs?|restaurantes?|mercados?|lagoas?|lagos?|represas?|acudes?|barragens|barragem|albufeiras?|baias?|enseadas?|mosteiros?|conventos?|palacios?|santuarios?|basilicas?|catedrais|catedral|igrejas?|capelas?|festivais|festival|festas?|rodeios?|feiras?|campings?|acampamentos?|parques?|pracas?|largos?|jardins|jardim|bosques?|hortos?|mirantes?|estacoes|estacao|terminais|terminal|aeroportos?|portos?|quintas?|fazendas?|sitios?|chacaras?|estancias?|hoteis|hotel|pousadas?|resorts?)(?:\s+(?:de|da|do|dos|das|em|no|na))?\s+/;
+
+const SPONSOR_PREFIX_RE =
+  /^(?:mercado livre|neo quimica|banco do brasil|natura musical|tim music|casa de apostas|porto seguro|tokio marine|btg pactual|c6 bank|coca cola|red bull|itau bba|itau|vivo|claro|tim|amstel|brahma|skol|heineken|bradesco|santander|allianz|morumbis|vibra|qualistage|unimed|jeunesse|farmasi|ligga|betano|superbet|budweiser|eisenbahn|devassa|nubank|petrobras|sicredi|sicoob|ifood|magalu|mrv|sulamerica|estrelabet)\s+/;
+
+const TRAILING_VENUE_SUFFIX_RE =
+  /\s+(?:music\s+festival|festival|fest|camping|campismo|park|parque|arena)$/;
+
+const RESIDUAL_CONNECTORS = new Set(['de', 'da', 'do', 'dos', 'das', 'e', 'em', 'no', 'na', 'nos', 'nas']);
+
+const GENERIC_RESIDUAL_WORDS = new Set([
+  'arena', 'parque', 'park', 'festival', 'fest', 'festa', 'festas',
+  'camping', 'campismo', 'acampamento', 'rodeio', 'carnaval',
+  'rock', 'jazz', 'pop', 'blues', 'samba', 'funk', 'rap', 'sertanejo', 'pagode', 'forro', 'axe', 'mpb', 'metal', 'indie', 'eletronica',
+  'musica', 'music', 'show', 'shows', 'live', 'hall', 'stage', 'house', 'club', 'clube', 'bar', 'pub', 'boate', 'teatro', 'theatro', 'museu',
+  'estadio', 'ginasio', 'espaco', 'space', 'center', 'centro', 'cultural', 'auditorio', 'cinema', 'cine',
+  'praia', 'praias', 'rio', 'rios', 'lago', 'lagoa', 'ilha', 'ilhas', 'serra', 'morro', 'pico', 'monte', 'vale', 'gruta', 'cachoeira', 'chapada',
+  'represa', 'barragem', 'ponte', 'castelo', 'palacio', 'igreja', 'catedral', 'praca', 'jardim', 'bosque', 'mirante', 'estacao', 'porto',
+  'aeroporto', 'mercado', 'fazenda', 'hotel', 'pousada', 'resort',
+  'brasil', 'brazil', 'brasileiro', 'brasileira', 'nacional', 'estadual', 'municipal', 'natural', 'urbano', 'ecologico', 'biologico',
+  'central', 'norte', 'sul', 'leste', 'oeste', 'grande', 'novo', 'nova', 'velho', 'velha', 'alto', 'alta', 'baixo', 'baixa',
+  'verde', 'azul', 'branco', 'branca', 'preto', 'preta', 'vermelho', 'vermelha', 'dourado', 'dourada', 'real', 'imperial',
+  'popular', 'oficial', 'classic', 'classico', 'open', 'summer', 'verao', 'inverno', 'prime', 'plus', 'pro', 'max', 'vip', 'gold', 'black',
+  'seguros', 'bank', 'banco', 'unibanco', 'musical', 'experience', 'tour', 'session', 'sessions', 'sound', 'sounds',
+  'night', 'nights', 'noite', 'noites', 'day', 'days', 'dia', 'dias', 'world', 'mundo',
+]);
 
 export function normalizePt(raw) {
   if (typeof raw !== 'string') return '';
@@ -78,12 +103,71 @@ export function singularizePhrasePt(norm) {
     .join(' ');
 }
 
+const SPONSOR_RESIDUAL_PLACE_BLOCKLIST = new Set(
+  [
+    // States, DF & regions
+    'Acre', 'Alagoas', 'Amapá', 'Amazonas', 'Bahia', 'Ceará', 'Distrito Federal',
+    'Espírito Santo', 'Goiás', 'Maranhão', 'Mato Grosso', 'Mato Grosso do Sul',
+    'Minas Gerais', 'Pará', 'Paraíba', 'Paraná', 'Pernambuco', 'Piauí',
+    'Rio de Janeiro', 'Rio Grande do Norte', 'Rio Grande do Sul', 'Rondônia',
+    'Roraima', 'Santa Catarina', 'São Paulo', 'Sergipe', 'Tocantins',
+    'Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul', 'Amazônia', 'Pantanal', 'Brasil',
+    // Capitals & major cities
+    'Aracaju', 'Belém', 'Belo Horizonte', 'Boa Vista', 'Brasília', 'Campo Grande',
+    'Cuiabá', 'Curitiba', 'Florianópolis', 'Fortaleza', 'Goiânia', 'João Pessoa',
+    'Macapá', 'Maceió', 'Manaus', 'Natal', 'Palmas', 'Porto Alegre', 'Porto Velho',
+    'Recife', 'Rio Branco', 'Salvador', 'São Luís', 'Teresina', 'Vitória',
+    'Rio', 'Sampa', 'BH', 'Floripa', 'Campinas', 'Santos', 'Guarulhos', 'Niterói',
+    'Ribeirão Preto', 'Sorocaba', 'Uberlândia', 'Londrina', 'Maringá', 'Joinville',
+    'Blumenau', 'Caxias do Sul', 'Pelotas', 'Gramado', 'Búzios', 'Paraty', 'Ouro Preto',
+    'Olinda', 'Caruaru', 'Campina Grande', 'Juazeiro', 'Feira de Santana', 'Ilhéus',
+    'Porto Seguro', 'Foz do Iguaçu', 'Balneário Camboriú', 'Barretos', 'Jaguariúna',
+  ]
+    .map(normalizePt)
+    .filter(Boolean)
+);
+
+function isGenericResidual(str) {
+  if (!str) return true;
+  if (GENERIC_RESIDUAL_WORDS.has(str)) return true;
+  const tokens = str.split(' ').filter(Boolean);
+  if (!tokens.length) return true;
+  return tokens.every((t) => GENERIC_RESIDUAL_WORDS.has(t) || RESIDUAL_CONNECTORS.has(t));
+}
+
 function stripGeoPrefix(norm) {
   const stripped = norm.replace(GEO_VENUE_PREFIX_RE, '').trim();
-  if (stripped && stripped !== norm && stripped.length >= 4) {
+  if (stripped && stripped !== norm && stripped.length >= 4 && !isGenericResidual(stripped)) {
     return stripped;
   }
   return '';
+}
+
+function stripSponsorPrefix(norm) {
+  const stripped = norm.replace(SPONSOR_PREFIX_RE, '').trim();
+  if (
+    stripped &&
+    stripped !== norm &&
+    stripped.length >= 4 &&
+    !/^(?:que|ou|e|de|da|do|dos|das)\s+/.test(stripped) &&
+    !isGenericResidual(stripped) &&
+    !SPONSOR_RESIDUAL_PLACE_BLOCKLIST.has(stripped)
+  ) {
+    return stripped;
+  }
+  return '';
+}
+
+function stripTrailingVenueSuffix(norm) {
+  const stripped = norm.replace(TRAILING_VENUE_SUFFIX_RE, '').trim();
+  if (stripped && stripped !== norm && stripped.length >= 4 && !isGenericResidual(stripped)) {
+    return stripped;
+  }
+  return '';
+}
+
+function collapseSpaces(str) {
+  return String(str || '').replace(/\s+/g, '');
 }
 
 function stripConnectors(norm) {
@@ -199,6 +283,34 @@ function expandNormalizedVariants(rawText) {
       set.add(noGeo);
       const noGeoSing = singularizePhrasePt(noGeo);
       if (noGeoSing) set.add(noGeoSing);
+      const noGeoNoSuffix = stripTrailingVenueSuffix(noGeo);
+      if (noGeoNoSuffix) set.add(noGeoNoSuffix);
+    }
+
+    const noSponsor = stripSponsorPrefix(norm);
+    if (noSponsor) {
+      set.add(noSponsor);
+      const noSponsorSing = singularizePhrasePt(noSponsor);
+      if (noSponsorSing) set.add(noSponsorSing);
+      const noSponsorNoGeo = stripGeoPrefix(noSponsor);
+      if (noSponsorNoGeo) {
+        set.add(noSponsorNoGeo);
+        const noSponsorNoGeoSing = singularizePhrasePt(noSponsorNoGeo);
+        if (noSponsorNoGeoSing) set.add(noSponsorNoGeoSing);
+      }
+      const noSponsorNoSuffix = stripTrailingVenueSuffix(noSponsor);
+      if (noSponsorNoSuffix) set.add(noSponsorNoSuffix);
+    }
+
+    const noSuffix = stripTrailingVenueSuffix(norm);
+    if (noSuffix) {
+      set.add(noSuffix);
+      const noSuffixSing = singularizePhrasePt(noSuffix);
+      if (noSuffixSing) set.add(noSuffixSing);
+      const noSuffixNoGeo = stripGeoPrefix(noSuffix);
+      if (noSuffixNoGeo) set.add(noSuffixNoGeo);
+      const noSuffixNoSponsor = stripSponsorPrefix(noSuffix);
+      if (noSuffixNoSponsor) set.add(noSuffixNoSponsor);
     }
 
     const noConn = stripConnectors(norm);
@@ -252,7 +364,7 @@ function phoneticPt(norm) {
 /**
  * Evaluates a user's submitted text against a single question's answer list.
  * Options:
- *  - { relaxedSpelling: boolean } — enables kid-friendly phonetic + forgiving typo auto-matching (Voltinha Jovem)
+ *  - { relaxedSpelling: boolean } — enables kid-friendly phonetic + forgiving typo auto-matching (Voltinha Júnior)
  * Returns one of:
  *  - { status: 'matched', answer }
  *  - { status: 'disambiguate', message }
@@ -270,15 +382,27 @@ export function matchAnswer(question, rawInput, options = {}) {
   const inputVariants = Array.from(expandNormalizedVariants(rawInput));
   const answers = question.answers || [];
 
-  // 1. Exact canonical, alias, geo-prefix, singular/plural, or connector-normalized match
+  // 1. Exact canonical, alias, geo/sponsor/suffix, singular/plural, connector-normalized, or space-collapsed compound match
+  const inputCompact = new Set(
+    inputVariants.map(collapseSpaces).filter((c) => c.length >= 6)
+  );
   for (const ans of answers) {
     const forms = getAllForms(ans);
     if (inputVariants.some((v) => forms.includes(v))) {
       return { status: 'matched', answer: ans };
     }
+    if (inputCompact.size > 0) {
+      const compactHit = forms.some((f) => {
+        const c = collapseSpaces(f);
+        return c.length >= 6 && inputCompact.has(c);
+      });
+      if (compactHit) {
+        return { status: 'matched', answer: ans };
+      }
+    }
   }
 
-  // 1.5 Relaxed phonetic match for Voltinha Jovem (Sub-15): e.g. "pikaxu", "dinosauro", "amburguer", "harri poter"
+  // 1.5 Relaxed phonetic match for Voltinha Júnior (Sub-15): e.g. "pikaxu", "dinosauro", "amburguer", "harri poter"
   if (relaxedSpelling && norm.length >= 3 && !/^\d+$/.test(norm)) {
     const inputPhonetics = new Set(inputVariants.map(phoneticPt).filter((p) => p.length >= 3));
     if (inputPhonetics.size > 0) {
@@ -347,7 +471,7 @@ export function matchAnswer(question, rawInput, options = {}) {
     if (surnameMatches.length > 1) {
       return {
         status: 'disambiguate',
-        message: 'Há mais do que uma pessoa com esse apelido — escreve o primeiro nome também!',
+        message: 'Há mais de uma pessoa com esse sobrenome — escreva o primeiro nome também!',
       };
     }
   }
@@ -355,6 +479,7 @@ export function matchAnswer(question, rawInput, options = {}) {
   // 3.5 Smart phrase matching for multi-word answers (e.g. proverbs / sayings):
   // Allows typing just the well-known first half (e.g. "cão que ladra", "casa roubada", "de pequenino")
   // OR minor wording variations (e.g. "a cavalo dado não se olha ao dente", "depois de casa roubada trancas à porta").
+  // Excludes generic venue/geo/institution nouns so distinct places with shared prefixes never falsely collide.
   const inputWords = norm.split(' ').filter(Boolean);
   if (inputWords.length >= 2 && norm.length >= 8) {
     const STOP_WORDS = new Set([
@@ -364,34 +489,53 @@ export function matchAnswer(question, rawInput, options = {}) {
       'nao', 'mais', 'muito', 'muita', 'todo', 'toda', 'todos', 'todas',
       'ha', 'tem', 'sao', 'ser', 'esta', 'estao', 'foi', 'vai', 'vem',
     ]);
+    const GENERIC_PHRASE_WORDS = new Set([
+      'parque', 'park', 'camping', 'campismo', 'acampamento', 'festival', 'fest', 'festa', 'rodeio',
+      'estadio', 'arena', 'ginasio', 'teatro', 'theatro', 'museu', 'centro', 'cultural', 'espaco',
+      'show', 'boate', 'clube', 'bar', 'restaurante', 'hotel', 'pousada', 'resort',
+      'igreja', 'capela', 'catedral', 'basilica', 'santuario', 'mosteiro', 'convento',
+      'palacio', 'castelo', 'forte', 'fortaleza', 'mercado', 'estacao', 'aeroporto', 'porto',
+      'universidade', 'faculdade', 'escola', 'colegio', 'instituto', 'fundacao', 'hospital',
+      'associacao', 'federacao', 'confederacao', 'sociedade', 'academia', 'banco',
+      'praia', 'rio', 'lago', 'lagoa', 'represa', 'barragem', 'albufeira', 'acude',
+      'serra', 'chapada', 'morro', 'pico', 'monte', 'vale', 'gruta', 'caverna',
+      'cachoeira', 'cascata', 'catarata', 'ilha', 'ilhote', 'arquipelago', 'cabo', 'farol',
+      'baia', 'enseada', 'ponte', 'praca', 'largo', 'jardim', 'bosque', 'mirante',
+      'reserva', 'nacional', 'estadual', 'municipal', 'natural', 'ecologico', 'fluvial',
+      'fazenda', 'quinta', 'sitio', 'estancia', 'cidade', 'vila', 'bairro', 'distrito', 'estado',
+      'nossa', 'senhora', 'sra', 'sao', 'santo', 'santa', 'dom', 'dona',
+      'brasil', 'brasileiro', 'brasileira', 'portugal', 'portugues', 'portuguesa',
+    ]);
     const toContentWords = (str) =>
       singularizePhrasePt(str)
         .split(' ')
-        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w));
+        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w) && !GENERIC_PHRASE_WORDS.has(w));
 
-    const prefixMatches = [];
-    for (const ans of answers) {
-      const forms = getAllForms(ans);
-      const isLongPhrase = forms.some((f) => f.split(' ').length >= 4);
-      if (!isLongPhrase) continue;
-      const hit = forms.some(
-        (f) => f.startsWith(`${norm} `) || norm.startsWith(`${f} `)
-      );
-      if (hit) prefixMatches.push(ans);
-    }
-    if (prefixMatches.length === 1) {
-      return { status: 'matched', answer: prefixMatches[0] };
-    }
-    if (prefixMatches.length > 1 && prefixMatches.length <= 3) {
-      return {
-        status: 'did_you_mean',
-        suggestions: prefixMatches.map((a) => a.name),
-      };
-    }
-
-    // Content-word overlap for wording variations of multi-word proverbs/sayings
     const inputContent = Array.from(new Set(toContentWords(norm)));
     if (inputContent.length >= 2) {
+      const prefixMatches = [];
+      for (const ans of answers) {
+        const forms = getAllForms(ans);
+        const isLongPhrase = forms.some((f) => f.split(' ').length >= 4);
+        if (!isLongPhrase) continue;
+        const hit = forms.some((f) => {
+          if (!(f.startsWith(`${norm} `) || norm.startsWith(`${f} `))) return false;
+          const shorter = f.length <= norm.length ? f : norm;
+          return new Set(toContentWords(shorter)).size >= 2;
+        });
+        if (hit) prefixMatches.push(ans);
+      }
+      if (prefixMatches.length === 1) {
+        return { status: 'matched', answer: prefixMatches[0] };
+      }
+      if (prefixMatches.length > 1 && prefixMatches.length <= 3) {
+        return {
+          status: 'did_you_mean',
+          suggestions: prefixMatches.map((a) => a.name),
+        };
+      }
+
+      // Content-word overlap for wording variations of multi-word proverbs/sayings
       let bestAns = null;
       let bestScore = 0;
       let tieCount = 0;
@@ -472,8 +616,8 @@ export function matchAnswer(question, rawInput, options = {}) {
   }
 
   // 4. Typo matching:
-  // - In Voltinha Jovem (relaxedSpelling): auto-accept forgiving spelling mistakes (up to 1-3 edits or phonetic slips)
-  // - In Clássico: show typo-only "Quis dizer…?" suggestions
+  // - In Voltinha Júnior (relaxedSpelling): auto-accept forgiving spelling mistakes (up to 1-3 edits or phonetic slips)
+  // - In Clássico: show typo-only "Quis dizer…?" suggestions (requiring same initial letter for <= 5 chars so distinct short proper nouns reach Live AI Judge)
   if (norm.length >= 4 && !/^\d+$/.test(norm)) {
     const maxDist = relaxedSpelling
       ? norm.length <= 5
@@ -501,7 +645,10 @@ export function matchAnswer(question, rawInput, options = {}) {
           if (form.length < 4) continue;
           const dist = levenshtein(probe, form);
           if (dist > 0 && dist <= maxDist && dist < bestDist) {
-            if (relaxedSpelling || form[0] === probe[0] || dist === 1 || probe.length >= 7) {
+            const allowDiffFirst = relaxedSpelling
+              ? true
+              : probe.length >= 6 && (dist === 1 || probe.length >= 7);
+            if (form[0] === probe[0] || allowDiffFirst) {
               bestDist = dist;
               bestFirstMatch = form[0] === probe[0];
             }
@@ -562,15 +709,15 @@ export function matchAnswer(question, rawInput, options = {}) {
   }
 
   // 4.5 Automatic ambiguous prefix disambiguation (single-word input matching the head word of 2+ answers):
-  // e.g. "Arroz", "Queijo", "Pastel", "Bacalhau", "João", "Afonso", "Touriga", "Tinta" -> prompts user to be more specific
-  // instead of returning a cold no_match. Also tolerates a 1-edit typo on head words >= 6 chars (e.g. "Bacalhao").
+  // e.g. "Arroz", "Queijo", "Pastel", "João", "Pedro" -> prompts user to be more specific
+  // instead of returning a cold no_match. Also tolerates a 1-edit typo on head words >= 6 chars.
   if (inputWords.length === 1 && norm.length >= 4 && !/^\d+$/.test(norm)) {
     const probeSing = singularizeWordPt(norm);
     const matchedAnswers = [];
     for (const ans of answers) {
       const tokens = normalizePt(ans.name).split(' ').filter(Boolean);
       if (tokens.length < 2) continue;
-      // Head word (skip leading single-letter honorific like "d" in "d joao i")
+      // Head word (skip leading single-letter honorific like "d" in "d pedro i")
       const head = tokens[0].length === 1 && tokens.length >= 2 ? tokens[1] : tokens[0];
       if (head.length < 4) continue;
       const headSing = singularizeWordPt(head);
@@ -588,7 +735,7 @@ export function matchAnswer(question, rawInput, options = {}) {
       const displayTerm = String(rawInput).trim();
       return {
         status: 'disambiguate',
-        message: `Há várias respostas com «${displayTerm}» — sê mais específico!`,
+        message: `Há várias respostas com "${displayTerm}" — seja mais específico!`,
       };
     }
   }

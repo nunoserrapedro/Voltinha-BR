@@ -219,6 +219,7 @@ export default function PlayView({
   );
   const [input, setInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [appealing, setAppealing] = useState(false);
   const [feedback, setFeedback] = useState(null);
   const [lastRejectedText, setLastRejectedText] = useState('');
   const [appealStatus, setAppealStatus] = useState('');
@@ -245,6 +246,10 @@ export default function PlayView({
   const deadlineRef = useRef(null);
   const submitPauseStartRef = useRef(null);
   const timedOutKeyRef = useRef('');
+  const phaseRef = useRef(phase);
+  const qIndexRef = useRef(qIndex);
+  phaseRef.current = phase;
+  qIndexRef.current = qIndex;
 
   useEffect(() => {
     if (existingRun) {
@@ -306,6 +311,7 @@ export default function PlayView({
     setFeedback(null);
     setInput('');
     setSubmitting(false);
+    setAppealing(false);
     setTimeLeft(questionSeconds);
   }, [journey?.id, existingRun?.completedAt, isArchivePlay, activeChallenge?.code]);
 
@@ -334,13 +340,13 @@ export default function PlayView({
     setTimeLeft(Math.max(0, Number(((deadlineMs - Date.now()) / 1000).toFixed(2))));
   }, [phase, timerEnabled, journey?.id, qIndex, questionSeconds]);
 
-  // Pause wall-clock ONLY during active server/AI Judge validation so honest players aren't penalized
+  // Pause wall-clock ONLY during active server/AI Judge validation or appeal verification so honest players aren't penalized
   useEffect(() => {
     if (phase !== 'playing' || !timerEnabled || !deadlineRef.current) {
       submitPauseStartRef.current = null;
       return;
     }
-    if (submitting) {
+    if (submitting || appealing) {
       if (!submitPauseStartRef.current) {
         submitPauseStartRef.current = Date.now();
       }
@@ -352,11 +358,11 @@ export default function PlayView({
         saveQuestionDeadline(journey.id, qIndex, deadlineRef.current);
       }
     }
-  }, [submitting, phase, timerEnabled, journey?.id, qIndex]);
+  }, [submitting, appealing, phase, timerEnabled, journey?.id, qIndex]);
 
-  // Wall-clock countdown: keeps ticking even when the user switches tabs/apps to Google
+  // Wall-clock countdown: keeps ticking even when the user switches tabs/apps to Google (paused while submitting or appealing)
   useEffect(() => {
-    if (phase !== 'playing' || !timerEnabled || submitting || !journey?.id) return undefined;
+    if (phase !== 'playing' || !timerEnabled || submitting || appealing || !journey?.id) return undefined;
 
     const tick = () => {
       if (!deadlineRef.current) return;
@@ -392,7 +398,7 @@ export default function PlayView({
         window.removeEventListener('focus', onResume);
       }
     };
-  }, [phase, timerEnabled, submitting, journey?.id, qIndex]);
+  }, [phase, timerEnabled, submitting, appealing, journey?.id, qIndex]);
 
   useEffect(() => {
     const active = phase === 'playing' || phase === 'reveal_q';
@@ -471,6 +477,7 @@ export default function PlayView({
     setTimeLeft(questionSeconds);
     setInput('');
     setSubmitting(false);
+    setAppealing(false);
     setFeedback(null);
     setCurrentReveal(null);
     setLastRejectedText('');
@@ -501,6 +508,7 @@ export default function PlayView({
     setTimeLeft(questionSeconds);
     setInput('');
     setSubmitting(false);
+    setAppealing(false);
     setFeedback(null);
     setCurrentReveal(null);
     setLastRejectedText('');
@@ -514,6 +522,24 @@ export default function PlayView({
       (a) => a?.questionIndex !== record.questionIndex
     );
     return [...filtered, record].sort((a, b) => a.questionIndex - b.questionIndex);
+  }
+
+  function triggerRareLynxModalIfEligible(km, category, existingAnswersList) {
+    if (km < 100) return;
+    const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    let alreadyPoppedToday = false;
+    try {
+      alreadyPoppedToday = localStorage.getItem('voltinha_first_lynx_date_v1') === todayKey;
+    } catch {}
+    const alreadyHadLynxInRun = (existingAnswersList || []).some((a) => a?.matched && a.km >= 100);
+    if (!alreadyPoppedToday && !alreadyHadLynxInRun) {
+      try {
+        localStorage.setItem('voltinha_first_lynx_date_v1', todayKey);
+      } catch {}
+      setTimeout(() => {
+        setLynxModalData({ category: category || '' });
+      }, 550);
+    }
   }
 
   function handleTimeout() {
@@ -542,7 +568,7 @@ export default function PlayView({
 
   async function submitGuess(rawText) {
     const guess = (rawText ?? input).trim();
-    if (!guess || submitting || phase !== 'playing') return;
+    if (!guess || submitting || appealing || phase !== 'playing') return;
     setSubmitting(true);
     setFeedback(null);
     setAppealStatus('');
@@ -550,6 +576,7 @@ export default function PlayView({
     try {
       const res = await apiFetch(`/api/journeys/${journey.id}/check`, {
         method: 'POST',
+        timeoutMs: 16000,
         body: JSON.stringify({ questionIndex: qIndex, answer: guess }),
       });
 
@@ -566,6 +593,7 @@ export default function PlayView({
           animalId: res.animal.id,
           matched: true,
         };
+        const prevAnswers = answers;
         setAnswers((prev) => upsertAnswerRecord(prev, record));
         setCurrentReveal({
           matched: true,
@@ -579,23 +607,7 @@ export default function PlayView({
         setInput('');
         setLastRejectedText('');
         setPhase('reveal_q');
-        if (res.km >= 100) {
-          const todayKey = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-          let alreadyPoppedToday = false;
-          try {
-            alreadyPoppedToday = localStorage.getItem('voltinha_first_lynx_date_v1') === todayKey;
-          } catch {}
-          const alreadyHadLynxInRun = answers.some((a) => a?.matched && a.km >= 100);
-          if (!alreadyPoppedToday && !alreadyHadLynxInRun) {
-            try {
-              localStorage.setItem('voltinha_first_lynx_date_v1', todayKey);
-            } catch {}
-            const cat = currentQuestion.category;
-            setTimeout(() => {
-              setLynxModalData({ category: cat });
-            }, 550);
-          }
-        }
+        triggerRareLynxModalIfEligible(res.km, currentQuestion.category, prevAnswers);
       } else if (res.status === 'did_you_mean') {
         playSoftReject(soundEnabled);
         setLastRejectedText(guess);
@@ -725,6 +737,7 @@ export default function PlayView({
       setQIndex(nextIdx);
       setTimeLeft(questionSeconds);
       setInput('');
+      setAppealing(false);
       setFeedback(null);
       setLastRejectedText('');
       setAppealStatus('');
@@ -742,11 +755,13 @@ export default function PlayView({
 
   async function handleAppeal(textToAppeal, qIdxOverride = qIndex) {
     const clean = String(textToAppeal || '').trim();
-    if (!clean) return;
+    if (!clean || appealing) return;
+    setAppealing(true);
     setAppealStatus('🤖 Verificando com o Juiz IA…');
     try {
       const res = await apiFetch('/api/appeals', {
         method: 'POST',
+        timeoutMs: 16000,
         body: JSON.stringify({
           journeyId: journey.id,
           questionIndex: qIdxOverride,
@@ -754,11 +769,89 @@ export default function PlayView({
         }),
       });
       setAppealStatus(res.message || 'Pedido enviado para curadoria!');
-      if (res.instantApproved && phase === 'playing' && qIdxOverride === qIndex) {
-        submitGuess(res.answer?.name || clean);
+      if (res.instantApproved) {
+        const targetQ = journey.questions?.[qIdxOverride] || currentQuestion;
+        const canonicalName = res.canonicalName || res.answer?.name || clean;
+        const km = Number(res.km ?? res.answer?.km ?? 75);
+        const animal =
+          res.animal ||
+          ANIMALS.find((an) => an.km === km) ||
+          ANIMAL_BY_ID.lontra ||
+          NO_MATCH_ANIMAL;
+        const record = {
+          questionIndex: qIdxOverride,
+          category: targetQ?.category || '',
+          prompt: targetQ?.prompt || '',
+          answerText: clean,
+          canonicalName,
+          km,
+          kmSeal: res.kmSeal || null,
+          animalId: animal.id,
+          matched: true,
+        };
+
+        playChime(km, soundEnabled);
+
+        const prevAnswers = answers;
+        let updatedAnswers = upsertAnswerRecord(prevAnswers, record);
+        setAnswers((prev) => {
+          updatedAnswers = upsertAnswerRecord(prev, record);
+          return updatedAnswers;
+        });
+
+        const curPhase = phaseRef.current;
+        const curQIdx = qIndexRef.current;
+
+        if ((curPhase === 'playing' || curPhase === 'reveal_q') && qIdxOverride === curQIdx) {
+          setCurrentReveal({
+            matched: true,
+            animal,
+            km,
+            canonicalName,
+            otherCount: res.otherCount || 0,
+            percent: res.percent ?? null,
+            totalPlayers: res.totalPlayers || 0,
+          });
+          setInput('');
+          setFeedback(null);
+          setLastRejectedText('');
+          if (curPhase === 'playing') {
+            clearQuestionDeadline();
+            setPhase('reveal_q');
+          }
+        } else if (curPhase === 'summary') {
+          if (!user) {
+            saveGuestRun(journey, updatedAnswers, !timerEnabled);
+            const localGuestRun = {
+              journeyId: journey?.id,
+              answers: updatedAnswers,
+              totalKm: updatedAnswers.reduce((s, a) => s + (a?.km || 0), 0),
+              timerOff: !timerEnabled,
+              completedAt: new Date().toISOString(),
+              isGuestLocalRun: true,
+            };
+            onRunSaved?.(localGuestRun, null, isArchivePlay);
+          } else if (onRunSaved) {
+            onRunSaved(
+              {
+                ...(existingRun || {}),
+                journeyId: journey?.id,
+                answers: updatedAnswers,
+                totalKm: updatedAnswers.reduce((s, a) => s + (a?.km || 0), 0),
+                timerOff: !timerEnabled,
+              },
+              profile,
+              isArchivePlay
+            );
+          }
+        }
+
+        triggerRareLynxModalIfEligible(km, targetQ?.category, prevAnswers);
       }
     } catch (err) {
       setAppealStatus(err.message);
+    } finally {
+      setAppealing(false);
     }
   }
 
@@ -1071,13 +1164,13 @@ export default function PlayView({
                     placeholder="Sua resposta…"
                     value={input}
                     onChange={(e) => setInput(e.target.value)}
-                    disabled={submitting}
+                    disabled={submitting || appealing}
                   />
                   <button
                     id="submit-answer-btn"
                     type="submit"
                     className="btn btn-primary boreen-go-btn"
-                    disabled={submitting || !input.trim()}
+                    disabled={submitting || appealing || !input.trim()}
                   >
                     Ir
                   </button>
@@ -1095,6 +1188,7 @@ export default function PlayView({
                   type="button"
                   className="btn btn-ghost btn-sm"
                   style={{ flexShrink: 0, padding: '0.28rem 0.55rem', fontSize: '0.78rem' }}
+                  disabled={submitting || appealing}
                   onClick={handleTimeout}
                 >
                   Passar
@@ -1104,14 +1198,28 @@ export default function PlayView({
               {feedback && (
                 <div className={`feedback-box feedback-shake ${feedback.type === 'no_match' ? 'error' : 'info'}`}>
                   {feedback.type === 'did_you_mean' ? (
-                    <div>
-                      <strong>Quis dizer…?</strong>
+                    <div className="stack-sm">
+                      <div className="row-between" style={{ gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <strong>Quis dizer…?</strong>
+                        {lastRejectedText && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            disabled={appealing}
+                            onClick={() => handleAppeal(lastRejectedText)}
+                          >
+                            <Flag size={14} />
+                            {appealing ? 'Verificando…' : 'Isso devia contar'}
+                          </button>
+                        )}
+                      </div>
                       <div className="suggestion-pills">
                         {feedback.suggestions.map((sug) => (
                           <button
                             key={sug}
                             type="button"
                             className="suggestion-pill"
+                            disabled={submitting || appealing}
                             onClick={() => submitGuess(sug)}
                           >
                             {sug}
@@ -1126,10 +1234,11 @@ export default function PlayView({
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
+                          disabled={appealing}
                           onClick={() => handleAppeal(lastRejectedText)}
                         >
                           <Flag size={14} />
-                          Isso devia contar
+                          {appealing ? 'Verificando…' : 'Isso devia contar'}
                         </button>
                       )}
                     </div>
@@ -1230,10 +1339,11 @@ export default function PlayView({
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
+                    disabled={appealing}
                     onClick={() => handleAppeal(currentReveal.submittedText)}
                   >
                     <Flag size={14} />
-                    Isso devia contar
+                    {appealing ? 'Verificando…' : 'Isso devia contar'}
                   </button>
                 </div>
               )}
