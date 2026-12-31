@@ -1,4 +1,5 @@
 import { LAUNCH_WEEK_JOURNEYS } from './launchWeekJourneys.js';
+import { NEW_YEAR_2027_JOURNEY } from './newYear2027Journey.js';
 import { PRAIAS_SPECIAL_JOURNEY } from './praiasJourney.js';
 import { NATAL_SPECIAL_JOURNEY } from './natalJourney.js';
 import { VINHOS_SPECIAL_JOURNEY } from './vinhosJourney.js';
@@ -2974,6 +2975,7 @@ const DAILY_JOURNEYS_001_008 = [
 const RAW_SEED_JOURNEYS = [
   ...DAILY_JOURNEYS_001_008,
   ...LAUNCH_WEEK_JOURNEYS,
+  NEW_YEAR_2027_JOURNEY,
   PRAIAS_SPECIAL_JOURNEY,
   NATAL_SPECIAL_JOURNEY,
   VINHOS_SPECIAL_JOURNEY,

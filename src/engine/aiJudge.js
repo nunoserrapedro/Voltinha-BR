@@ -11,6 +11,12 @@ import {
   parseExampleAnswersFallback,
   sanitizeCalibratedAnswers,
 } from './calibrationSanitizer.js';
+import {
+  arePromptsTooSimilar,
+  computePromptHash,
+  inferTopicTag,
+  isPromptAllowedInMonth,
+} from './scheduler.js';
 
 export { parseExampleAnswersFallback, sanitizeCalibratedAnswers };
 
@@ -723,3 +729,128 @@ export async function generateCalibratedAnswersForSuggestion({
     warning: '',
   };
 }
+
+/**
+ * Tier 2b Novel Question Generator (Vertex AI Gemini Flash):
+ * Generates a brand-new, culturally authentic pt-BR question for a single core category
+ * when both approved community suggestions (Tier 1) and the curated Novelty Bank (Tier 2a)
+ * have no eligible unplayed candidates left.
+ *
+ * Returns a fully sanitized question object or `null` if unavailable / invalid.
+ */
+export async function generateNovelQuestionForCategory({
+  category,
+  dateStr = '',
+  avoidPrompts = [],
+  avoidTopicTags = [],
+  avoidFamilies = [],
+  timeoutMs = 24000,
+}) {
+  const cleanCategory = String(category || 'Vida Brasileira').trim().slice(0, 64);
+
+  let token = '';
+  try {
+    token = await getVertexAccessToken();
+  } catch (err) {
+    console.warn('[aiJudge/novel] Auth unavailable:', err?.message || err);
+    return null;
+  }
+  if (!token) return null;
+
+  const sampleAvoidPrompts = (avoidPrompts || [])
+    .map((p) => String(p || '').trim())
+    .filter(Boolean)
+    .slice(-45);
+  const sampleAvoidTags = (avoidTopicTags || [])
+    .map((t) => String(t || '').trim())
+    .filter(Boolean)
+    .slice(0, 35);
+  const sampleAvoidFamilies = (avoidFamilies || [])
+    .map((f) => String(f || '').trim())
+    .filter(Boolean)
+    .slice(0, 30);
+
+  const systemPrompt = [
+    'Você é o Curador Chefe do jogo diário brasileiro Voltinha Brasil (cultura geral estilo Pointless).',
+    'Crie UMA pergunta 100% INÉDITA, divertida e factualmente verificável em Português do Brasil (pt-BR) para a categoria solicitada.',
+    'REGRAS OBRIGATÓRIAS:',
+    '1. A pergunta NÃO pode repetir, parafrasear nem sobrepor nenhum dos temas, famílias ou enunciados listados para evitar.',
+    '2. Respeite o calendário do Hemisfério Sul (Brasil): NÃO crie perguntas de Natal fora de dezembro, nem de Réveillon/Ano Novo fora de 30/12–06/01, nem de Carnaval fora de jan–mar, nem de Festa Junina fora de mai–jul.',
+    '3. O enunciado (`prompt`) deve começar com "Diga um..." ou "Diga uma...", ter entre 25 e 125 caracteres, e ser claro para um jogador responder em 30 segundos.',
+    '4. Inclua `ruleNote` curta e objetiva em pt-BR, `isPerson` (boolean) e `nearMisses` (2 exemplos plausíveis mas fora da regra, com motivo amigável em pt-BR).',
+    '5. Inclua entre 30 e 44 respostas 100% verdadeiras e verificáveis em `answers`, sem duplicatas, cobrindo TODAS as 6 faixas de raridade (10, 25, 40, 55, 75 e 100 km), com EXATAMENTE 2 respostas de 100 km (Onça-pintada — raridades autênticas de 1 em 200 brasileiros).',
+    '6. Em `aliases`, adicione grafias curtas naturais e sem acento/prefixo que brasileiros digitam rápido.',
+    '7. Responda APENAS com JSON válido:',
+    '{"prompt": string, "ruleNote": string, "isPerson": boolean, "nearMisses": [{"text": string, "reason": string}], "answers": [{"name": string, "km": 10|25|40|55|75|100, "aliases": string[]}]}',
+  ].join('\n');
+
+  const userPrompt = [
+    `Categoria: ${cleanCategory}`,
+    dateStr ? `Data alvo (America/Sao_Paulo): ${dateStr}` : '',
+    sampleAvoidTags.length > 0 ? `Tags já usadas recentemente (EVITAR): ${sampleAvoidTags.join(', ')}` : '',
+    sampleAvoidFamilies.length > 0 ? `Famílias temáticas em cooldown (EVITAR): ${sampleAvoidFamilies.join(', ')}` : '',
+    sampleAvoidPrompts.length > 0
+      ? `Enunciados já existentes (NÃO repetir nem parafrasear):\n- ${sampleAvoidPrompts.join('\n- ')}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  const call = await callVertexJson({
+    token,
+    systemPrompt,
+    userPrompt,
+    temperature: 0.55,
+    maxOutputTokens: 4800,
+    timeoutMs,
+    useGoogleSearch: false,
+    logTag: 'aiJudge/novel',
+  });
+
+  if (!call.ok || !call.parsed) {
+    return null;
+  }
+
+  const parsed = call.parsed;
+  const prompt = String(parsed?.prompt || '').trim().slice(0, 180);
+  if (prompt.length < 12) return null;
+  if (dateStr && !isPromptAllowedInMonth(prompt, dateStr)) return null;
+  if ((avoidPrompts || []).some((ap) => arePromptsTooSimilar(ap, prompt))) {
+    console.warn(`[aiJudge/novel] Rejected too-similar AI prompt for ${cleanCategory}: "${prompt}"`);
+    return null;
+  }
+
+  const sanitizedAnswers = sanitizeCalibratedAnswers(parsed?.answers || [], 2);
+  if (sanitizedAnswers.length < 18) {
+    console.warn(`[aiJudge/novel] Rejected AI prompt with too few answers (${sanitizedAnswers.length}).`);
+    return null;
+  }
+
+  // Ensure all 6 km tiers exist (at least 10, 25, 40, 55, 75, 100)
+  const kmSet = new Set(sanitizedAnswers.map((a) => Number(a.km)));
+  if (kmSet.size < 4) return null;
+
+  const nearMisses = Array.isArray(parsed?.nearMisses)
+    ? parsed.nearMisses
+        .map((nm) => ({
+          text: String(nm?.text || '').trim().slice(0, 80),
+          reason: String(nm?.reason || '').trim().slice(0, 160),
+        }))
+        .filter((nm) => nm.text && nm.reason)
+        .slice(0, 4)
+    : [];
+
+  return {
+    category: cleanCategory,
+    topicTag: inferTopicTag({ prompt, category: cleanCategory }),
+    prompt,
+    promptHash: computePromptHash(prompt),
+    ruleNote: String(parsed?.ruleNote || '').trim().slice(0, 220),
+    isPerson: Boolean(parsed?.isPerson),
+    nearMisses,
+    answers: sanitizedAnswers,
+    generatedByAi: true,
+    sourceTier: 'ai_novel',
+  };
+}
+

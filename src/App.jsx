@@ -22,6 +22,7 @@ import {
 } from './firebase.js';
 import PlayView from './components/PlayView.jsx';
 import BombFabOverlay from './components/BombFabOverlay.jsx';
+import NewYearFireworksSalute from './components/NewYearFireworksSalute.jsx';
 import { GARAGE_AVATARS, getAvatarById } from './data/garage.js';
 import { getDisplayDomain } from './config/brand.js';
 import { GarageVehicleSvg, VoltinhaLogoMark } from './components/VoltinhaArt.jsx';
@@ -676,6 +677,7 @@ export default function App() {
 
   return (
     <div>
+      <NewYearFireworksSalute theme={visualTheme} />
       <div className="azulejo-strip" />
 
       <header className="topbar">

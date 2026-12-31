@@ -12,6 +12,7 @@ import {
 import { CATEGORIES } from '../data/categories.js';
 import { ROUTE_LIST } from '../data/routes.js';
 import {
+  DEFAULT_COOLDOWN_DAYS,
   TOPIC_TAGS,
   TOPIC_TAG_MAP,
   getSuggestedRouteForDate,
@@ -93,7 +94,7 @@ function pickCategoryTopicTag(category, candidateTag, prompt) {
 export default function JourneyScheduler({ importedSuggestion, onClearImport, onJourneyScheduled }) {
   const [schedule, setSchedule] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [cooldownDays, setCooldownDays] = useState(14);
+  const [cooldownDays, setCooldownDays] = useState(DEFAULT_COOLDOWN_DAYS);
   const [dateStr, setDateStr] = useState('');
   const [routeId, setRouteId] = useState('estrada_real');
   const [theme, setTheme] = useState('');
@@ -275,8 +276,8 @@ export default function JourneyScheduler({ importedSuggestion, onClearImport, on
             prompt: s.prompt || '',
             ruleNote: s.ruleNote || '',
             suggestedBy: s.suggestedBy || '',
-            sourceSuggestionId: '',
-            fromCuratedBank: true,
+            sourceSuggestionId: s.sourceSuggestionId || '',
+            fromCuratedBank: Boolean(s.fromCuratedBank),
             isPerson: Boolean(s.isPerson),
             answersRaw: formatAnswersForEditor(s.answers),
           };
