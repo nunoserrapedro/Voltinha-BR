@@ -97,7 +97,7 @@ export default function GroupRoomView({
     });
     classicMap.set('today', {
       id: 'today',
-      title: '🧭 Voltinha de Hoje',
+      title: '🧭 Partiu de Hoje',
       subtitle: 'As 7 perguntas do dia no Brasil',
       badge: 'Hoje',
     });
@@ -115,7 +115,7 @@ export default function GroupRoomView({
         if (sub15Map.has(j.id)) continue;
         sub15Map.set(j.id, {
           id: j.id,
-          title: `⚡ ${j.theme || j.badgeLabel || `Voltinha Júnior #${j.number}`}`,
+          title: `⚡ ${String(j.theme || j.badgeLabel || `Partiu Júnior #${j.number}`).replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')}`,
           subtitle: `${(j.badgeLabel || `Júnior #${j.number}`).replace('🎒 ', '⚡ ')} · ${j.routeName || 'Júnior'}`,
           badge: 'Júnior',
         });
@@ -368,7 +368,7 @@ export default function GroupRoomView({
             )}
           </div>
           <h1 style={{ fontSize: '1.5rem' }}>
-            Voltinha em Grupo — Ao Vivo
+            Partiu em Grupo — Ao Vivo
           </h1>
           <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted)' }}>
             Todos jogam <strong>ao mesmo tempo, cada um no seu celular</strong>. A mesma pergunta e o mesmo relógio aparecem em sincronia, e no fim de cada rodada as respostas de toda a mesa são reveladas!
@@ -544,7 +544,7 @@ export default function GroupRoomView({
 
   const { room, isHost, myAnswer, currentQuestion, players = [] } = liveState;
   const inviteUrl = getGroupInviteUrl(room.code);
-  const inviteWhatsAppText = `👥 Entre na nossa Voltinha Brasil em Grupo AO VIVO!\nTema: ${room.journeyTheme} (7 perguntas · ${room.timerSec}s)\nCódigo: ${room.code}\n👉 Entre aqui no seu celular: ${inviteUrl}`;
+  const inviteWhatsAppText = `👥 Entre no nosso Partiu em Grupo AO VIVO!\nTema: ${room.journeyTheme} (7 perguntas · ${room.timerSec}s)\nCódigo: ${room.code}\n👉 Entre aqui no seu celular: ${inviteUrl}`;
 
   // =========================================================================
   // SCREEN 2: WAITING LOBBY (SYNCHRONIZED LIVE PLAYER LIST)
@@ -884,7 +884,7 @@ export default function GroupRoomView({
     .slice(0, 10)
     .map((p, i) => `${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}.`} ${p.nickname}: ${p.totalKm} km`)
     .join('\n');
-  const podiumWhatsApp = `🏆 Voltinha Brasil em Grupo (${room.code}) · ${room.journeyTheme}\n${podiumLines}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}`;
+  const podiumWhatsApp = `🏆 Partiu em Grupo (${room.code}) · ${room.journeyTheme}\n${podiumLines}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}`;
 
   return (
     <div className="stack-md">

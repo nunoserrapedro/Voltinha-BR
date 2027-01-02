@@ -107,7 +107,7 @@ export default function LynxCelebrationModal({
   if (!open) return null;
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
-  const shareText = `🐆 Acertei +100 km na Voltinha Brasil #${numStr}!\nCategoria: ${category || 'Resposta raríssima'}\nVocê consegue fazer melhor? 👇\n${getPublicOrigin()}`;
+  const shareText = `🐆 Acertei +100 km no Partiu #${numStr}!\nCategoria: ${category || 'Resposta raríssima'}\nVocê consegue fazer melhor? 👇\n${getPublicOrigin()}`;
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];

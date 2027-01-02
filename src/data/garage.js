@@ -26,7 +26,7 @@ export const GARAGE_AVATARS = [
     emoji: '',
     name: 'Honda CG 125',
     rarity: 'Viajante',
-    unlockHint: 'Jogue 3 dias ou faça 150+ km em uma Voltinha',
+    unlockHint: 'Jogue 3 dias ou faça 150+ km em uma partida do Partiu',
     tier: 1,
   },
   {
@@ -34,7 +34,7 @@ export const GARAGE_AVATARS = [
     emoji: '',
     name: 'Kombi',
     rarity: 'Clássico',
-    unlockHint: 'Jogue 5 dias ou faça 300+ km em uma Voltinha',
+    unlockHint: 'Jogue 5 dias ou faça 300+ km em uma partida do Partiu',
     tier: 1,
   },
   {
@@ -42,7 +42,7 @@ export const GARAGE_AVATARS = [
     emoji: '',
     name: 'Brasília',
     rarity: 'Clássico',
-    unlockHint: 'Chegue a 1.000 km acumulados ou faça 400+ km em uma Voltinha',
+    unlockHint: 'Chegue a 1.000 km acumulados ou faça 400+ km em uma partida do Partiu',
     tier: 2,
   },
   {
@@ -128,7 +128,7 @@ export const TROPHY_BADGES = [
     id: 'perfect_7',
     emoji: '',
     label: 'Gabaritou 7/7',
-    desc: 'Acertou todas as 7 perguntas em uma Voltinha',
+    desc: 'Acertou todas as 7 perguntas em uma partida do Partiu',
   },
   {
     id: 'streak_7',
@@ -140,7 +140,7 @@ export const TROPHY_BADGES = [
     id: 'xmas_pioneer',
     emoji: '',
     label: 'Pioneiro BR',
-    desc: 'Jogou na semana de lançamento da Voltinha Brasil',
+    desc: 'Jogou na semana de lançamento do Partiu',
   },
 ];
 

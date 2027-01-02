@@ -125,8 +125,8 @@ export default function DistrictBattleCard({
 
   const numStr = String(journey?.number || 1).padStart(3, '0');
   const battleShareText = myDistrictMeta
-    ? `🗺️ Batalha dos Estados · Voltinha Brasil #${numStr}\nSomei ${totalKm} km por ${myDistrictMeta.name}${myTodayRankIdx >= 0 ? ` (#${myTodayRankIdx + 1} hoje no Brasil!)` : ''}!\nQuem ajuda a defender nosso estado hoje? 🇧🇷\n${getPublicOrigin()}`
-    : `🗺️ Batalha dos Estados na Voltinha Brasil!\nQual estado sabe mais sobre o Brasil hoje? 🇧🇷\n${getPublicOrigin()}`;
+    ? `🗺️ Batalha dos Estados · Partiu #${numStr}\nSomei ${totalKm} km por ${myDistrictMeta.name}${myTodayRankIdx >= 0 ? ` (#${myTodayRankIdx + 1} hoje no Brasil!)` : ''}!\nQuem ajuda a defender nosso estado hoje? 🇧🇷\n${getPublicOrigin()}`
+    : `🗺️ Batalha dos Estados no Partiu!\nQual estado sabe mais sobre o Brasil hoje? 🇧🇷\n${getPublicOrigin()}`;
 
   // ========================
   // COMPACT MODE (Post-game Summary card)
@@ -434,7 +434,7 @@ export default function DistrictBattleCard({
         <p style={{ color: 'var(--ink-muted)' }}>Carregando a Batalha dos Estados…</p>
       ) : sortedDistricts.length === 0 ? (
         <p style={{ color: 'var(--ink-muted)' }}>
-          Ainda nenhum estado pontuou {scope === 'today' ? 'hoje' : ''} — termine a Voltinha de hoje e escolha seu estado acima para inaugurar o mapa!
+          Ainda nenhum estado pontuou {scope === 'today' ? 'hoje' : ''} — termine o Partiu de hoje e escolha seu estado acima para inaugurar o mapa!
         </p>
       ) : (
         <div className="table-wrap">

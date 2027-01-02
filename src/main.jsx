@@ -95,7 +95,7 @@ class RootErrorBoundary extends React.Component {
             }}
           >
             <h1 style={{ fontSize: '1.25rem', margin: '0 0 0.5rem' }}>
-              Atualizamos a Voltinha Brasil!
+              Atualizamos o Partiu!
             </h1>
             <p style={{ fontSize: '0.9rem', color: 'var(--ink-muted, #5a646e)', margin: '0 0 1.15rem', lineHeight: 1.45 }}>
               Algo ficou desatualizado no navegador. Recarregue a página para continuar jogando normalmente.

@@ -93,7 +93,7 @@ export function trackPageView(tabName) {
   if (isTelemetryIgnoredLocally()) return;
   if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
     window.gtag('event', 'page_view', {
-      page_title: `Voltinha Brasil · ${tabName}`,
+      page_title: `Partiu · ${tabName}`,
       page_location: window.location.href,
       page_path: window.location.pathname,
     });
@@ -202,7 +202,7 @@ export function detectTrafficSource() {
     if (!source && document.referrer) {
       try {
         const host = new URL(document.referrer).hostname.toLowerCase();
-        if (host.includes(PUBLIC_SITE_DOMAIN) || host.includes('voltinha.com.br') || host.includes('voltinha.pt') || host.includes('terriola')) {
+        if (host.includes(PUBLIC_SITE_DOMAIN) || host.includes('joguepartiu.com.br') || host.includes('partiu-br.cloud.run') || host.includes('voltinha.com.br') || host.includes('voltinha.pt') || host.includes('terriola')) {
           source = 'direct';
         } else if (host.includes('reddit.com') || host === 'redd.it') {
           source = 'reddit';

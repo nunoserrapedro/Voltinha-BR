@@ -691,7 +691,7 @@ export default function App() {
           >
             <VoltinhaLogoMark size={44} />
             <span>
-              <span className="brand-title">Voltinha</span>
+              <span className="brand-title">Partiu</span>
             </span>
           </button>
 
@@ -1060,7 +1060,7 @@ export default function App() {
             </a>
           </div>
           <div style={{ fontSize: '0.78rem', color: 'var(--ink-soft)' }}>
-            © {new Date().getFullYear()} Voltinha Brasil · {getDisplayDomain()} · Feito para o Brasil
+            © {new Date().getFullYear()} Partiu · {getDisplayDomain()} · Feito para o Brasil
           </div>
         </footer>
         )}

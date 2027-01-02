@@ -891,16 +891,16 @@ export default function PlayView({
         <section className="home-hero-flat">
           <div className="home-hero-head">
             <span className="category-tag" style={{ display: 'inline-block', marginBottom: '0.3rem' }}>
-              {(journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`).replace(/Jovem/gi, 'Júnior')} · {journey.route?.dayLabel || 'Hoje'}
+              {(journey.badgeLabel ? journey.badgeLabel : `Partiu #${numStr}`).replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu').replace(/Jovem/gi, 'Júnior')} · {journey.route?.dayLabel || 'Hoje'}
             </span>
             <h1 className="home-hero-title">
-              {String(journey.theme || journey.route?.name || '').replace(/\(Jovem\)/gi, '(Júnior)')}
+              {String(journey.theme || journey.route?.name || '').replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu').replace(/\(Jovem\)/gi, '(Júnior)')}
             </h1>
           </div>
 
           <PortugueseRoadScene
             km={0}
-            routeName={journey.badgeLabel ? journey.badgeLabel : `Voltinha #${numStr}`}
+            routeName={(journey.badgeLabel ? journey.badgeLabel : `Partiu #${numStr}`).replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')}
             stepLabel={journey.route?.dayLabel || 'Hoje'}
             variant="hero-tall"
             avatarId={avatarId}
@@ -940,7 +940,7 @@ export default function PlayView({
                   disabled
                   aria-busy="true"
                 >
-                  Verificando sua Voltinha…
+                  Verificando seu Partiu…
                 </button>
               ) : interruptedRun ? (
                 <>
@@ -963,7 +963,7 @@ export default function PlayView({
                   {matchingChallenge
                     ? 'Aceitar desafio'
                     : isSub15
-                      ? 'Jogar Voltinha Júnior'
+                      ? 'Jogar Partiu Júnior'
                       : journey.isSpecial
                         ? `Jogar ${journey.badgeLabel || 'Especial'}`
                         : 'Jogar hoje'}
@@ -1063,7 +1063,7 @@ export default function PlayView({
               <strong>{journey.badgeLabel || 'Arquivo'}:</strong>{' '}
               {journey.badgeLabel
                 ? journey.theme || journey.route?.name
-                : `Voltinha #${String(journey.number).padStart(3, '0')} (não conta para a sequência nem ligas)`}
+                : `Partiu #${String(journey.number).padStart(3, '0')} (não conta para a sequência nem ligas)`}
             </span>
             <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
               Voltar a hoje
@@ -1074,7 +1074,7 @@ export default function PlayView({
         {/* Animated pixel road with equipped vehicle riding during each question & advancing after each answer */}
         <PortugueseRoadScene
           km={totalKm}
-          routeName={journey.route?.name || 'Voltinha'}
+          routeName={journey.route?.name || 'Partiu'}
           landmarks={journey.route?.landmarks || []}
           stepLabel={`P${qIndex + 1}/${journey.questions.length}`}
           isDriving={phase === 'playing'}
@@ -1418,10 +1418,10 @@ export default function PlayView({
       {isArchivePlay && (
         <div className="banner banner-blue">
           <span>
-            <strong>{journey.badgeLabel || `Voltinha do Arquivo #${numStr}`}</strong> concluída!
+            <strong>{String(journey.badgeLabel || `Partiu do Arquivo #${numStr}`).replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')}</strong> concluído!
           </span>
           <button className="btn btn-secondary btn-sm" onClick={onBackToToday}>
-            Voltar à Voltinha de hoje
+            Voltar ao Partiu de hoje
           </button>
         </div>
       )}
@@ -1452,13 +1452,13 @@ export default function PlayView({
           </h1>
           {percentileBetter !== null ? (
             <div className="summary-percentile-headline">
-              Você foi mais longe que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta voltinha' : 'de hoje'}.
+              Você foi mais longe que <strong>{percentileBetter}%</strong> dos jogadores {isArchivePlay ? 'nesta rodada' : 'de hoje'}.
             </div>
           ) : null}
           {rankPos !== null ? (
             <div className="summary-rank-line">
               #{rankPos} de {totalPool}
-              {!isArchivePlay && midnightSec !== null ? ` · Próxima em ${formatCountdown(midnightSec)}` : ''}
+              {!isArchivePlay && midnightSec !== null ? ` · Próximo em ${formatCountdown(midnightSec)}` : ''}
             </div>
           ) : loadingReveal ? (
             <div className="summary-rank-line" style={{ opacity: 0.7 }}>
@@ -1466,7 +1466,7 @@ export default function PlayView({
             </div>
           ) : !isArchivePlay && midnightSec !== null ? (
             <div className="summary-countdown-line">
-              Próxima em {formatCountdown(midnightSec)}
+              Próximo em {formatCountdown(midnightSec)}
             </div>
           ) : null}
         </div>
@@ -1488,7 +1488,7 @@ export default function PlayView({
 
         <PortugueseRoadScene
           km={animatedTotalKm}
-          routeName={journey.route?.name || 'Voltinha'}
+          routeName={journey.route?.name || 'Partiu'}
           landmarks={journey.route?.landmarks || []}
           stepLabel=""
           variant="play"

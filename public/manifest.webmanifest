@@ -1,6 +1,6 @@
 {
-  "name": "Voltinha Brasil · A jornada diária de trivia pelo Brasil",
-  "short_name": "Voltinha BR",
+  "name": "Partiu · A jornada diária de trivia pelo Brasil",
+  "short_name": "Partiu",
   "description": "O jogo diário de cultura geral brasileira onde as respostas certas mais raras levam você mais longe pelas estradas do Brasil.",
   "lang": "pt-BR",
   "start_url": "/",
@@ -10,13 +10,13 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192.png?v=5",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512.png?v=5",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"

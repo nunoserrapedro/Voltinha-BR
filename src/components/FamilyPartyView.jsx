@@ -110,7 +110,7 @@ export default function FamilyPartyView({
     });
     map.set('sub15-08', {
       id: 'sub15-08',
-      title: '🎒 Voltinha Júnior · Pop, Games & Super-Heróis',
+      title: '🎒 Partiu Júnior · Pop, Games & Super-Heróis',
       subtitle: 'Música, Tênis, Games, Bebidas, Parques e Super-Heróis',
       badge: 'Júnior',
     });
@@ -407,7 +407,7 @@ export default function FamilyPartyView({
             )}
           </div>
           <h1 style={{ fontSize: '1.75rem', lineHeight: 1.15 }}>
-            Voltinha em Grupo — 2 a 10 Jogadores
+            Partiu em Grupo — 2 a 10 Jogadores
           </h1>
           <p style={{ color: 'var(--ink-muted)', marginTop: '0.3rem', fontSize: '0.94rem' }}>
             Todos respondem <strong>em segredo</strong> às mesmas 7 perguntas no mesmo celular — pode repetir respostas e <strong>tudo é revelado em grupo no fim de cada rodada!</strong>
@@ -854,14 +854,14 @@ export default function FamilyPartyView({
     })
     .join('\n');
   const shareUrl = origin;
-  const familyShareText = `🇧🇷 Voltinha Brasil em Grupo · ${journey?.theme || 'Voltinha Brasil'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
+  const familyShareText = `🇧🇷 Partiu em Grupo · ${journey?.theme || 'Partiu'}\n${VOLTINHA_SHARE_SLOGAN}\n${shareLines}\n${shareUrl}`;
 
   return (
     <div className="stack-lg">
       <div className="card stack-md" style={{ position: 'relative', overflow: 'hidden', textAlign: 'center' }}>
         <CelebrationBurst km={100} />
         <span className="natal-kicker" style={{ margin: '0 auto' }}>
-          🏆 PÓDIO DO GRUPO · {journey?.theme || 'VOLTINHA'}
+          🏆 PÓDIO DO GRUPO · {journey?.theme || 'PARTIU'}
         </span>
         <h1 style={{ fontSize: '2rem', lineHeight: 1.15 }}>
           <Crown size={28} color="var(--ochre)" style={{ verticalAlign: '-4px', marginRight: '0.4rem' }} />

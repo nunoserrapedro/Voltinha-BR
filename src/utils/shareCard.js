@@ -72,7 +72,7 @@ function drawCoverImage(ctx, img, x, y, w, h, alignY = 0.5) {
 
 function wrapLines(ctx, text, maxW, maxLines = 2) {
   const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return ['VOLTINHA'];
+  if (!words.length) return ['PARTIU'];
   const lines = [];
   let cur = words[0];
   for (let i = 1; i < words.length; i++) {
@@ -329,8 +329,8 @@ function drawRoadMovieFrame(ctx, state, t) {
     drawFestivalLaurel(ctx, posterX + posterW - 92, posterY + 92, `TOP`, `${Math.max(1, 100 - percentile)}%`, '#FFE082');
   }
 
-  // 7. Approved Voltinha logo mark + editorial movie title
-  const logoImg = loaded.get('/images/voltinha-logo.png?v=4');
+  // 7. Approved Partiu logo mark + editorial movie title
+  const logoImg = loaded.get('/images/voltinha-logo.png?v=5');
   if (logoImg) {
     ctx.save();
     drawRoundedRect(ctx, PNG_W / 2 - 42, posterY + 84, 84, 84, 20);
@@ -557,7 +557,7 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.font = '900 34px system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(`VOLTINHA  ·  ESTREIA DE HOJE #${numStr}`, PNG_W / 2, ribY + ribH / 2 + 2);
+  ctx.fillText(`PARTIU  ·  ESTREIA DE HOJE #${numStr}`, PNG_W / 2, ribY + ribH / 2 + 2);
 
   // Small golden seal medallion hanging just below the ribbon
   const sealX = PNG_W / 2;
@@ -606,7 +606,7 @@ function drawVintage60sFrame(ctx, state, t) {
   ctx.fillStyle = '#1B5EB0';
   ctx.fillText('Você consegue ir mais longe?', PNG_W / 2, botY + 210);
 
-  const domW = 360;
+  const domW = 440;
   ctx.fillStyle = '#FFFBF4';
   ctx.fillRect(PNG_W / 2 - domW / 2, PNG_H - 64, domW, 44);
   ctx.fillStyle = '#E8502B';
@@ -616,7 +616,7 @@ function drawVintage60sFrame(ctx, state, t) {
 
 /**
  * Generates an alternating 24h Cinema Poster share card:
- * - Odd days (Poster 1 - Road Movie Português): animated looping .gif (540×675) + 1080×1350 PNG
+ * - Odd days (Poster 1 - Road Movie): animated looping .gif (540×675) + 1080×1350 PNG
  * - Even days (Poster 2 - Poster Vintage Anos 60): crisp static 1080×1350 PNG
  */
 export async function generatePostalCard({
@@ -633,8 +633,10 @@ export async function generatePostalCard({
   const route = getRouteById(journey?.routeId || journey?.route?.id);
   const landmarks = route?.landmarks || [];
   const variant = getPostalVariantForJourney(journey, variantOverride);
-  const titleText =
-    journey?.theme || route?.name || `Voltinha #${numStr}`;
+  const titleText = String(journey?.theme || route?.name || `Partiu #${numStr}`).replace(
+    /\bVoltinha(?:\s+Brasil)?\b/gi,
+    'Partiu'
+  );
 
   const vehicleSrc = POSTAL_VEHICLE_SPRITES[avatarId] || POSTAL_VEHICLE_SPRITES.classic;
   const bgSrc =
@@ -642,7 +644,7 @@ export async function generatePostalCard({
       ? '/images/banners/postal-vintage-bg.jpg?v=4'
       : '/images/banners/hoje-road-clean.jpg?v=4';
 
-  const imgUrls = new Set(['/images/voltinha-logo.png?v=4', vehicleSrc, bgSrc]);
+  const imgUrls = new Set(['/images/voltinha-logo.png?v=5', vehicleSrc, bgSrc]);
   for (const a of answers) {
     const sprite = a?.matched ? POSTAL_FAUNA_SPRITES[a.animalId] : null;
     if (sprite) imgUrls.add(sprite);
@@ -677,14 +679,14 @@ export async function generatePostalCard({
   const pngCtx = pngCanvas.getContext('2d');
   drawFrame(pngCtx, state, 0.36);
 
-  const pngFileName = `voltinha-${numStr}-${totalKm}km.png`;
+  const pngFileName = `partiu-${numStr}-${totalKm}km.png`;
   const pngDataUrl = pngCanvas.toDataURL('image/png');
   const pngBlob = await new Promise((resolve) => pngCanvas.toBlob(resolve, 'image/png'));
 
   // 2. Poster 2 (Vintage 60s) is static PNG only; Poster 1 (Road Movie) generates a smooth looping GIF
   let gifBlob = null;
   let gifDataUrl = '';
-  const gifFileName = `voltinha-${numStr}-${totalKm}km.gif`;
+  const gifFileName = `partiu-${numStr}-${totalKm}km.gif`;
 
   if (variant === 'road_movie') {
     try {
@@ -744,7 +746,7 @@ export async function shareOrDownloadPostal({ blob, fileName, shareText, shareUr
       if (navigator.canShare({ files: [file] })) {
         const sharePayload = {
           files: [file],
-          title: 'Voltinha Brasil · Jogo diário pelo Brasil',
+          title: 'Partiu · Jogo diário pelo Brasil',
           text: shareText,
         };
         if (shareUrl && !String(shareText || '').includes('http')) {
@@ -1154,7 +1156,7 @@ export async function generateLynxCard({
 
   const dataUrl = canvas.toDataURL('image/png');
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
-  const fileName = `voltinha-onca-100km-${numStr}.png`;
+  const fileName = `partiu-onca-100km-${numStr}.png`;
 
   return { blob, dataUrl, fileName };
 }

@@ -58,7 +58,7 @@ export function PortugueseRoadScene({
     return (
       <section
         className={`pt-gameplay-road ${isDriving ? 'is-driving' : 'is-advancing'}`}
-        aria-label={`Estrada ${routeName || 'da Voltinha'}: ${clampedKm} de 700 km`}
+        aria-label={`Estrada ${routeName || 'do Partiu'}: ${clampedKm} de 700 km`}
       >
         <div className="pt-gameplay-road-head">
           <span className="pt-gameplay-road-title">

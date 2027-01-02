@@ -8,7 +8,7 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
       <div className="row-between">
         <button className="btn btn-secondary btn-sm" onClick={onBack}>
           <ArrowLeft size={15} />
-          Voltar à Voltinha
+          Voltar ao Partiu
         </button>
       </div>
 
@@ -19,13 +19,13 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
             <h1 style={{ fontSize: '1.75rem' }}>Política de Privacidade & Cookies</h1>
           </div>
           <p style={{ fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
-            Última atualização: 27 de dezembro de 2026 · {getDisplayDomain()}
+            Última atualização: 1 de janeiro de 2027 · {getDisplayDomain()}
           </p>
 
           <section className="stack-sm">
             <h2 style={{ fontSize: '1.15rem' }}>1. O que coletamos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              A <strong>Voltinha Brasil</strong> pode ser jogada gratuitamente todos os dias sem criar conta. Se você optar por entrar com sua conta Google, salvamos apenas os dados mínimos necessários para sincronizar seu progresso entre dispositivos: identificador único de conta, endereço de e-mail, apelido escolhido, estado (opcional), histórico de jornadas concluídas, sequência diária, dias de descanso e participação em ligas.
+              O <strong>Partiu</strong> pode ser jogado gratuitamente todos os dias sem criar conta. Se você optar por entrar com sua conta Google, salvamos apenas os dados mínimos necessários para sincronizar seu progresso entre dispositivos: identificador único de conta, endereço de e-mail, apelido escolhido, estado (opcional), histórico de jornadas concluídas, sequência diária, dias de descanso e participação em ligas.
             </p>
           </section>
 
@@ -39,7 +39,7 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
           <section className="stack-sm">
             <h2 style={{ fontSize: '1.15rem' }}>3. Publicidade e Cookies (Google AdSense)</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Para manter a Voltinha Brasil gratuita, podemos exibir anúncios discretos pelo <strong>Google AdSense</strong> exclusivamente fora do tempo de jogo (tela de resultados finais e arquivo). O Google e parceiros terceiros podem usar cookies ou identificadores para exibir anúncios com base em suas visitas a este ou outros sites. Você pode desativar a publicidade personalizada a qualquer momento nas{' '}
+              Para manter o Partiu gratuito, podemos exibir anúncios discretos pelo <strong>Google AdSense</strong> exclusivamente fora do tempo de jogo (tela de resultados finais e arquivo). O Google e parceiros terceiros podem usar cookies ou identificadores para exibir anúncios com base em suas visitas a este ou outros sites. Você pode desativar a publicidade personalizada a qualquer momento nas{' '}
               <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">
                 Configurações de Anúncios do Google
               </a>
@@ -64,13 +64,13 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
             <h1 style={{ fontSize: '1.75rem' }}>Termos de Uso</h1>
           </div>
           <p style={{ fontSize: '0.84rem', color: 'var(--ink-soft)' }}>
-            Última atualização: 27 de dezembro de 2026 · {getDisplayDomain()}
+            Última atualização: 1 de janeiro de 2027 · {getDisplayDomain()}
           </p>
 
           <section className="stack-sm">
             <h2 style={{ fontSize: '1.15rem' }}>1. Natureza do jogo</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              A Voltinha Brasil é um jogo diário gratuito de cultura geral e trivia brasileira disponibilizado para entretenimento pessoal e social. As listas de respostas aceitas e suas respectivas raridades são curadas editorialmente e podem ser expandidas após revisões da comunidade (<em>"Isso devia contar"</em>).
+              O Partiu é um jogo diário gratuito de cultura geral e trivia brasileira disponibilizado para entretenimento pessoal e social. As listas de respostas aceitas e suas respectivas raridades são curadas editorialmente e podem ser expandidas após revisões da comunidade (<em>"Isso devia contar"</em>).
             </p>
           </section>
 
@@ -84,7 +84,7 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
           <section className="stack-sm">
             <h2 style={{ fontSize: '1.15rem' }}>3. Sugestões da comunidade</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Ao enviar ideias de perguntas ou pedidos de revisão de respostas, você concede à Voltinha Brasil permissão não exclusiva para editar, publicar e usar essas perguntas no jogo (com crédito opcional do primeiro nome e estado informados).
+              Ao enviar ideias de perguntas ou pedidos de revisão de respostas, você concede ao Partiu permissão não exclusiva para editar, publicar e usar essas perguntas no jogo (com crédito opcional do primeiro nome e estado informados).
             </p>
           </section>
 
@@ -104,7 +104,7 @@ export default function LegalPages({ page, onBack, onOpenSuggest }) {
             <h1 style={{ fontSize: '1.75rem' }}>Contato & Parcerias</h1>
           </div>
           <p style={{ color: 'var(--ink-muted)' }}>
-            Tem uma dúvida, encontrou um erro, quer sugerir uma pergunta ou conversar sobre parcerias e patrocínios para a Voltinha Brasil? Adoramos ouvir a comunidade!
+            Tem uma dúvida, encontrou um erro, quer sugerir uma pergunta ou conversar sobre parcerias e patrocínios para o Partiu? Adoramos ouvir a comunidade!
           </p>
 
           <div className="grid-2">

@@ -122,7 +122,7 @@ export const ROUTES = {
   brasil_mundo: {
     id: 'brasil_mundo',
     dayOfWeek: -1,
-    dayLabel: 'Voltinha Pelo Mundo',
+    dayLabel: 'Partiu Pelo Mundo',
     name: 'Brasil pelo Mundo',
     subtitle: 'Um voo de Guarulhos cruzando fronteiras por onde a cultura brasileira brilha',
     accent: '#8E4A85',

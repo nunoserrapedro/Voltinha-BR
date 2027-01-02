@@ -62,11 +62,11 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
 
   const siteOrigin = getPublicOrigin();
   const siteDomain = getDisplayDomain();
-  const uid = `voltinha-daily-${hour}${pad(minute)}@${siteDomain}`;
+  const uid = `partiu-daily-${hour}${pad(minute)}@${siteDomain}`;
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Voltinha Brasil//Lembrete Diario//PT-BR',
+    'PRODID:-//Partiu//Lembrete Diario//PT-BR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     'BEGIN:VEVENT',
@@ -75,13 +75,13 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
     `DTSTART;TZID=America/Sao_Paulo:${fmtLocal(start)}`,
     `DTEND;TZID=America/Sao_Paulo:${fmtLocal(end)}`,
     'RRULE:FREQ=DAILY',
-    'SUMMARY:🧭 Voltinha Brasil de Hoje — Trivia pelo Brasil',
+    'SUMMARY:🧭 Partiu de Hoje — Trivia pelo Brasil',
     `DESCRIPTION:7 perguntas sobre o Brasil\\, 30 segundos cada! Jogue agora e mantenha sua sequência: ${siteOrigin}`,
     `URL:${siteOrigin}`,
     'BEGIN:VALARM',
     'TRIGGER:PT0M',
     'ACTION:DISPLAY',
-    'DESCRIPTION:Hora da sua Voltinha diária pelo Brasil! 🇧🇷',
+    'DESCRIPTION:Hora do seu Partiu diário pelo Brasil! 🇧🇷',
     'END:VALARM',
     'END:VEVENT',
     'END:VCALENDAR',
@@ -91,7 +91,7 @@ export function downloadDailyCalendarReminder({ hour = 20, minute = 0 } = {}) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `voltinha-br-lembrete-${pad(hour)}h${pad(minute)}.ics`;
+  a.download = `partiu-lembrete-${pad(hour)}h${pad(minute)}.ics`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -108,7 +108,7 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
 
   if (isIosNonStandalone()) {
     throw new Error(
-      'No iPhone, toque em Compartilhar → "Adicionar à Tela de Início" e abra a Voltinha Brasil pelo ícone para ativar notificações push (ou use o Calendário em 1 toque!).'
+      'No iPhone, toque em Compartilhar → "Adicionar à Tela de Início" e abra o Partiu pelo ícone para ativar notificações push (ou use o Calendário em 1 toque!).'
     );
   }
 
@@ -129,7 +129,7 @@ export async function subscribeToDailyPush({ vapidKey = '', preferredHour = 20 }
   const cleanVapid = String(vapidKey || '').trim();
   if (!cleanVapid) {
     // Still show a friendly confirmation notification locally and inform admin to paste VAPID key if needed
-    registration.showNotification('🧭 Voltinha Brasil · Notificações permitidas!', {
+    registration.showNotification('🧭 Partiu · Notificações permitidas!', {
       body: 'Assim que o canal push estiver ligado na Curadoria, você vai receber o lembrete diário.',
       icon: '/icon-192.png',
     });

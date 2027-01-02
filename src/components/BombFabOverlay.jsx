@@ -130,8 +130,8 @@ export default function BombFabOverlay({ onLaunch, soundEnabled = true }) {
           type="button"
           className="bomb-fab-btn"
           onClick={handleTap}
-          aria-label="Jogar Bomba Voltinha (Novo modo)"
-          title="Novo: Jogar Bomba Voltinha!"
+          aria-label="Jogar Bomba Partiu (Novo modo)"
+          title="Novo: Jogar Bomba Partiu!"
         >
           <img
             src="/images/sprites/ico_bomb.png?v=3"

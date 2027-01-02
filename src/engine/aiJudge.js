@@ -345,7 +345,7 @@ export async function judgeAnswerWithAI({
   }
 
   const systemPrompt = [
-    'Você é o Juiz Oficial do jogo brasileiro de cultura geral Voltinha Brasil (semelhante ao Pointless).',
+    'Você é o Juiz Oficial do jogo brasileiro de cultura geral Partiu (semelhante ao Pointless).',
     'Sua tarefa é decidir com RIGOR FACTUAL se a resposta enviada por um jogador é 100% válida para a pergunta e a regra indicadas.',
     'Use a Pesquisa Google (quando disponível) para verificar lugares locais, campings, praias, cachoeiras, festivais, casas de show, artistas, pratos regionais, times, novelas ou marcas brasileiras reais mesmo que não tenham página na Wikipédia.',
     'REGRAS ESTRITAS:',
@@ -357,7 +357,7 @@ export async function judgeAnswerWithAI({
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Júnior (Sub-15)' : 'Voltinha Brasil Clássico'}`,
+    `Modo: ${isSub15 ? 'Partiu Júnior (Sub-15)' : 'Partiu Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
@@ -447,7 +447,7 @@ export async function judgeBombAnswerFast({
   if (!token) return { evaluated: false, valid: false };
 
   const systemPrompt = [
-    'Você é o juiz ultrarrápido do jogo brasileiro Bomba Voltinha.',
+    'Você é o juiz ultrarrápido do jogo brasileiro Bomba Partiu.',
     'Decida se a resposta do jogador é factualmente válida para a pergunta e a regra.',
     'Seja justo com pequenos erros ortográficos ou nomes populares (ex.: "nike", "neymar", "stranger things", "brigadeiro"), mas rejeite respostas inventadas, vagas demais, erradas ou insultos.',
     'Responda APENAS JSON: {"valid": boolean, "canonicalName": string, "km": 55|75|100}.',
@@ -534,7 +534,7 @@ export async function judgeDailyAnswerLive({
   if (!token) return { evaluated: false, valid: false };
 
   const systemPromptFast = [
-    'Você é o Juiz Oficial em tempo real do jogo diário brasileiro Voltinha Brasil (cultura geral e Brasil, estilo Pointless).',
+    'Você é o Juiz Oficial em tempo real do jogo diário brasileiro Partiu (cultura geral e Brasil, estilo Pointless).',
     'Decida com RIGOR FACTUAL se a resposta do jogador é 100% válida para a pergunta e a regra indicadas.',
     'REGRAS:',
     '1. Aprove (valid: true, confidence: "high") se for factualmente correta e atender à pergunta E à regra, mesmo sendo rara/obscura (ex.: cidade mineira "Tiradentes", prato regional "Maniçoba", clube tradicional "Bangu", gíria brasileira "Massa").',
@@ -546,7 +546,7 @@ export async function judgeDailyAnswerLive({
   ].join('\n');
 
   const userPrompt = [
-    `Modo: ${isSub15 ? 'Voltinha Júnior (Sub-15)' : 'Voltinha Brasil Clássico'}`,
+    `Modo: ${isSub15 ? 'Partiu Júnior (Sub-15)' : 'Partiu Clássico'}`,
     `Categoria: ${category}`,
     `Pergunta: ${prompt}`,
     ruleNote ? `Regra: ${ruleNote}` : '',
@@ -579,7 +579,7 @@ export async function judgeDailyAnswerLive({
   // Pass 2: Live Google Search grounding when Pass 1 errors OR returns uncertain rejection
   if (!p1Parsed || (!p1Valid && p1Confidence === 'low')) {
     const systemPromptSearch = [
-      'Você é o Juiz Oficial com Pesquisa Google em tempo real do jogo brasileiro Voltinha Brasil.',
+      'Você é o Juiz Oficial com Pesquisa Google em tempo real do jogo brasileiro Partiu.',
       'Pesquise na web para verificar se a resposta do jogador é um nome/lugar/camping/evento/artista/marca/fato REAL do Brasil que atende 100% à pergunta e à nota de regra.',
       '1. Aprove (valid: true) somente se confirmar factualmente que existe e cumpre a pergunta + regra.',
       '2. Rejeite (valid: false) se não existir, não cumprir a regra, for vago/genérico demais ou pertencer a outra categoria.',
@@ -670,13 +670,13 @@ export async function generateCalibratedAnswersForSuggestion({
   }
 
   const systemPrompt = [
-    'Você é o Curador Editorial Oficial do jogo brasileiro de cultura geral Voltinha Brasil (estilo Pointless).',
+    'Você é o Curador Editorial Oficial do jogo brasileiro de cultura geral Partiu (estilo Pointless).',
     'Sua tarefa é calibrar uma sugestão de pergunta enviada por um jogador para entrar no banco de perguntas do jogo diário.',
     'REGRAS ESTRITAS DE CURADORIA (pt-BR):',
     '1. Revise o enunciado (`calibratedPrompt`) e a regra curta (`calibratedRuleNote`) em Português do Brasil natural, claro e objetivo (mantendo a ideia original do jogador).',
     '2. Preserve TODOS os exemplos válidos do jogador (corrigindo grafia/acentuação em pt-BR e separando variantes em `aliases`), descartando apenas itens factualmente incorretos ou fora da regra.',
     '3. Expanda a lista para entre 32 e 48 respostas 100% factualmente verificadas no contexto brasileiro (sem inventar nada e sem duplicatas), garantindo diversidade regional das 5 regiões do Brasil (Norte, Nordeste, Centro-Oeste, Sudeste e Sul) sempre que o tema permitir.',
-    '4. Distribua as respostas nas 6 faixas exatas de raridade da Voltinha Brasil:',
+    '4. Distribua as respostas nas 6 faixas exatas de raridade do Partiu:',
     '   - 10 km (Bem-te-vi): 5 a 8 respostas muito óbvias (primeiras que vêm à cabeça de qualquer brasileiro).',
     '   - 25 km (Capivara): 6 a 9 respostas populares e bem conhecidas.',
     '   - 40 km (Tucano-toco): 7 a 10 respostas conhecidas mas menos imediatas.',

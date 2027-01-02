@@ -22,7 +22,7 @@ import LiveWorldMap from './LiveWorldMap.jsx';
 
 const MODE_LABELS = {
   today: '🧭 Clássico',
-  sub15: '🎒 Voltinha Júnior',
+  sub15: '🎒 Partiu Júnior',
   family: '👥 Grupo (Mesmo Cel.)',
   group_room: '📱 Sala de Grupo 24h',
   natal: '✨ Especial Natal',
@@ -185,7 +185,7 @@ export default function TrafficDashboard({ appConfig = {}, onConfigSaved }) {
       setMissedList((prev) => prev.filter((x) => x.id !== item.id));
       const propSuffix =
         res?.propagatedCount > 0
-          ? ` (+${res.propagatedCount} outra${res.propagatedCount > 1 ? 's' : ''} Voltinha${res.propagatedCount > 1 ? 's' : ''})`
+          ? ` (+${res.propagatedCount} outra${res.propagatedCount > 1 ? 's' : ''} rodada${res.propagatedCount > 1 ? 's' : ''} do Partiu)`
           : '';
       setMissedNotice(
         action === 'approve'

@@ -13,10 +13,10 @@ firebase.initializeApp({
 });
 
 const messaging = firebase.messaging();
-const SITE_ORIGIN = self.location?.origin || 'https://partiu-br.cloud.run';
+const SITE_ORIGIN = self.location?.origin || 'https://joguepartiu.com.br';
 
 messaging.onBackgroundMessage((payload) => {
-  const title = payload?.notification?.title || '🧭 Voltinha Brasil · Nova jornada disponível!';
+  const title = payload?.notification?.title || '🧭 Partiu · Nova jornada disponível!';
   const body =
     payload?.notification?.body ||
     '7 perguntas sobre o Brasil, 30 segundos cada. Mantenha sua sequência viva hoje!';

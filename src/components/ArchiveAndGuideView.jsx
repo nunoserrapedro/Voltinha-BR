@@ -87,10 +87,10 @@ export function ArchiveView({
         <div className="row-between" style={{ alignItems: 'flex-start', gap: '0.5rem' }}>
           <div style={{ minWidth: 0 }}>
             <span className="category-tag">
-              Arquivo · {String(inspecting.journey.badgeLabel || `Voltinha #${String(inspecting.journey.number).padStart(3, '0')}`).replace(/\bJovem\b/gi, 'Júnior')}
+              Arquivo · {String(inspecting.journey.badgeLabel || `Partiu #${String(inspecting.journey.number).padStart(3, '0')}`).replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu').replace(/\bJovem\b/gi, 'Júnior')}
             </span>
             <h1 style={{ fontSize: '1.4rem', margin: '0.25rem 0 0' }}>
-              {String(inspecting.journey.theme || inspecting.journey.route?.name || '').replace(/\bJovem\b/gi, 'Júnior')}
+              {String(inspecting.journey.theme || inspecting.journey.route?.name || '').replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu').replace(/\bJovem\b/gi, 'Júnior')}
             </h1>
           </div>
           <button type="button" className="krillion-link-btn" onClick={() => setInspecting(null)} style={{ flexShrink: 0, paddingTop: '0.25rem' }}>
@@ -165,11 +165,13 @@ export function ArchiveView({
           const rawPrefix = j.badgeLabel ? j.badgeLabel : `#${String(j.number).padStart(3, '0')}`;
           const editionPrefix = String(rawPrefix)
             .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+            .replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')
             .replace(/Sub-?15/gi, 'Júnior')
             .replace(/\bJovem\b/gi, 'Júnior')
             .trim();
           let cleanTitle = String(j.theme || j.routeName || '')
             .replace(/\s*\((?:Sub-?15|Jovem|Júnior)\)/gi, '')
+            .replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')
             .replace(/Sub-?15/gi, 'Júnior')
             .replace(/\bJovem\b/gi, 'Júnior')
             .trim();
@@ -382,7 +384,7 @@ export function MoreView({
       setPrompt('');
       setRuleNote('');
       setExampleAnswers('');
-      setSuggestMsg('Obrigado! Sua sugestão entrou na fila de curadoria da Voltinha Brasil.');
+      setSuggestMsg('Obrigado! Sua sugestão entrou na fila de curadoria do Partiu.');
     } catch (err) {
       setSuggestMsg(err.message);
     } finally {
@@ -498,7 +500,7 @@ export function MoreView({
     <div className="stack-lg">
       <LighthouseArchiveScene subtitle="Como jogar · Guia & Configurações" />
       <div className="row-between">
-        <h1 style={{ fontSize: '1.85rem' }}>Mais sobre a Voltinha</h1>
+        <h1 style={{ fontSize: '1.85rem' }}>Mais sobre o Partiu</h1>
         <div className="subtabs">
           <button className={`subtab ${section === 'guide' ? 'active' : ''}`} onClick={() => setSection('guide')}>
             <BookOpen size={15} style={{ verticalAlign: '-2px', marginRight: '0.3rem' }} />
@@ -526,7 +528,7 @@ export function MoreView({
           <div className="card stack-sm">
             <h2 style={{ fontSize: '1.3rem' }}>As regras em 30 segundos</h2>
             <p style={{ color: 'var(--ink-muted)' }}>
-              Todos os dias há uma nova Voltinha pelas estradas do Brasil com <strong>7 perguntas</strong> sobre temas como
+              Todos os dias há um novo Partiu pelas estradas do Brasil com <strong>7 perguntas</strong> sobre temas como
               <em> Vida Brasileira, Geografia, Música & Entretenimento, História, Esporte, Cultura & Língua e Cultura Geral</em>.
             </p>
             <p style={{ color: 'var(--ink-muted)' }}>
@@ -540,7 +542,7 @@ export function MoreView({
           <AzulejoDivider label="Fauna Brasileira" />
 
           <div className="card stack-md">
-            <h2 style={{ fontSize: '1.3rem' }}>Os 6 animais da Voltinha</h2>
+            <h2 style={{ fontSize: '1.3rem' }}>Os 6 animais do Partiu</h2>
             <div className="grid-2">
               {ANIMALS.map((a) => (
                 <div key={a.id} className="fauna-card-pt" style={{ background: a.bg }}>
@@ -579,7 +581,7 @@ export function MoreView({
       {section === 'suggest' && (
         <form className="card stack-md" onSubmit={handleSuggestSubmit}>
           <div>
-            <h2 style={{ fontSize: '1.3rem' }}>Sugerir uma pergunta para a Voltinha</h2>
+            <h2 style={{ fontSize: '1.3rem' }}>Sugerir uma pergunta para o Partiu</h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
               As melhores perguntas têm dezenas de respostas certas possíveis e dão para pensar em 30 segundos. Se a sua entrar no jogo, aparece seu nome e estado!
             </p>
@@ -1011,7 +1013,7 @@ export function MoreView({
                 <span style={{ fontWeight: 600, fontSize: '0.85rem' }}>Frase curta do Patrocinador</span>
                 <input
                   className="input"
-                  placeholder="Ex: O cafezinho que acompanha sua Voltinha Brasil todos os dias."
+                  placeholder="Ex: O cafezinho que acompanha seu Partiu todos os dias."
                   value={cfgForm.sponsorTagline}
                   onChange={(e) => setCfgForm({ ...cfgForm, sponsorTagline: e.target.value })}
                 />

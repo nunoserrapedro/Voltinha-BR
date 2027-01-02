@@ -121,10 +121,10 @@ export function BanterVerdictCard({ banter, myTotalKm = 0, myAnswers = [], journ
   const fauna = buildEmojiString(myAnswers);
   const verdictLine =
     diff > 0
-      ? `🏆 Bati os seus ${banter.totalKm} km na Voltinha Brasil #${numStr}! Fiz ${myTotalKm} km (+${diff} km) 😎`
+      ? `🏆 Bati os seus ${banter.totalKm} km no Partiu #${numStr}! Fiz ${myTotalKm} km (+${diff} km) 😎`
       : diff === 0
-        ? `🤝 Empate épico na Voltinha Brasil #${numStr}! Também fiz ${myTotalKm} km!`
-        : `😅 Fiquei a ${Math.abs(diff)} km de você na Voltinha Brasil #${numStr} (${myTotalKm} vs ${banter.totalKm} km)!`;
+        ? `🤝 Empate épico no Partiu #${numStr}! Também fiz ${myTotalKm} km!`
+        : `😅 Fiquei a ${Math.abs(diff)} km de você no Partiu #${numStr} (${myTotalKm} vs ${banter.totalKm} km)!`;
   const replyText = `${verdictLine}${fauna ? `\n${fauna}` : ''}\n${replyUrl}`;
 
   return (
@@ -169,7 +169,7 @@ export function ChallengeIntroBanner({ challenge, onAccept, onDismiss }) {
       <div className="duel-intro-head">
         <span className="duel-kicker">
           <Swords size={15} />
-          DESAFIO 1 CONTRA 1 · VOLTINHA #{numStr}
+          DESAFIO 1 CONTRA 1 · PARTIU #{numStr}
         </span>
         {onDismiss && (
           <button
@@ -263,10 +263,10 @@ export function DuelComparisonCard({ challenge, myAnswers = [], myTotalKm = 0, j
 
   const replyText =
     diff > 0
-      ? `🏆 Venci seu desafio na Voltinha Brasil #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km (+${diff} km)\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
+      ? `🏆 Venci seu desafio no Partiu #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km (+${diff} km)\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
       : diff === 0
-        ? `🤝 Empatamos na Voltinha Brasil #${numStr} com ${myTotalKm} km cada!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
-        : `⚔️ Aceitei seu desafio na Voltinha Brasil #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km — revanche amanhã!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`;
+        ? `🤝 Empatamos no Partiu #${numStr} com ${myTotalKm} km cada!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`
+        : `⚔️ Aceitei seu desafio no Partiu #${numStr}!\nEu: ${myTotalKm} km vs ${ch.challengerName}: ${ch.totalKm} km — revanche amanhã!\n${buildEmojiString(myAnswers)}\n${window.location.origin}`;
 
   function handleCopyReply() {
     navigator.clipboard?.writeText(replyText).then(() => {
@@ -284,7 +284,7 @@ export function DuelComparisonCard({ challenge, myAnswers = [], myTotalKm = 0, j
           <Trophy size={20} color="var(--ochre)" />
           <div>
             <span className="duel-kicker" style={{ marginBottom: '0.1rem' }}>
-              DUELO 1 CONTRA 1 · VOLTINHA #{numStr}
+              DUELO 1 CONTRA 1 · PARTIU #{numStr}
             </span>
             <h2 style={{ fontSize: '1.35rem' }}>{verdictTitle}</h2>
           </div>
@@ -435,8 +435,8 @@ export function ViralSharePanel({
   const totalQ = journey?.questions?.length || answers.length || 7;
   const shareUrl = getPublicOrigin();
   const titleLine = journey?.isSpecial
-    ? `🇧🇷 Voltinha Brasil · ${journey.badgeLabel || 'Especial'} · ${totalKm} km (${hits}/${totalQ} certas)`
-    : `🇧🇷 Voltinha Brasil #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
+    ? `🇧🇷 Partiu · ${String(journey.badgeLabel || 'Especial').replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')} · ${totalKm} km (${hits}/${totalQ} certas)`
+    : `🇧🇷 Partiu #${numStr} · ${totalKm} km (${hits}/${totalQ} certas)`;
   const trimmedNote = customNote.trim();
   const faunaLine = buildEmojiString(answers);
   const curiosityLine = buildCuriosityLine(answers);
@@ -587,7 +587,7 @@ export function ViralSharePanel({
   }
 
   const challengeWhatsAppText = createdChallenge
-    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) na Voltinha Brasil #${numStr}!\n${faunaLine ? `${faunaLine}\n` : ''}${VOLTINHA_SHARE_SLOGAN}\nVocê consegue bater meu resultado?\n${createdChallenge.url}`
+    ? `⚔️ Fiz ${totalKm} km (${hits}/${totalQ} certas) no Partiu #${numStr}!\n${faunaLine ? `${faunaLine}\n` : ''}${VOLTINHA_SHARE_SLOGAN}\nVocê consegue bater meu resultado?\n${createdChallenge.url}`
     : '';
 
   const quickNoteChips = [
@@ -629,7 +629,7 @@ export function ViralSharePanel({
         <div className="duel-creator-box stack-sm" id="duel-creator-box">
           <div className="row-between">
             <div>
-              <strong style={{ fontSize: '0.98rem' }}>Desafie um amigo para a Voltinha #{numStr}</strong>
+              <strong style={{ fontSize: '0.98rem' }}>Desafie um amigo para o Partiu #{numStr}</strong>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
                 Seu amigo joga as mesmas 7 perguntas sem spoilers — no final vocês veem quem ganhou etapa por etapa!
               </p>
@@ -702,20 +702,20 @@ export function ViralSharePanel({
         </div>
       )}
 
-      {/* Postal da Voltinha Preview Modal */}
+      {/* Postal do Partiu Preview Modal */}
       {showPostalModal && postal && (
         <div
           className="postal-modal-backdrop"
           role="dialog"
           aria-modal="true"
-          aria-label="Postal da Voltinha"
+          aria-label="Postal do Partiu"
           onClick={() => setShowPostalModal(false)}
         >
           <div className="postal-modal-card stack-md" onClick={(e) => e.stopPropagation()}>
             <div className="postal-modal-head">
               <div style={{ minWidth: 0 }}>
                 <h3 style={{ fontSize: '1.15rem', lineHeight: 1.2 }}>
-                  Postal da Voltinha {journey?.isSpecial ? `· ${journey.badgeLabel || 'Especial'}` : `#${numStr}`}
+                  Postal do Partiu {journey?.isSpecial ? `· ${String(journey.badgeLabel || 'Especial').replace(/\bVoltinha(?:\s+Brasil)?\b/gi, 'Partiu')}` : `#${numStr}`}
                 </h3>
                 <p style={{ fontSize: '0.8rem', color: 'var(--ink-muted)', marginTop: '0.15rem' }}>
                   100% sem spoilers · Pronto para Stories e WhatsApp
@@ -735,7 +735,7 @@ export function ViralSharePanel({
             <div className="postal-preview-frame">
               <img
                 src={postal.dataUrl}
-                alt={`Postal da Voltinha #${numStr} com ${totalKm} km`}
+                alt={`Postal do Partiu #${numStr} com ${totalKm} km`}
                 className="postal-preview-img"
               />
             </div>

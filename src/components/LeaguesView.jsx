@@ -61,7 +61,7 @@ const NUDGE_OPTIONS = [
 function getLeagueWhatsAppHref(leagueName, code, focusLabel = '') {
   const link = getLeagueInviteUrl(code);
   const themeLine = focusLabel && !focusLabel.includes('Todas') ? `\nTema: ${focusLabel}` : '';
-  const text = `🏆 Entre na minha liga "${leagueName}" na Voltinha Brasil!${themeLine}\nQuanto mais rara a resposta, mais longe você viaja pelo Brasil! 🧭\nCódigo: ${code}\n${link}`;
+  const text = `🏆 Entre na minha liga "${leagueName}" no Partiu!${themeLine}\nQuanto mais rara a resposta, mais longe você viaja pelo Brasil! 🧭\nCódigo: ${code}\n${link}`;
   return getWhatsAppHref(text);
 }
 
@@ -714,7 +714,7 @@ export default function LeaguesView({
 
                   {period === 'today' && !lg.finishedToday && lg.focusType !== 'special' && (
                     <div className="banner banner-blue" style={{ fontSize: '0.88rem' }}>
-                      Os km de hoje ficam ocultos até você terminar a Voltinha de hoje — sem spoilers!
+                      Os km de hoje ficam ocultos até você terminar o Partiu de hoje — sem spoilers!
                     </div>
                   )}
 
@@ -804,7 +804,7 @@ export default function LeaguesView({
             <form className="card stack-sm" onSubmit={handleCreateLeague}>
               <h2 style={{ fontSize: '1.18rem' }}>Criar nova liga privada</h2>
               <p style={{ fontSize: '0.84rem', color: 'var(--ink-muted)' }}>
-                Escolha o nome, o tema (Voltinha diária, pack especial como Sabores & Mesa BR, ou categorias) e gere o link na hora!
+                Escolha o nome, o tema (Partiu diário, pack especial como Sabores & Mesa BR, ou categorias) e gere o link na hora!
               </p>
               <input
                 className="input"
@@ -948,7 +948,7 @@ export default function LeaguesView({
             <p style={{ color: 'var(--ink-muted)' }}>Carregando o Ranking Geral…</p>
           ) : sortedGlobal.length === 0 ? (
             <p style={{ color: 'var(--ink-muted)' }}>
-              Ainda ninguém concluiu a Voltinha de hoje no Ranking Geral — jogue hoje para inaugurar o pódio do Brasil!
+              Ainda ninguém concluiu o Partiu de hoje no Ranking Geral — jogue hoje para inaugurar o pódio do Brasil!
             </p>
           ) : (
             <>
@@ -997,7 +997,7 @@ export default function LeaguesView({
                             } km`
                       })`
                     : '';
-                const rankShareText = `${divPrefix} ${pTitle} · Voltinha Brasil\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}/?src=wa`;
+                const rankShareText = `${divPrefix} ${pTitle} · Partiu\n${top5Lines}${myLine}\n${VOLTINHA_SHARE_SLOGAN}\n${getPublicOrigin()}/?src=wa`;
                 return (
                   <div className="ranking-status-strip">
                     <span className="ranking-status-text">

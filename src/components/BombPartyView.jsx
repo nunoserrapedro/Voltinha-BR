@@ -730,7 +730,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     return (
       <div className="bomb-stage-wrap">
         <div className="bomb-stage-hud" style={{ paddingTop: '0.2rem' }}>
-          <h1 style={{ fontSize: '1.45rem', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.15 }}>Bomba Voltinha</h1>
+          <h1 style={{ fontSize: '1.45rem', margin: 0, letterSpacing: '-0.02em', lineHeight: 1.15 }}>Bomba Partiu</h1>
           <button
             type="button"
             className="krillion-link-btn"
@@ -921,7 +921,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
   // ==========================
   const inviteUrl = `${getPublicOrigin()}/?bomba=${room.code}`;
   const waInviteHref = `https://api.whatsapp.com/send?text=${encodeURIComponent(
-    `💣 Entre na minha Bomba Voltinha (${room.division === 'sub15' ? 'Júnior' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
+    `💣 Entre na minha Bomba Partiu (${room.division === 'sub15' ? 'Júnior' : 'Clássico'})!\nCódigo: ${room.code}\n${inviteUrl}`
   )}`;
 
   if (room.status === 'lobby') {
@@ -1085,7 +1085,7 @@ export default function BombPartyView({ initialCode = '', profile }) {
     );
     const recentHistory = (room.matchHistory || []).slice(-6);
     const isTableMember = (room.players || []).some((p) => p.id === playerId);
-    const waWinText = `💣 Bomba Voltinha · Mesa ${room.code} (${totalGames} ${totalGames === 1 ? 'jogo' : 'jogos'})\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
+    const waWinText = `💣 Bomba Partiu · Mesa ${room.code} (${totalGames} ${totalGames === 1 ? 'jogo' : 'jogos'})\n👑 Vencedor: ${room.winnerName || sorted[0]?.name}!\n${sorted
       .slice(0, 5)
       .map((p, i) => `${i + 1}. ${p.name} — ${p.wins || 0}V/${p.gamesPlayed || totalGames}J (${p.totalPasses || 0} ${p.totalPasses === 1 ? 'passe' : 'passes'}${p.rareSaves ? ` · ⚡${p.rareSaves}` : ''})`)
       .join('\n')}\nVolte para esta mesa em ${getPublicOrigin()}/?bomba=${room.code}&src=wa`;

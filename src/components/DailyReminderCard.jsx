@@ -26,7 +26,7 @@ function getDeviceReenableHint() {
   }
   const ua = navigator.userAgent || '';
   if (/iPhone|iPad|iPod/i.test(ua)) {
-    return 'No iPhone: vá em Ajustes → Notificações → Voltinha Brasil e ative "Permitir Notificações" (ou use o botão Calendário em 1 toque acima).';
+    return 'No iPhone: vá em Ajustes → Notificações → Partiu e ative "Permitir Notificações" (ou use o botão Calendário em 1 toque acima).';
   }
   if (/Android/i.test(ua)) {
     return `No celular (Chrome): toque no ícone ⚙️ / 🔒 ao lado de ${domain} na barra superior → Permissões → Notificações → Permitir e recarregue a página.`;
@@ -54,7 +54,7 @@ export default function DailyReminderCard({ appConfig = {}, compact = false }) {
       await subscribeToDailyPush({ vapidKey, preferredHour: hour });
       setPermState(getNotificationPermissionSafe());
       setPushSubscribed(true);
-      setStatusMsg('✅ Lembrete diário por notificação push ativado! Avisaremos quando sair a próxima Voltinha.');
+      setStatusMsg('✅ Lembrete diário por notificação push ativado! Avisaremos quando sair o próximo Partiu.');
     } catch (err) {
       setPermState(getNotificationPermissionSafe());
       setStatusMsg(err.message || 'Não foi possível ativar as notificações.');

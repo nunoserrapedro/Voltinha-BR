@@ -223,7 +223,7 @@ export default function LiveWorldMap({ geoMap }) {
         <svg
           viewBox={viewBox}
           role="img"
-          aria-label="Mapa mundial de jogadores ativos da Voltinha"
+          aria-label="Mapa mundial de jogadores ativos do Partiu"
           style={{
             width: '100%',
             height: 'auto',

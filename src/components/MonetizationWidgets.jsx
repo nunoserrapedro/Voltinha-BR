@@ -95,7 +95,7 @@ function buildSupportHref(baseUrl, amount) {
       const params = new URLSearchParams({
         currency: 'BRL',
         amount: String(cents),
-        note: 'Café Voltinha Brasil',
+        note: 'Café Partiu',
       });
       return `${base}?${params.toString()}`;
     }
@@ -132,7 +132,7 @@ export function BicaSupportCard({ config = {}, compact = false }) {
               <Coffee size={17} />
             </span>
             <div style={{ minWidth: 0 }}>
-              <strong style={{ fontSize: '0.94rem' }}>Curtiu a viagem de hoje? Pague um cafezinho para a Voltinha!</strong>
+              <strong style={{ fontSize: '0.94rem' }}>Curtiu a viagem de hoje? Pague um cafezinho para o Partiu!</strong>
               <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
                 Projeto independente feito para o Brasil — gratuito e sem paywalls.
               </div>
@@ -190,9 +190,9 @@ export function BicaSupportCard({ config = {}, compact = false }) {
           <Coffee size={24} />
         </span>
         <div>
-          <h2 style={{ fontSize: '1.3rem' }}>Pagar um cafezinho para a Voltinha</h2>
+          <h2 style={{ fontSize: '1.3rem' }}>Pagar um cafezinho para o Partiu</h2>
           <p style={{ fontSize: '0.88rem', color: 'var(--ink-muted)' }}>
-            A Voltinha Brasil é 100% gratuita. Se ela alegra suas manhãs no grupo de WhatsApp, você pode ajudar a manter o servidor e as perguntas diárias no ar!
+            O Partiu é 100% gratuito. Se ele alegra suas manhãs no grupo de WhatsApp, você pode ajudar a manter o servidor e as perguntas diárias no ar!
           </p>
         </div>
       </div>

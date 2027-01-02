@@ -7,11 +7,11 @@
  * push notification, and invite URL across client and server.
  */
 
-export const BRAND_NAME = 'Voltinha Brasil';
-export const BRAND_SHORT_NAME = 'Voltinha BR';
+export const BRAND_NAME = 'Partiu';
+export const BRAND_SHORT_NAME = 'Partiu';
 
-// Temporary internal staging domain (free Cloud Run .cloud.run mapping)
-export const TEMP_INTERNAL_DOMAIN = 'partiu-br.cloud.run';
+// Production domain for Partiu Brasil
+export const TEMP_INTERNAL_DOMAIN = 'joguepartiu.com.br';
 export const PUBLIC_SITE_DOMAIN =
   (typeof process !== 'undefined' && process.env?.PUBLIC_SITE_DOMAIN) || TEMP_INTERNAL_DOMAIN;
 export const PUBLIC_SITE_URL =
